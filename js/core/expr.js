@@ -30,15 +30,18 @@ const FN = {
   arsinh: real(Math.asinh), arcosh: real(Math.acosh), artanh: real(Math.atanh), arcsinh: real(Math.asinh), arccosh: real(Math.acosh), arctanh: real(Math.atanh)
 };
 const TEXFN = { cosec: '\\operatorname{cosec}', csc: '\\operatorname{cosec}', sech: '\\operatorname{sech}', cosech: '\\operatorname{cosech}', arsinh: '\\operatorname{arsinh}', arcosh: '\\operatorname{arcosh}', artanh: '\\operatorname{artanh}', arcsinh: '\\operatorname{arsinh}', arccosh: '\\operatorname{arcosh}', arctanh: '\\operatorname{artanh}' };
+/** sin^-1 means the inverse function, not 1/sin. */
+const INVERSE = { sin: 'arcsin', cos: 'arccos', tan: 'arctan', sinh: 'arsinh', cosh: 'arcosh', tanh: 'artanh' };
+const minusOne = n => (n?.op === 'grp' ? minusOne(n.a) : n?.op === 'neg' && n.a.op === 'num' && n.a.v === 1);
 const NAMES = [...Object.keys(FN), 'pi'].sort((a, b) => b.length - a.length);
 const SUP = { '⁰': 0, '¹': 1, '²': 2, '³': 3, '⁴': 4, '⁵': 5, '⁶': 6, '⁷': 7, '⁸': 8, '⁹': 9 };
 
 export function normalise(s) {
   return String(s).trim()
-    .replace(/[−–—]/g, '-').replace(/[×·⋅∙]/g, '*').replace(/÷/g, '/').replace(/π/g, 'pi').replace(/θ/g, 't').replace(/λ/g, 'k')
+    .replace(/[−–—]/g, '-').replace(/[×·⋅∙∗•✕✖⨯]/g, '*').replace(/[÷⁄∕]/g, '/').replace(/π/g, 'pi').replace(/θ/g, 't').replace(/λ/g, 'k')
     .replace(/√/g, 'sqrt').replace(/≤/g, '<=').replace(/≥/g, '>=')
     .replace(/½/g, '(1/2)').replace(/¼/g, '(1/4)').replace(/¾/g, '(3/4)')
-    .replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹]+/g, m => '^' + [...m].map(c => SUP[c]).join(''));
+    .replace(/\^\{([^{}]*)\}/g, '^($1)').replace(/[⁻⁺]?[⁰¹²³⁴⁵⁶⁷⁸⁹]+/g, m => { const n = [...m].map(c => SUP[c] ?? '').join(''); return m[0] === '⁻' ? `^(-${n})` : `^${n}`; });
 }
 function lex(src) {
   const s = normalise(src), out = []; let i = 0;
@@ -59,6 +62,7 @@ function lex(src) {
   return out;
 }
 export function parse(src) {
+  if (/\(\s*\)/.test(src)) throw new Error('there is still an empty box or an empty bracket');
   const k = lex(src); let p = 0, bars = 0;
   const peek = v => k[p] && k[p].t === 'op' && k[p].v === v;
   const need = v => { if (!peek(v)) throw new Error(`missing "${v}"`); p++; };
@@ -72,7 +76,7 @@ export function parse(src) {
     let a = unary();
     for (;;) {
       if (peek('*') || peek('/')) { const o = k[p++].v; a = { op: o, a, b: unary() }; }
-      else if (starts()) a = { op: '*', a, b: power(), implicit: true };
+      else if (starts()) { if (k[p].t === 'num' && k[p - 1].t === 'num') throw new Error(`put a sign between ${k[p - 1].raw} and ${k[p].raw}, and write a mixed number as one fraction`); a = { op: '*', a, b: power(), implicit: true }; }
       else return a;
     }
   };
@@ -93,13 +97,14 @@ export function parse(src) {
     if (t.t === 'id') return { op: 'id', v: t.v };
     if (t.t === 'fn') {
       let up = null; if (peek('^') && t.v !== 'sqrt') { p++; up = peek('-') ? (p++, { op: 'neg', a: atom() }) : atom(); }
-      const wrap = f => (up ? { op: '^', a: f, b: up, fnpow: true } : f);
-      if (peek('(')) { p++; const a = sum(); need(')'); return wrap({ op: 'fn', v: t.v, a }); }
+      const inv = up && INVERSE[t.v] && minusOne(up) ? INVERSE[t.v] : null; if (inv) up = null;
+      const name = inv || t.v, wrap = f => (up ? { op: '^', a: f, b: up, fnpow: true } : f);
+      if (peek('(')) { p++; const a = sum(); need(')'); return wrap({ op: 'fn', v: name, a }); }
       if (t.v === 'sqrt') return { op: 'fn', v: t.v, a: atom() };
       // "sin 2x" means sin(2x): take the numbers and letters that follow, up to the next function or sign.
       let a = power(); while (k[p] && (k[p].t === 'num' || k[p].t === 'id')) a = { op: '*', a, b: power(), implicit: true };
       if (peek('/') && k[p + 1]?.t === 'num' && a.op !== 'num') { p++; a = { op: '/', a, b: atom() }; }
-      return wrap({ op: 'fn', v: t.v, a });
+      return wrap({ op: 'fn', v: name, a });
     }
     if (t.v === '(') { const save = bars; bars = 0; const a = sum(); need(')'); bars = save; return { op: 'grp', a }; }
     if (t.v === '|') { bars++; const a = sum(); need('|'); bars--; return { op: 'fn', v: 'abs', a }; }
@@ -118,6 +123,7 @@ export function evaluate(n, env = {}) {
       if (n.v === 'pi') return C(Math.PI);
       if (n.v === 'e') return C(Math.E);
       if (n.v === 'i' || n.v === 'j') return C(0, 1);
+      { const o = n.v === n.v.toLowerCase() ? n.v.toUpperCase() : n.v.toLowerCase(); if (o in env) return typeof env[o] === 'number' ? C(env[o]) : env[o]; if (o === 'e') return C(Math.E); if (o === 'i') return C(0, 1); } // X for x: keyboards like capital letters
       throw new Error(`unexpected letter "${n.v}"`);
     case 'grp': return evaluate(n.a, env);
     case 'neg': { const a = evaluate(n.a, env); return C(-a.re, -a.im); }
@@ -138,7 +144,7 @@ export function toLatex(n) {
     case 'grp': return `\\left(${toLatex(n.a)}\\right)`;
     case 'neg': return `-${toLatex(n.a)}`;
     case '+': case '-': return `${toLatex(n.a)}${n.op}${toLatex(n.b)}`;
-    case '*': return `${toLatex(n.a)}${n.implicit && n.b.op !== 'num' ? '' : '\\times '}${toLatex(n.b)}`;
+    case '*': return `${toLatex(n.a)}${n.implicit && n.b.op !== 'num' && !(n.a.op === 'num' && strip(n.b).op === '/' && strip(strip(n.b).a).op === 'num') ? '' : '\\times '}${toLatex(n.b)}`;
     case '/': return `\\frac{${toLatex(strip(n.a))}}{${toLatex(strip(n.b))}}`;
     case '^': if (n.fnpow) return `${TEXFN[n.a.v] || `\\${n.a.v}`}^{${toLatex(strip(n.b))}}\\left(${toLatex(strip(n.a.a))}\\right)`; return `{${toLatex(n.a)}}^{${toLatex(strip(n.b))}}`;
     case 'fn':

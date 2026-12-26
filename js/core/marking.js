@@ -5,6 +5,8 @@ import { parse, evaluate, normalise, toLatex, cx } from './expr.js';
 export const sigfig = (v, n) => (v === 0 ? 0 : Number(v.toPrecision(n)));
 const close = (a, b, rel = 1e-9) => Math.abs(a - b) <= rel * Math.max(1, Math.abs(b));
 
+/** Equal, whatever the size of the numbers. Answers are stored to 12 decimal places. */
+const equal = (a, b) => Math.abs(a - b) <= Math.max(1e-9 * Math.abs(b), 2e-12);
 // Significant figures a typed decimal could be showing: "50" could be 1 or 2.
 function sfRange(raw) {
   const d = raw.replace(/^[-+]/, '').replace(/^0+(?=\d)/, '');
@@ -18,16 +20,17 @@ function readNumber(input, a) {
   let s = normalise(input).replace(/^[a-zA-Zμ]\s*=\s*/, '');
   if (a.percent) s = s.replace(/%$/, '');
   if (a.unit || a.dropUnits) s = s.replace(UNIT, '') || s;
-  s = s.replace(/(\d),(?=\d{3}(\D|$))/g, '$1');
-  const lit = /^[-+]?(\d+\.?\d*|\.\d+)$/.test(s.trim());
+  s = s.replace(/(\d)[, ](?=\d{3}(\D|$))/g, '$1').replace(/(\d)\s*[xX]\s*(?=\d)/g, '$1*').trim();
+  const lit = /^[-+]?(\d+\.?\d*|\.\d+)$/.test(s), std = /^([-+]?(?:\d+\.?\d*|\.\d+))\s*(?:\*\s*10\s*\^\s*\(?\s*([-+]?\d+)\s*\)?|[eE]([-+]?\d+))$/.exec(s); // 1.23 × 10^5, or 1.23e5
+  if (std && !(a.exact && std[3])) return { v: +`${std[1]}e${+(std[2] ?? std[3])}`, literal: std[1] };
   const v = evaluate(parse(s));
   if (Math.abs(v.im) > 1e-9) throw new Error('expected a real number');
-  return { v: v.re, literal: lit ? s.trim() : null };
+  return { v: v.re, literal: lit ? s : null };
 }
 function markNumber(input, a) {
   const { v, literal } = readNumber(input, a);
   if (!Number.isFinite(v)) return { ok: false };
-  if (close(v, a.value)) return { ok: true };
+  if (equal(v, a.value)) return { ok: true };
   if (a.exact) {
     const near = Math.abs(v - a.value) < 0.006 * Math.abs(a.value);
     return { ok: false, note: near ? 'That is close, but this question wants the exact value.' : '' };
@@ -35,12 +38,12 @@ function markNumber(input, a) {
   const [lo, hi] = a.sf || [2, 3];
   if (literal) {
     const [mn, mx] = sfRange(literal);
-    for (let n = Math.max(lo, mn); n <= mx; n++) if (close(sigfig(a.value, Math.min(n, 15)), v)) return { ok: true };
-    if (mx < lo && [lo, hi].some(n => close(sigfig(a.value, n), v))) return { ok: true, note: `Right. In the exam write it to ${lo} or ${hi} significant figures, such as ${sigfig(a.value, hi).toPrecision(hi)}.` };
-    if (mx < lo && close(sigfig(a.value, mx), v)) return { ok: false, note: `Right value, but give it to at least ${lo} significant figures.` };
+    for (let n = Math.max(lo, mn); n <= mx; n++) if (equal(sigfig(a.value, Math.min(n, 15)), v)) return { ok: true };
+    if (mx < lo && [lo, hi].some(n => equal(sigfig(a.value, n), v))) return { ok: true, note: `Right. In the exam write it to ${lo} or ${hi} significant figures, such as ${sigfig(a.value, hi).toPrecision(hi)}.` };
+    if (mx < lo && equal(sigfig(a.value, mx), v)) return { ok: false, note: `Right value, but give it to at least ${lo} significant figures.` };
     if (mn > hi && Math.abs(v - a.value) < 5e-4 * Math.abs(a.value)) return { ok: true };
   } else if (Math.abs(v - a.value) < 1e-3 * Math.abs(a.value)) return { ok: true };
-  if (close(v, -a.value, 1e-3)) return { ok: false, note: 'Right size, wrong sign.' };
+  if (a.value && Math.abs(v + a.value) < 1e-3 * Math.abs(a.value)) return { ok: false, note: 'Right size, wrong sign.' };
   return { ok: false };
 }
 const near2 = (a, b) => cx.abs(cx.sub(a, b)) < 1e-6 * Math.max(1, cx.abs(b));
@@ -73,8 +76,8 @@ function markIneq(input, a) {
   const m = /^(.+?)(<=|>=|<|>)(.+)$/.exec(normalise(input).replace(/\s/g, ''));
   if (!m) throw new Error('type an inequality, such as x > 3');
   let [, l, op, r] = m;
-  if (r === a.variable) { [l, r] = [r, l]; op = op.replace(/[<>]/, c => (c === '<' ? '>' : '<')); }
-  if (l !== a.variable) return { ok: false, note: `Write it in terms of ${a.variable}.` };
+  const is = x => x === a.variable || x.toLowerCase() === a.variable.toLowerCase(); if (is(r)) { [l, r] = [r, l]; op = op.replace(/[<>]/, c => (c === '<' ? '>' : '<')); }
+  if (!is(l)) return { ok: false, note: `Write it in terms of ${a.variable}.` };
   if (!close(evaluate(parse(r)).re, a.value)) return { ok: false };
   if (op[0] !== a.op) return { ok: false, note: 'Check the direction of the inequality.' };
   if (op.length > 1 && !a.orEqual) return { ok: false, note: 'Should the end value be included?' };

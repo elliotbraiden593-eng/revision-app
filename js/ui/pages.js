@@ -2,14 +2,15 @@
 import { h, T, btn, plural, dialog, toast } from './dom.js';
 import { state, session, save, saved, backup, readBackup, replaceAll, meetTopics, isKept, askToKeep, space, deletePens } from './store.js';
 import { SUBJECTS, LEVELS, TOPICS, UNITS, TYPES, CATALOGUE, build } from '../core/registry.js';
-import { whatNow, realise, practice, matching, topicStats, PAPERS, mock, coverage, dueNow } from '../core/plan.js';
+import { whatNow, realise, matching, topicStats, PAPERS, mock, coverage, dueNow } from '../core/plan.js';
 import { randomSeed } from '../core/rng.js';
 import { pickMistakes } from '../core/mistakes.js';
 import { reasonsSection } from './book.js';
 import { methodSection } from './methods.js';
 import { cardLine, cardSection } from './cards.js';
 import { CARDS } from '../core/cards.js';
-import { start } from './session.js';
+import { start, startSet, openSet } from './session.js';
+import { makeSet, countOf, COUNTS, MINUTES, MOST_Q } from '../core/sets.js';
 import { solutionBlock, paperPart, report, tags } from './question.js';
 const head = (t, sub) => [h('h1', { tabIndex: -1 }, t), sub ? h('p', { class: 'lead' }, sub) : ''];
 const day = t => new Date(t).setHours(0, 0, 0, 0);
@@ -33,20 +34,36 @@ export function today(main) {
     saved ? '' : h('p', { class: 'note' }, 'This browser is not letting the app save, so progress will be lost when you close it. Private browsing can cause this.'));
 }
 const unitsOf = sub => UNITS.filter(u => (!sub || u.s === sub) && u.t.some(([r]) => TOPICS[`${u.p}:${r}`]));
-let F = { subject: '', unit: '', topic: '', level: 0, maxMinutes: 0, minutes: 20, theory: true };
+let F = { subject: '', unit: '', topic: '', level: 0, maxMinutes: 0, theory: true };
+const how = () => ({ by: 'count', count: 10, minutes: 20, ...state.settings.practice });
 export function practicePage(main, query) {
   const t = query.get('topic'); if (t && TOPICS[t]) F = { ...F, topic: t, unit: '', subject: TOPICS[t].subject };
   const count = h('p', { 'aria-live': 'polite' }), topicSel = h('select', { id: 'f-topic', onchange: e => { const v = e.target.value; F.unit = v.startsWith('unit:') ? v.slice(5) : ''; set('topic', v.startsWith('unit:') ? '' : v); } });
   const sel = (id, label, opts, val, on) => h('div', { class: 'field' }, h('label', { for: id }, label), h('select', { id, onchange: e => on(e.target.value) }, opts.map(([v, l]) => h('option', { value: String(v), selected: String(v) === String(val) }, l))));
   const topics = () => { const on = k => TOPICS[k] && !state.notTaught.includes(k); if (F.topic && !(on(F.topic) && (!F.subject || TOPICS[F.topic].subject === F.subject))) F.topic = ''; if (F.unit && !unitsOf(F.subject).some(u => u.unit === F.unit)) F.unit = '';
     topicSel.replaceChildren(h('option', { value: '' }, 'All topics'), ...unitsOf(F.subject).map(u => { const ks = u.t.map(([r]) => `${u.p}:${r}`).filter(on); return ks.length ? h('optgroup', { label: u.unit }, h('option', { value: `unit:${u.unit}`, selected: F.unit === u.unit && !F.topic }, `All of ${u.unit.replace(/^[\d.]+ /, '')}`), ks.map(k => h('option', { value: k, selected: k === F.topic }, `${TOPICS[k].ref} ${TOPICS[k].name}`))) : null; }).filter(Boolean)); };
-  const go = btn('Start', async () => { const qs = realise(practice(state, F)); if (qs.length) start(F.topic ? TOPICS[F.topic].name : F.unit ? F.unit.replace(/^[\d.]+ /, '') : F.subject ? `${SUBJECTS[F.subject].name} practice` : 'Mixed practice', qs); }, 'primary');
-  const pdf = btn('Save as PDF for Goodnotes', async () => { const qs = realise(practice(state, F)); if (qs.length) { await start(F.topic ? TOPICS[F.topic].name : 'Practice set', qs); location.hash = '#/print'; } });
+  const title = () => (F.topic ? TOPICS[F.topic].name : F.unit ? F.unit.replace(/^[\d.]+ /, '') : F.subject ? `${SUBJECTS[F.subject].name} practice` : 'Mixed practice');
+  const launch = async (b, print) => {
+    const label = b.textContent; b.disabled = true; b.textContent = 'Choosing questions…'; await new Promise(r => setTimeout(r, 30)); const H = how(), f = { ...F }, made = makeSet(state, f, H), n = made.questions.length; b.disabled = false; b.textContent = label;
+    const run = async () => { await startSet(title(), made, f, H); if (print) location.hash = '#/print'; if (session.back) toast(`Your other set (${session.back.title}) is saved. You come back to it after this one.`); };
+    if (!n) return toast(H.by === 'time' ? 'No question fits in that time. Choose more time or another difficulty.' : 'No question could be made. Try other choices.');
+    if (!made.short) return run(); dialog(`Only ${plural(n, 'question')}`, h('p', {}, `You asked for ${countOf(H.count)}. There ${n === 1 ? 'is only 1 different question' : `are only ${n} different questions`} for these choices, even with new numbers.`), [['Change my choices'], [`Start with ${n}`, run, 'primary']]);
+  };
+  const go = btn('Start', () => launch(go), 'primary'), pdf = btn('Save as PDF for Goodnotes', () => launch(pdf, true));
+  // How many questions, or how much time. The choice is kept for next time.
+  const amount = h('div', { class: 'amount' }), keep = x => { state.settings.practice = { ...how(), ...x }; save(); }, sizes = focus => {
+    const H = how(), own = h('input', { type: 'text', id: 'f-count', inputmode: 'numeric', autocomplete: 'off', maxLength: 3, placeholder: `1 to ${MOST_Q}`, oninput: () => { const v = +own.value.trim(); if (Number.isInteger(v) && v >= 1 && v <= MOST_Q) { keep({ count: v }); mark(); } },
+      onchange: () => { const v = own.value.trim(); if (!v || (/^\d+$/.test(v) && +v >= 1 && +v <= MOST_Q)) return; if (/^\d+$/.test(v) && +v > MOST_Q) keep({ count: MOST_Q }); toast(`Choose a number from 1 to ${MOST_Q}.`); own.value = COUNTS.includes(how().count) ? '' : String(how().count); mark(); } });
+    const nums = COUNTS.map(n => btn(String(n), () => { keep({ count: n }); own.value = ''; mark(); }, 'small num')), mark = () => nums.forEach((b, i) => b.setAttribute('aria-pressed', String(how().count === COUNTS[i]))); own.value = COUNTS.includes(H.count) ? '' : String(H.count); mark();
+    amount.replaceChildren(h('div', { class: 'seg', role: 'group', 'aria-label': 'Choose by' }, [['count', 'Choose by number'], ['time', 'Choose by time']].map(([k, l]) => btn(l, () => { keep({ by: k }); sizes(k); }, 'small', { 'aria-pressed': String(H.by === k), 'data-by': k }))),
+      H.by === 'time' ? sel('f-min', 'Time you have', MINUTES.map(m => [m, `${m} minutes`]), H.minutes, v => keep({ minutes: +v })) : h('fieldset', { class: 'howmany' }, h('legend', {}, 'How many questions?'), h('div', { class: 'seg' }, nums), h('div', { class: 'field othernum' }, h('label', { for: 'f-count' }, 'Another number'), own)));
+    if (focus) amount.querySelector(`[data-by="${focus}"]`).focus();
+  };
   const upd = () => { const n = matching(state, F).length; count.textContent = n ? `${plural(n, 'different question')} match. Numbers change every time.` : 'Nothing matches. Try a different difficulty or a longer question length.'; go.disabled = pdf.disabled = !n; }, set = (k, v) => { F[k] = v; topics(); upd(); };
-  topics(); main.replaceChildren(...head('Practice'), h('a', { class: 'card booklink', href: '#/method' }, h('b', {}, 'Pick the method'), h('span', { class: 'muted' }, state.methods.round && state.methods.round.i < state.methods.round.items.length ? `Carry on with your round, question ${state.methods.round.i + 1} of ${state.methods.round.items.length}` : 'Quick rounds of 10: see a question and choose how to start')), h('a', { class: 'card booklink', href: '#/cards' }, h('b', {}, 'Flashcards'), h('span', { class: 'muted' }, cardLine('Formulas, definitions and your own cards'))), h('form', { class: 'filters', onsubmit: e => e.preventDefault() },
+  const rest = openSet(); topics(); main.replaceChildren(...head('Practice'), rest ? h('a', { class: 'card booklink', href: '#/session' }, h('b', {}, 'Carry on with your set'), h('span', { class: 'muted' }, rest === session ? `${rest.title}, question ${rest.i + 1} of ${rest.items.length}` : `${rest.title}, question ${rest.i + 1} of ${rest.items.length}. First you finish “${session.title}”.`)) : '', h('a', { class: 'card booklink', href: '#/method' }, h('b', {}, 'Pick the method'), h('span', { class: 'muted' }, state.methods.round && state.methods.round.i < state.methods.round.items.length ? `Carry on with your round, question ${state.methods.round.i + 1} of ${state.methods.round.items.length}` : 'Quick rounds of 10: see a question and choose how to start')), h('a', { class: 'card booklink', href: '#/cards' }, h('b', {}, 'Flashcards'), h('span', { class: 'muted' }, cardLine('Formulas, definitions and your own cards'))), h('form', { class: 'filters', onsubmit: e => e.preventDefault() },
     sel('f-subject', 'Subject', [['', 'All subjects'], ...Object.entries(SUBJECTS).map(([k, x]) => [k, x.name])], F.subject, v => set('subject', v)), h('div', { class: 'field' }, h('label', { for: 'f-topic' }, 'Topic'), topicSel),
     sel('f-level', 'Difficulty', [[0, 'Any'], ...LEVELS.slice(1).map((l, i) => [i + 1, l])], F.level, v => set('level', +v)), sel('f-len', 'Question length', [[0, 'Any'], [3, 'Up to 3 minutes'], [6, 'Up to 6 minutes']], F.maxMinutes, v => set('maxMinutes', +v)),
-    sel('f-min', 'Time you have', [10, 20, 30, 45, 60].map(m => [m, `${m} minutes`]), F.minutes, v => set('minutes', +v)), h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: F.theory, onchange: e => set('theory', e.target.checked) }), 'Include written and coding questions')), count, h('div', { class: 'row' }, go, pdf)); upd();
+    h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: F.theory, onchange: e => set('theory', e.target.checked) }), 'Include written and coding questions')), amount, count, h('div', { class: 'row' }, go, pdf)); sizes(); upd();
 }
 let everything = false;
 export function mocks(main) {
@@ -92,6 +109,7 @@ export async function settings(main) {
   const open = state.reports.filter(r => !r.resolved), str = TYPES.reduce((n, t) => n + t.variants.length, 0);
   main.replaceChildren(...head('Settings'),
     h('section', {}, h('h2', {}, 'Appearance'), h('div', { class: 'seg', role: 'group', 'aria-label': 'Theme' }, [['auto', 'Match device'], ['light', 'Light'], ['dark', 'Dark']].map(([k, l]) => btn(l, () => { state.settings.theme = k; applyTheme(); save(); settings(main); }, 'small', { 'aria-pressed': String(state.settings.theme === k) })))),
+    h('section', {}, h('h2', {}, 'Pen button'), h('p', {}, 'Press the button on your pen while the pen hovers just above the working space. It switches between pen and eraser. Not every tablet and browser reports the button, so you can check yours here.'), h('a', { class: 'btn', href: '#/pentest' }, 'Test my pen button')),
     h('section', {}, h('h2', {}, 'Backup'), h('p', {}, 'Your progress is stored only on this device. Export a backup now and then, or to move to another device. It includes your Mistake book with its pen working, and your flashcards.'), h('p', { class: 'muted' }, state.lastBackup ? `Last backup: ${new Date(state.lastBackup).toLocaleDateString('en-GB')}.` : 'No backup yet.', kept ? ' This browser has agreed to keep your data.' : ''), h('div', { class: 'row' }, btn('Export backup', exp, 'primary'), btn('Import backup', () => file.click()), file, kept ? null : btn('Ask browser to keep data', async () => { const ok = await askToKeep(); ok ? settings(main) : toast('The browser said no for now. Installing the app usually helps.'); }))),
     h('section', { class: 'storage' }, h('h2', {}, 'Space on this device'), h('p', {}, room ? `This app uses ${mb(room.usage)} of the ${mb(room.quota)} that the browser allows.` : 'This browser does not say how much space is used.', ` Your Mistake book is about ${mb(state.mistakes.reduce((t, m) => t + (m.size || 0), 0))} of that, with ${plural(state.mistakes.filter(m => m.pen).length, 'page')} of pen working.`),
       room ? h('progress', { max: 100, value: Math.min(100, room.usage / room.quota * 100), 'aria-label': 'Space used' }) : null, room?.low ? h('p', { class: 'note' }, 'Storage is nearly full. Export a backup first, then delete the pen working of fixed mistakes or some old mistakes.') : null,

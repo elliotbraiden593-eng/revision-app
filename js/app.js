@@ -5,8 +5,9 @@ import { today, practicePage, mocks, progress, topicsPage, review, settings, app
 import { sessionPage, printPage, leave } from './ui/session.js';
 import { mistakesPage, mistakePage } from './ui/book.js';
 import { methodPage } from './ui/methods.js';
+import { penTest } from './ui/pentest.js';
 import { cardsPage, myCards, checkCards, leaveCards } from './ui/cards.js';
-const main = document.getElementById('main'), routes = { '': today, practice: practicePage, session: sessionPage, mocks, progress, topics: topicsPage, review, settings, print: printPage, mistakes: mistakesPage, mistake: mistakePage, method: methodPage, cards: cardsPage, mycards: myCards, checkcards: checkCards }, inside = { mistakes: 'progress', mistake: 'progress', method: 'practice', cards: 'practice', mycards: 'practice', checkcards: 'practice' };
+const main = document.getElementById('main'), routes = { '': today, practice: practicePage, session: sessionPage, mocks, progress, topics: topicsPage, review, settings, print: printPage, mistakes: mistakesPage, mistake: mistakePage, method: methodPage, cards: cardsPage, mycards: myCards, checkcards: checkCards, pentest: penTest }, inside = { pentest: 'settings', mistakes: 'progress', mistake: 'progress', method: 'practice', cards: 'practice', mycards: 'practice', checkcards: 'practice' };
 function route(first) {
   leave(); leaveCards(); const [path, q = ''] = location.hash.replace(/^#\/?/, '').split('?'), page = routes[path] ? path : '';
   document.body.dataset.page = page || 'today'; for (const a of document.querySelectorAll('nav.tabs a, .gear')) a.toggleAttribute('aria-current', a.getAttribute('href') === `#/${inside[page] || page}`) && a.setAttribute('aria-current', 'page');

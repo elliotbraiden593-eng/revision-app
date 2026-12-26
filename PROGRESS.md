@@ -1,6 +1,10 @@
 # Progress
 
-**Now:** more questions, towards 5,000 distinct ones (the target in SPEC.md). The owner asked for this after the flashcards. Every topic had 8 separate structures at the start (3,676 distinct questions).
+**Now:** adding questions is paused at 4,424 of 5,000, after batch 56. The owner asked for four changes to the app and wants to test them first: the eraser, the pen button, more questions in Practice, and easier answer boxes. All four are built (see "Pen and eraser", "Practice sets" and "Answer boxes").
+- **Waiting for the owner:** the result of "Test my pen button" in Settings, from the real tablet. The pen button has not been confirmed on a real S Pen yet. Do not say that it works before that.
+- **Go back to adding questions only when the owner says so.**
+
+How to add them, towards 5,000 distinct ones (the target in SPEC.md). Every topic had 8 separate structures at the start (3,676 distinct questions).
 - Add new structures, not only new stories or numbers. A new story counts as distinct, but use it only where the real exam also uses contexts.
 - Plan for the 1,324 that were missing: Pure about 330, Core Pure 245, Computer Science 520, Statistics and Mechanics 135, FM1 and Decision 110.
 - Files: `js/topics/*-plus-*.js`. The table under "Stage 3 batches" shows what is done, from batch 43.
@@ -78,6 +82,28 @@ The earlier work on question depth is finished: every topic has at least 8 separ
 | 54 | Computer Science 4.4, 4.11, 4.12 and 4.13: who has what, a simulation step by step, a machine from daily life, all possible pairs, how many orders, comparing everything with everything, a quick choice and the best choice, Turing machines that change bits, data that arrives, a function with one value fixed, which function comes first, counting with map and fold, planning a file, how many tests, is it fast enough | 4,343 |
 | 55 | Pure Mathematics, a second round with problems from real life: a pattern in a table of numbers, lengths with surds, from a story to a quadratic, comparing offers, small changes with the binomial expansion, catching up as a series, measuring what you cannot reach, the area that something can reach, the best place to look from, a hanging chain, the largest rectangle under a curve, an angle that changes, from a cross-section to a volume, light under water, when a straight thing bends, following a ray of light | 4,391 |
 | 56 | Computer Science 4.6, 4.9 and 4.10, a second round: which job should be first, a small virtual machine, a circuit that chooses an input, a rule that is too long, will the film stop, a DNS server that remembers, how many keys, which line of the routing table fits, equivalent SQL conditions, repairing a query, a query without its link | 4,424 |
+
+## Pen and eraser
+- **Code:** `js/core/eraser.js` has the maths of cutting a stroke, `js/core/penbutton.js` decides when the button was pressed, and `js/ui/ink.js` is the working space.
+- **Eraser:** the path between two pen events is a rounded shape, so fast rubbing leaves no gaps. Strokes are cut and never changed, so Undo keeps the whole list from before each step (200 steps). One rub is one step, and so is Clear. Only the part of the page that changed is drawn again, once for each frame. The size is in `state.settings.eraser` (`s`, `m` or `l`).
+- **What Chrome on Android tells a page about the S Pen button:** nothing while the pen touches the screen (`buttons` is always 1). While the pen hovers, `buttons` goes from 0 to 1 on a `pointermove`. After a tap with the button held there is only a `contextmenu` event with an empty `pointerType`. Read about in the notes of NoteComplete (MIT) and FineNotes (GPL v3, older parts MIT). Only the facts were used, and no code was copied.
+- **So:** pressing once while hovering switches between pen and eraser, and a label next to the pen says which is on. Two reports within 400 ms count as one press. Holding is not reliable in Chrome, but it does erase in browsers that report the button on contact.
+- **Test page:** `#/pentest`, `js/ui/pentest.js`, from Settings. It lists what the tablet sends, for hovering and for writing, with a Copy button. Nothing is sent anywhere.
+
+## Practice sets
+- **Code:** `js/core/sets.js` chooses the questions, `js/ui/pages.js` has the page, and `js/ui/session.js` runs the set. The choice is in `state.settings.practice`.
+- **Order:** different questions first, then new numbers for the same ones. Two questions with the same words and numbers are never in one set, or in the sets that "Keep going" adds. If the number cannot be reached, the app says how many there are.
+- **Saving the place:** the open set is saved after every step. Starting something else keeps an unfinished set in `back` of the new session, and it comes back afterwards. `openSet()` finds it for the "Carry on with your set" card.
+- **By time** works as before, but it fills the time better and is never longer than it.
+
+## Answer boxes
+- **Code:** `js/core/editor.js` is the answer as a small tree of fractions, powers and roots, `js/core/keypad.js` decides which keys a question needs, and `js/ui/mathbox.js` draws the box and the keypad.
+- **The answer is still plain text**, such as `(x+1)/2`. Marking, saving, backups and the Mistake book did not change. `fromText` checks that the maths means the same as the text, and shows the plain characters if not.
+- **Keypad or keyboard:** the keypad on a touch screen, the keyboard on a laptop. The button above the box switches. The choice is in `state.settings.keys` and is left out of backups, because it belongs to the device. S Pen handwriting needs the keyboard mode, which is a normal text box. Answers in words always use the keyboard.
+- **Position:** the keypad is part of the page, right under its box, so it cannot cover anything. The page scrolls just enough to show the box and all keys.
+- **Reading answers** (`js/core/expr.js`, `js/core/marking.js`): also `sin⁻¹ x` as arcsin, `X` for `x`, `1.23 × 10^5` where rounding is allowed, and `1 000`. Two numbers next to each other, such as `2 1/3`, give a message and cost no mark. Very small answers are now compared by their size: before, 1.24 × 10^-7 was accepted for 1.23 × 10^-7.
+- **Checked:** the stored expressions, equations and inequalities of all question types can be typed with the keys that the question shows, and are marked right (`tests/unit.mjs`).
+- **Browser tests** for all four changes are in `tests/e2e-tools.cjs`. Run some of them with `node tests/e2e.cjs "eraser:|keypad"`.
 
 ## Practise more like this
 Asked for by the owner after batch 23. No question was changed.
@@ -172,4 +198,5 @@ C# tasks are in `js/topics/csharp.js` and `js/topics/cs-tasks.js`. `tests/csharp
 - The second method for stage 1 topics is Python with SymPy (`tests/check.py`). For all other topics it is inside each question (`ok`): numerical differentiation and integration, brute force, simulation, or substitution. It runs again on the device before a question is shown.
 - The app has a strict security policy, so `eval` and `Function()` do not work. Use `F()` from `js/core/numeric.js`.
 - Changing a generator changes what an old seed produces, so a mistake waiting for review may come back with different numbers.
-- The stylus has only been tested with simulated pen events, not on a real tablet.
+- The pen, its button and handwriting into the answer box have only been tested with simulated events here, not on a real tablet.
+- Playwright's own `waitForFunction` does not wait for an async function. `tests/e2e.cjs` replaces it with a version that does.

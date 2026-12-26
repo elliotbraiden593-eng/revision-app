@@ -4,6 +4,8 @@ import { mark, preview } from '../core/marking.js';
 import { LEVELS, SUBJECTS, TOPICS } from '../core/registry.js';
 import { state, save } from './store.js';
 import { REASONS, NOTE } from '../core/mistakes.js';
+import { keysFor } from '../core/keypad.js';
+import { mathBox, padMode, asMaths } from './mathbox.js';
 
 export const newAnswer = q => ({ in: q.parts.map(() => ''), res: q.parts.map(() => null), missed: q.parts.map(() => false), hints: 0, open: false, award: {}, sec: 0 });
 const rowsOf = (q, i) => q.markScheme.map((m, k) => ({ ...m, k })).filter(m => m.part === i);
@@ -25,7 +27,8 @@ export const tags = q => h('div', { class: 'tags' },
 
 const KEYS = { bool: [['·', '·'], ['+', '+'], ['¬', '¬'], ['⊕', '⊕'], ['(', '('], [')', ')']], number: [['√', '√('], ['π', 'π'], ['^', '^'], ['/', '/'], ['(', '('], [')', ')']], complex: [['i', 'i'], ['√', '√('], ['/', '/'], ['(', '('], [')', ')'], [',', ', ']], equation: [['x', 'x'], ['y', 'y'], ['²', '^2'], ['√', '√('], ['=', '='], ['(', '('], [')', ')']], expr: [['x', 'x'], ['^', '^'], ['√', '√('], ['π', 'π'], ['e', 'e^('], ['ln', 'ln('], ['/', '/'], ['(', '('], [')', ')']], set: [[',', ', '], ['√', '√('], ['π', 'π'], ['±', '±'], ['/', '/'], ['(', '('], [')', ')']], list: [[',', ', '], [';', '; '], ['√', '√('], ['/', '/'], ['−', '-']], region: [['<', '<'], ['>', '>'], ['≤', '≤'], ['≥', '≥'], ['or', ' or '], ['√', '√('], ['/', '/']], ineq: [['<', '<'], ['>', '>'], ['≤', '≤'], ['≥', '≥'], ['/', '/']] };
 const LABEL = { number: 'Answer', complex: 'Answer, such as 3 − 4i', equation: 'Equation', ineq: 'Inequality', bits: 'Bits', set: 'Answers, separated by commas', region: 'Inequality, such as 1 < x < 4 or x < 1 or x > 4', text: 'Answer', bool: 'Boolean expression, such as A·B + ¬C' };
-function field(q, a, i, changed) {
+/** again(i) draws the question again, with the cursor in part i, after a change between keypad and keyboard. */
+function field(q, a, i, changed, again) {
   const p = q.parts[i], A = p.answer, lock = a.open || a.res[i]?.ok, id = `a${i}`;
   if (A.kind === 'choice') return h('fieldset', { class: 'choices', disabled: lock }, h('legend', { class: 'sr' }, 'Choose one'), A.options.map((o, k) => h('label', { class: 'choice' }, h('input', { type: 'radio', name: id, value: String(k), checked: a.in[i] !== '' && +a.in[i] === k, onchange: () => { a.in[i] = String(k); changed(); } }), T(o, 'span'))));
   if (A.kind === 'self') {
@@ -34,10 +37,17 @@ function field(q, a, i, changed) {
     if (A.code) t.addEventListener('keydown', e => { if (e.key === 'Tab' && !e.shiftKey && !lock) { e.preventDefault(); t.setRangeText('    ', t.selectionStart, t.selectionEnd, 'end'); a.in[i] = t.value; changed(); } });
     return h('div', { class: 'field' }, h('label', { for: id }, A.code ? 'Your code' : 'Your answer (or write it in the working space)'), t);
   }
-  const pre = h('output', { class: 'preview', for: id }), show = () => { const s = A.kind === 'bits' || !inp.value.trim() ? '' : preview(A, inp.value); pre.innerHTML = s ? tex(s) : ''; };
-  const inp = h('input', { id, type: 'text', class: A.kind === 'bits' ? 'mono' : '', inputmode: A.kind === 'bits' ? 'numeric' : 'text', autocomplete: 'off', autocapitalize: 'off', autocorrect: 'off', spellcheck: 'false', readOnly: lock, oninput: () => { a.in[i] = inp.value; if (a.res[i] && !a.res[i].ok) { a.res[i] = null; inp.closest('.part').querySelector('.verdict')?.remove(); } show(); changed(); } }); inp.value = a.in[i];
+  const title = (A.kind === 'expr' ? (A.plusC ? 'Expression, with + c' : `Expression in ${A.vars.join(' and ')}`) : A.kind === 'list' ? (A.rows > 1 ? 'Matrix, row by row, such as 1, 2; 3, 4' : A.like ? `Numbers in order, such as ${A.like}` : 'Numbers in order, separated by commas') : A.kind === 'text' && A.like ? `Answer, such as ${A.like}` : LABEL[A.kind]) + (A.unit ? ` in ${A.unit}` : '');
+  const pads = keysFor(q, i), onPad = pads && padMode(), swap = pads && again && !lock ? btn(onPad ? 'Use keyboard' : 'Use maths keypad', () => { state.settings.keys = onPad ? 'board' : 'pad'; save(); again(i); }, 'small swap') : null, head = name => h('div', { class: 'fieldhead' }, name, swap);
+  const set = v => { a.in[i] = v; if (a.res[i] && !a.res[i].ok) { a.res[i] = null; box.closest('.part')?.querySelector('.verdict')?.remove(); } changed(); }; let box;
+  if (onPad) {
+    const bar = A.kind === 'bool' ? h('output', { class: 'preview' }) : null, over = () => { if (bar) bar.innerHTML = a.in[i] && preview(A, a.in[i]) ? tex(preview(A, a.in[i])) : ''; }; over();
+    box = mathBox({ id, value: a.in[i], label: title, keys: pads, locked: lock, changed: v => { set(v); over(); } }); return h('div', { class: 'field' }, head(h('span', { class: 'muted' }, title)), box, bar);
+  }
+  const pre = h('output', { class: 'preview', for: id }), show = () => { const v = inp.value.trim(), s = A.kind === 'bits' || !v ? '' : preview(A, v); pre.innerHTML = s ? tex(s) : v && pads?.extra ? asMaths(v) : ''; };
+  const inp = h('input', { id, type: 'text', class: A.kind === 'bits' ? 'mono' : '', inputmode: A.kind === 'bits' ? 'numeric' : 'text', autocomplete: 'off', autocapitalize: 'off', autocorrect: 'off', spellcheck: 'false', readOnly: lock, oninput: () => { set(inp.value); show(); } }); inp.value = a.in[i]; box = inp;
   const keys = !lock && KEYS[A.kind] ? h('div', { class: 'keys', role: 'group', 'aria-label': 'Symbols' }, KEYS[A.kind].map(([l, v]) => (A.kind === 'expr' && l === 'x' ? [A.vars[0], A.vars[0]] : [l, v])).map(([l, v]) => btn(l, () => { inp.focus(); inp.setRangeText(v, inp.selectionStart, inp.selectionEnd, 'end'); inp.dispatchEvent(new Event('input')); }, 'key', { onpointerdown: e => e.preventDefault() }))) : null;
-  show(); return h('div', { class: 'field' }, h('label', { for: id }, (A.kind === 'expr' ? (A.plusC ? 'Expression, with + c' : `Expression in ${A.vars.join(' and ')}`) : A.kind === 'list' ? (A.rows > 1 ? 'Matrix, row by row, such as 1, 2; 3, 4' : A.like ? `Numbers in order, such as ${A.like}` : 'Numbers in order, separated by commas') : A.kind === 'text' && A.like ? `Answer, such as ${A.like}` : LABEL[A.kind]) + (A.unit ? ` in ${A.unit}` : '')), h('div', { class: 'inrow' }, inp, pre), keys);
+  show(); return h('div', { class: 'field' }, head(h('label', { for: id }, title)), h('div', { class: 'inrow' }, inp, pre), keys);
 }
 function verdict(q, a, i) {
   const r = a.res[i]; if (!r || q.parts[i].answer.kind === 'self') return null;
@@ -84,10 +94,11 @@ export function questionView(q, a, number, mode, on, working) {
       a.hints < 3 ? btn(`Hint ${a.hints + 1} of 3`, () => { a.hints++; on.changed(); draw('.hint:last-child'); }) : null,
       selfOnly ? null : btn('Show solution', reveal));
     const extra = h('div', { class: 'more' }), why = a.open ? reasonPanel(a, on.changed) : '', total = h('p', { class: 'total' }, `(Total for Question ${number} is ${plural(q.marks, 'mark')})`), got = h('p', { class: 'got', 'aria-live': 'polite' }), tally = () => { got.replaceChildren(h('b', {}, `${score(q, a)} out of ${q.marks}`), ' marks for this question'); why.hidden = !lostMarks(q, a); extra.replaceChildren(on.more?.(q, a) || ''); on.changed(); };
-    box.replaceChildren(...[tags(q), h('div', { class: 'qrow' }, h('b', { class: 'qnum' }, `${number}.`), h('div', { class: 'qbody' }, T(q.stem, 'div', 'stem'), q.diagram ? T(q.diagram, 'div', 'figure') : null, q.parts.map((_, i) => paperPart(q, i, h('div', {}, field(q, a, i, on.changed), verdict(q, a, i)))), total)), working || '', hints, controls || '', a.open ? solutionBlock(q, a, tally) : '', a.open ? [got, why, extra] : '',
+    box.replaceChildren(...[tags(q), h('div', { class: 'qrow' }, h('b', { class: 'qnum' }, `${number}.`), h('div', { class: 'qbody' }, T(q.stem, 'div', 'stem'), q.diagram ? T(q.diagram, 'div', 'figure') : null, q.parts.map((_, i) => paperPart(q, i, h('div', {}, field(q, a, i, on.changed, again), verdict(q, a, i)))), total)), working || '', hints, controls || '', a.open ? solutionBlock(q, a, tally) : '', a.open ? [got, why, extra] : '',
       h('div', { class: 'foot' }, btn('Report this question', () => report(q), 'link'))].flat()); if (programOpen) box.querySelector('.skel').open = true; if (a.open) tally();
     if (focus) { const f = box.querySelector(focus); if (f) { f.tabIndex = -1; f.focus({ preventScroll: true }); f.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); } }
   };
+  const again = i => { draw(); const f = box.querySelector(`#a${i}`), pad = f?.closest('.mathwrap'); if (pad) pad.openPad(); else f?.focus(); };
   function reveal() { checkAll(q, a, true); a.open = true; on.changed(); draw('.solution'); on.opened?.(); }
   draw(); return box;
 }

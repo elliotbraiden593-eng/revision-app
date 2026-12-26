@@ -4,7 +4,7 @@ import { randomSeed } from './rng.js';
 import { dueReviews } from './schedule.js';
 
 const key = c => `${c.typeId}|${c.variantId}|${c.contextId}`;
-const minutes = c => Math.max(1, Math.round(c.marks * SUBJECTS[c.subject].minPerMark));
+export const minutes = c => Math.max(1, Math.round(c.marks * SUBJECTS[c.subject].minPerMark));
 export function available(state) {
   const off = new Set(state.notTaught || []), hidden = new Set((state.reports || []).filter(r => !r.resolved).map(r => `${r.typeId}|${r.variantId}`));
   // A question that mixes topics needs all of them to be switched on.
@@ -45,6 +45,12 @@ export function practice(state, f, rand = Math.random) {
     used[c.typeId] = (used[c.typeId] || 0) + 1; t += minutes(c); out.push(c);
   }
   return out;
+}
+/** Every question that fits the filters, in the order to use them: one of each type before a second one, and the least practised first. */
+export function ordered(state, f, rand = Math.random) {
+  const seen = {}, turn = {}; for (const a of state.attempts || []) { const k = key(a); seen[k] = (seen[k] || 0) + 1; }
+  const list = matching(state, f).map(c => ({ c, r: rand() + (seen[key(c)] || 0) })).sort((a, b) => a.r - b.r); for (const x of list) x.t = turn[x.c.typeId] = (turn[x.c.typeId] ?? -1) + 1;
+  return list.sort((a, b) => a.t - b.t || a.r - b.r).map(x => x.c);
 }
 /** 20 minutes: mistakes that are due, then the weakest and least-tried topics at the right level. */
 export function whatNow(state, now = Date.now(), budget = 20, rand = Math.random) {

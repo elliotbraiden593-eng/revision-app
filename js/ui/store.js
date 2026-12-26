@@ -2,6 +2,8 @@
 // In 'kv': 'state' (progress), 'session', and for each mistake 'm:id' (question and answers) and 'p:id' (pen working). The database version stays 1, so that an update never has to wait for another open tab.
 import { cleanLog } from '../core/methods.js';
 import { cleanCards } from '../core/cards.js';
+import { SIZES } from '../core/eraser.js';
+import { countOf, MINUTES } from '../core/sets.js';
 import { packInk, unpackInk, toText, cleanEntry, cleanBody, cleanPen } from '../core/mistakes.js';
 const fresh = () => ({ v: 1, attempts: [], reviews: {}, notTaught: [], known: [], reports: [], approved: {}, mistakes: [], methods: { log: [], round: null }, cards: { seen: {}, own: [], round: null }, settings: { theme: 'auto' }, lastBackup: 0 });
 export let state = fresh();
@@ -50,6 +52,8 @@ export async function backup() {
   for (let i = 0; i < ids.length; i++) { const b = await getMistake(ids[i]), p = await tx('kv', 'readonly', kv => kv.get(`p:${ids[i]}`)).catch(() => null); out.push(`${i ? ',' : ''}${JSON.stringify(ids[i])}:${JSON.stringify({ ...(b || {}), ...(p ? { pen: { H: p.H, W: p.W, b: toText(p.b) } } : {}) })}`); }
   out.push('}}'); return out;
 }
+/** Settings from a backup. `keys` (keypad or keyboard) belongs to the device, so it is left out. */
+const cleanSettings = s => { const o = { theme: ['auto', 'light', 'dark'].includes(s?.theme) ? s.theme : 'auto' }, p = s?.practice; if (Object.hasOwn(SIZES, s?.eraser ?? '')) o.eraser = s.eraser; if (p && typeof p === 'object') o.practice = { by: p.by === 'time' ? 'time' : 'count', count: countOf(p.count), minutes: MINUTES.includes(p.minutes) ? p.minutes : 20 }; return o; };
 /** Checks a backup before anything is replaced. Returns the cleaned state and the Mistake book, or throws a readable error. `book` is null for an old backup, which knows nothing about mistakes. */
 export function readBackup(text) {
   let j; try { j = JSON.parse(text); } catch { throw new Error('That file is not a backup from this app.'); }
@@ -61,11 +65,11 @@ export function readBackup(text) {
     attempts: arr(s.attempts).filter(a => a && typeof a.topic === 'string' && n(a.marks) && n(a.score) && n(a.at)),
     reviews: Object.fromEntries(Object.entries(obj(s.reviews)).filter(([, r]) => r && n(r.due) && n(r.stage) && typeof r.typeId === 'string')),
     notTaught: arr(s.notTaught).filter(x => typeof x === 'string'), known: arr(s.known).filter(x => typeof x === 'string'), reports: arr(s.reports).filter(r => r && typeof r.typeId === 'string'),
-    approved: obj(s.approved), methods: s.methods ? { log: cleanLog(s.methods.log), round: null } : null, cards: s.cards ? cleanCards(s.cards) : null, settings: { theme: ['auto', 'light', 'dark'].includes(s.settings?.theme) ? s.settings.theme : 'auto' }, lastBackup: n(s.lastBackup) ? s.lastBackup : 0 } };
+    approved: obj(s.approved), methods: s.methods ? { log: cleanLog(s.methods.log), round: null } : null, cards: s.cards ? cleanCards(s.cards) : null, settings: cleanSettings(s.settings), lastBackup: n(s.lastBackup) ? s.lastBackup : 0 } };
 }
 /** Puts an imported backup in place, all in one step. A backup from before the Mistake book, "Pick the method" or the flashcards leaves those parts on this device as they are. Returns false, with nothing changed, if there is not enough space. */
 export async function replaceAll({ state: s, book }) {
-  const before = state; state = { ...s, methods: s.methods || before.methods, cards: s.cards || before.cards, ...(book ? {} : { mistakes: before.mistakes }) };
+  const before = state; state = { ...s, settings: { ...before.settings, ...s.settings }, methods: s.methods || before.methods, cards: s.cards || before.cards, ...(book ? {} : { mistakes: before.mistakes }) };
   try { await tx('kv', 'readwrite', kv => { if (book) { kv.delete(BOOK()); for (const [id, x] of book) { kv.put(x.body, `m:${id}`); if (x.pen) kv.put(x.pen, `p:${id}`); } } kv.put(state, 'state'); }); return true; } catch { state = before; return false; }
 }
 /** Topics met for the first time take their starting position: off if not taught yet. */
