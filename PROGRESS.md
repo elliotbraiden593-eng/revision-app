@@ -16,6 +16,8 @@
 | 2 | 33 long Further Maths questions of 11 to 14 marks (17 Core Pure, 8 Mechanics, 8 Decision). 13 of the Core Pure ones need only taught topics | 1,925 |
 | 3 | 26 long Computer Science question types (33 distinct) of 9 to 12 marks: 16 with linked parts, 10 extended writing. Both papers now start with four long questions, with at most two essays | 1,958 |
 | 4 | Three C# skeleton programs (Orchard Robot, Parcel Depot, Cave Explorer) with 41 questions: 23 on tracing and explaining, 18 on changing the program. Paper 1 mocks now have four sections: theory 40, programming 12, skeleton questions 14, changes 34 | 1,999 |
+| 5 | A* challenge: 23 Statistics and 16 Mechanics question types (105 distinct). Every topic there now has at least 2, except 1.1, 6.1 and 7.1, where the level makes no sense | 2,104 |
+| 6 | A* challenge: 77 Core Pure question types. Every Core Pure topic now has at least 2 | COUNT6 |
 
 ## Next
 1. The rest of stage 3, in the order above.
