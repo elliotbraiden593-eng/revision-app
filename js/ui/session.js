@@ -37,14 +37,16 @@ export function sessionPage(main) {
         : ready ? btn(last ? 'Save marks and finish' : 'Save marks and continue', () => (last ? finish() : (record(s.i), go(s.i + 1))), 'primary') : btn('Skip', () => (last ? (s.done = true, s.endedAt = Date.now(), saveSession(), sessionPage(main)) : go(s.i + 1)), 'link')); };
   const time = h('span', { class: 'timer', role: 'timer' });
   if (s.mode === 'exam') { const tick = () => { const left = s.endsAt - Date.now(); time.textContent = `${mmss(left)} left`; time.classList.toggle('warn', left < 300000); if (left <= 0) endExam(true); }; if (s.endsAt <= Date.now()) return endExam(true); clock = setInterval(tick, 1000); tick(); }
-  const view = q ? questionView(q, a, s.i + 1, s.mode, { changed: () => saveSession(), opened: footer }) : h('p', {}, 'This question can no longer be rebuilt, so it has been left out.');
+  // Open under every question on a tablet or laptop; folded away on a phone until tapped.
+  inkEl = ink(`${s.id}:${s.i}`, Math.min(800, 240 + 60 * (q?.marks || 4)));
+  const working = h('details', { class: 'working', open: a.inkOpen ?? matchMedia('(min-width: 600px)').matches, ontoggle: e => { if (a.inkOpen !== e.target.open) { a.inkOpen = e.target.open; saveSession(); } } }, h('summary', {}, 'Working space'), inkEl);
+  const view = q ? questionView(q, a, s.i + 1, s.mode, { changed: () => saveSession(), opened: footer }, working) : h('p', {}, 'This question can no longer be rebuilt, so it has been left out.');
   if (!q) a.open = true;
-  inkEl = ink(`${s.id}:${s.i}`); const wide = matchMedia('(min-width: 1000px)').matches;
   main.replaceChildren(h('div', { class: 'sesshead' }, h('h1', { tabIndex: -1 }, s.marking ? `Marking: ${s.title}` : s.title), h('div', { class: 'row' }, h('span', { class: 'muted' }, `Question ${s.i + 1} of ${n}`), s.items[s.i].review && !s.exam ? h('span', { class: 'tag' }, 'Back for another go') : null, time)),
     s.late && s.i === 0 ? h('p', { class: 'note' }, 'Time is up. Your answers were kept, and the mark scheme is now open.') : '',
     h('progress', { max: n, value: s.i, 'aria-label': 'Progress through this set' }),
     s.mode === 'exam' ? h('nav', { class: 'qnav', 'aria-label': 'Questions' }, s.items.map((_, k) => btn(String(k + 1), () => go(k), `small ${s.answers[k].in.some(x => String(x).trim()) ? 'has' : ''}`, { 'aria-current': k === s.i ? 'true' : null }))) : '',
-    h('div', { class: 'desk' }, h('div', { class: 'col' }, view, nav), h('details', { class: 'working', open: wide || a.inkOpen, ontoggle: e => { if (!wide) { a.inkOpen = e.target.open; saveSession(); } } }, h('summary', {}, 'Working space'), inkEl)),
+    h('div', { class: 'col' }, view, nav),
     h('div', { class: 'row foot' }, h('a', { href: '#/print', class: 'btn link' }, 'Save as PDF for Goodnotes'), btn('End session', () => dialog('End this session?', h('p', {}, 'Questions you have finished are saved. The rest are dropped.'), [['Keep going'], ['End session', async () => { await setSession(null); location.hash = '#/'; }, 'danger']]), 'link'))); footer();
 }
 function results(main) {

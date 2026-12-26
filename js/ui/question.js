@@ -57,8 +57,8 @@ export function solutionBlock(q, a, ticked) {
       return h('div', { class: 'ms' }, q.parts.length > 1 ? h('h3', {}, `Part (${letters[i]})`) : null, rowsOf(q, i).map((r, n, all) => h('label', { class: 'msrow' }, a ? h('input', { type: 'checkbox', disabled: !can.includes(r.k), checked: auto ? !(a.missed[i] && n === all.length - 1) : !!a.award[r.k], onchange: e => { a.award[r.k] = e.target.checked; ticked(); } }) : null, h('span', { class: 'code' }, r.code), T(r.text, 'span')))); }),
     h('div', { class: 'mistake' }, h('h3', {}, 'Common mistake'), T(q.mistake)));
 }
-/** Interactive question. mode: 'learn' (hints and checking) or 'exam' (answers only). */
-export function questionView(q, a, number, mode, on) {
+/** Interactive question. mode: 'learn' (hints and checking) or 'exam' (answers only). working: the pen area, shown under the question. */
+export function questionView(q, a, number, mode, on, working) {
   const box = h('article', { class: 'paper' });
   const draw = focus => {
     const programOpen = box.querySelector('.skel')?.open;
@@ -69,7 +69,7 @@ export function questionView(q, a, number, mode, on) {
       a.hints < 3 ? btn(`Hint ${a.hints + 1} of 3`, () => { a.hints++; on.changed(); draw('.hint:last-child'); }) : null,
       selfOnly ? null : btn('Show solution', reveal));
     const total = h('p', { class: 'total' }, `(Total for Question ${number} is ${plural(q.marks, 'mark')})`), got = h('p', { class: 'got', 'aria-live': 'polite' }), tally = () => { got.replaceChildren(h('b', {}, `${score(q, a)} out of ${q.marks}`), ' marks for this question'); on.changed(); };
-    box.replaceChildren(tags(q), h('div', { class: 'qrow' }, h('b', { class: 'qnum' }, `${number}.`), h('div', { class: 'qbody' }, T(q.stem, 'div', 'stem'), q.diagram ? T(q.diagram, 'div', 'figure') : null, q.parts.map((_, i) => paperPart(q, i, h('div', {}, field(q, a, i, on.changed), verdict(q, a, i)))), total)), hints, controls || '', a.open ? solutionBlock(q, a, tally) : '', a.open ? got : '',
+    box.replaceChildren(tags(q), h('div', { class: 'qrow' }, h('b', { class: 'qnum' }, `${number}.`), h('div', { class: 'qbody' }, T(q.stem, 'div', 'stem'), q.diagram ? T(q.diagram, 'div', 'figure') : null, q.parts.map((_, i) => paperPart(q, i, h('div', {}, field(q, a, i, on.changed), verdict(q, a, i)))), total)), working || '', hints, controls || '', a.open ? solutionBlock(q, a, tally) : '', a.open ? got : '',
       h('div', { class: 'foot' }, btn('Report this question', () => report(q), 'link'))); if (programOpen) box.querySelector('.skel').open = true; if (a.open) tally();
     if (focus) { const f = box.querySelector(focus); if (f) { f.tabIndex = -1; f.focus({ preventScroll: true }); f.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); } }
   };
