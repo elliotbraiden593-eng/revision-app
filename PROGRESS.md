@@ -50,6 +50,7 @@
 | 36 | Separate structures 3: Statistics and Mechanics taught in Year 1 (random numbers, three-set Venn diagrams, reading tables of probabilities, guessing, acceleration-time graphs, parachute, coaches) | 3,408 |
 | 37 | Separate structures 4: Core Pure, Further Mechanics and Computer Science that are taught (series with cosines, volumes about two axes, polar circles and spirals, keys and data models, timestamp ordering) | 3,433 |
 | 38 | Separate structures 5: Decision Mathematics (one-way start, new roads, reading Floyd tables, schedules that break a rule, idle workers, calendars, objective lines) | 3,523 |
+| 39 | Separate structures 6: Year 2 Statistics and Mechanics (log graphs, comparing models, setting a machine, p-values, sample size, vectors, projectiles that hit a target, hinges) | 3,580 |
 
 ## Practise more like this
 Asked for by the owner after batch 23. No question was changed.
@@ -64,7 +65,7 @@ Asked for by the owner after batch 23. No question was changed.
 ## Next
 1. The owner wants at least 8 distinct questions in every topic, taught topics first, with new structures and not new numbers. Use files `js/topics/more-*.js`.
    - Taught, still below 8: none.
-   - Not taught yet, still below 8: Statistics 2.2b, 3.2b, 3.3, 4.2, 4.3, 5.1b, 5.3; Mechanics 7.3b, 7.4b, 7.5, 8.4b, 8.5, 9.1; Core Pure 5.3, 9.3, 9.6, 9.7, 9.8, 9.9; Further Mechanics 1.2, 3.1, 3.2; Computer Science 4.1.1.3, 4.1.1.4, 4.2.4.1, 4.2.5.1, 4.3.4.1, 4.3.4.2, 4.4.1.1, 4.4.1.2, 4.4.1.11, 4.4.2.4, 4.4.4.2, 4.4.4.4, 4.13.1.4, 4.5.1.6, 4.5.3.1, 4.5.4.7, 4.5.4.9, 4.5.6.3, 4.7.3.3, 4.7.3.5, 4.11.1, 4.12.3.1.
+   - Not taught yet, still below 8: Core Pure 5.3, 9.3, 9.6, 9.7, 9.8, 9.9; Further Mechanics 1.2, 3.1, 3.2; Computer Science 4.1.1.3, 4.1.1.4, 4.2.4.1, 4.2.5.1, 4.3.4.1, 4.3.4.2, 4.4.1.1, 4.4.1.2, 4.4.1.11, 4.4.2.4, 4.4.4.2, 4.4.4.4, 4.13.1.4, 4.5.1.6, 4.5.3.1, 4.5.4.7, 4.5.4.9, 4.5.6.3, 4.7.3.3, 4.7.3.5, 4.11.1, 4.12.3.1.
    - "8" now means 8 separate structures. The same structure in another situation (a ferry in place of a bakery) does not count again. The owner asked for this. At the start of this work, 112 of the 329 topics had only 3 to 7.
 2. Feedback from the owner on the stylus, on PDFs in Goodnotes, and on any wrong or unclear questions.
 3. The owner approves the written questions in the app (Topics, Review questions).
