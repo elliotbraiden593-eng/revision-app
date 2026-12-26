@@ -25,6 +25,8 @@
 | 11 | A* challenge: 24 question types for the CS sections already taught: computer systems (4.6), networking (4.9) and databases (4.10) | 2,504 |
 | 12 | A* challenge: 21 question types for data representation (4.5) | 2,525 |
 | 13 | A* challenge: 32 question types for theory of computation (4.4) and the processor (4.7) | 2,557 |
+| 14 | A* challenge: 28 question types for programming (4.1), functional programming (4.12) and one each for 4.8, 4.11 and 4.13 | 2,585 |
+| 15 | A* challenge: 30 question types for data structures (4.2) and algorithms (4.3). A* is now finished in every topic where it makes sense | 2,615 |
 
 ## Next
 1. The rest of stage 3, in the order above.
