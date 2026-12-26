@@ -3,6 +3,8 @@ import { writeFileSync } from 'node:fs';
 import katex from '../vendor/katex/katex.mjs';
 import { TYPES, TOPICS, build } from '../js/core/registry.js';
 import { mark } from '../js/core/marking.js';
+// The app's security policy blocks code made from strings, so the tests block it too.
+globalThis.Function = globalThis.eval = () => { throw new Error('code made from a string is blocked in the app'); };
 const [shard = 0, shards = 1, out, only = ''] = process.argv.slice(2), SEEDS = 200;
 const jobs = TYPES.filter(t => t.id.startsWith(only)).flatMap(t => t.variants.map(v => [t, v])).filter((_, i) => i % shards === +shard), fails = [], cases = [], rows = [];
 const one = (a, v) => (a.exact ? v.toPrecision(15) : String(Number(v.toPrecision(Math.max(3, a.sf?.[0] || 3))))).replace(/e([-+]\d+)/, '*10^($1)').replace('^(+', '^(');
