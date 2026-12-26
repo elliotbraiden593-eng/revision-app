@@ -1,7 +1,7 @@
 // C# programming tasks for 4.5.4. Every solution is compiled and run by tests/csharp.sh.
 const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const pre = s => `<pre class="code">${esc(s.trim())}</pre>`;
-const K = (id, ref, level, title, stem, example, starter, code, tests, marks, hints, explain, mistake) => ({
+export const K = (id, ref, level, title, stem, example, starter, code, tests, marks, hints, explain, mistake) => ({
   id: `cs-code-${id}`, subject: 'cs', topic: `cs:${ref}`, title, theory: true, calc: false, contexts: ['plain'], csharp: { code, tests },
   variants: [{ id: 'q', level, marks: marks.length }],
   make: () => ({ params: {}, rawText: true, stem: `${stem}${example ? `<table class="egs"><tr><th>Call</th><th>Result</th></tr>${example.map(e => `<tr><td><code>${esc(e[0])}</code></td><td><code>${esc(e[1])}</code></td></tr>`).join('')}</table>` : ''}`, code: starter, codeSolution: code.trim(),
