@@ -30,6 +30,7 @@
 | 16 | More question forms, part 1: 50 new types for the ten thin topics of 4.4 (abstraction, decomposition, comparing algorithms, computability). Each of them now has at least 8 distinct questions | 2,665 |
 | 17 | More question forms, part 2: 35 new types for number sets (4.5.1) and units (4.5.3.2) | 2,700 |
 | 18 | More question forms, part 3: 35 new types for characters (4.5.5) and images and sound (4.5.6) | 2,735 |
+| 19 | More question forms, part 4: 40 new types for the eight thin networking topics (4.9) | 2,775 |
 
 ## Next
 1. The rest of stage 3, in the order above.
