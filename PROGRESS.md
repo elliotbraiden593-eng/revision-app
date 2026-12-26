@@ -19,6 +19,7 @@
 | 5 | A* challenge: 23 Statistics and 16 Mechanics question types (105 distinct). Every topic there now has at least 2, except 1.1, 6.1 and 7.1, where the level makes no sense | 2,104 |
 | 6 | A* challenge: 77 Core Pure question types. Every Core Pure topic now has at least 2 | 2,206 |
 | 7 | A* challenge: 9 Further Mechanics and 25 Decision question types. Every topic there now has at least 2, except 5.4, where one of them is new | 2,303 |
+| 8 | A* challenge: 30 Pure question types for sections 1 to 3 (proof, algebra, functions, coordinate geometry). Every topic there now has at least 2 | 2,345 |
 
 ## Next
 1. The rest of stage 3, in the order above.
