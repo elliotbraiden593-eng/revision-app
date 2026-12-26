@@ -2,8 +2,8 @@
 
 **Now:** three new features, one stage at a time. After each stage: run all tests, show screenshots, commit, then wait for the owner's OK.
 1. Mistake book and "Why I lost marks": done, and the owner said OK.
-2. Pick the method: built, waiting for the owner's OK.
-3. Flashcards: not started. Needs the official Pearson formulae booklet. Ask the owner for the PDF if it cannot be opened. Never guess what is in it.
+2. Pick the method: done, and the owner said OK.
+3. Flashcards: built, waiting for the owner's OK. This is the last of the three.
 
 The earlier work on question depth is finished: every topic has at least 8 separate structures.
 
@@ -95,6 +95,19 @@ Feature stage 2. No question was changed. 339 question structures (193 Maths, 14
 - **Do the full question:** a normal session that holds the unfinished one in `back`. Its marks count as normal practice.
 - **Backup:** still version 2. A backup from before this feature leaves the method scores on the device alone.
 - **Adding one:** add a line to one of the three files, and run `npm run build` and `npm test`. The tests check the names, the choices, the length of the reason, giveaways in the text and the maths. They cannot check that the method is right: read it next to the question.
+
+## Flashcards
+Feature stage 3. No question was changed. 871 cards: Maths 293 (245 to learn, 48 in the booklet), Further Maths 214 (182 to learn, 32 in the booklet), Computer Science 364.
+- **Where:** inside Practice (`#/cards`), with `#/mycards` for the owner's own cards and `#/checkcards` for approving definitions. Progress has a small section. Today has its own line for flashcards, separate from "mistakes due". There are still 5 main tabs.
+- **Booklet:** the labels come from Pearson's own PDF, "Mathematical Formulae and Statistical Tables", Issue 1, July 2017, for 9MA0 and 9FM0 ([PDF](https://qualifications.pearson.com/content/dam/pdf/A%20Level/Mathematics/2017/specification-and-sample-assesment/pearson-edexcel-a-level-gce-in-mathematics-formulae-book.pdf)). It has nothing for Decision 1 or Further Mechanics 1, so those cards are all "Learn this". `BOOK` in `tests/cards.mjs` lists what is on each page, and the test compares every label with it. AQA has no formulae booklet for Computer Science.
+- **Data:** `js/cards/pure.js`, `applied.js`, `further.js` and `cs.js`. A line `# topic`, then one card on each line: `id ¦ label ¦ front ¦ back`. `L` is "Learn this", and `B6` is "In the booklet, page 6". A `?` after the label means that no second method can check it, so the card shows "Unreviewed". Never change an id: the owner's progress is saved under it.
+- **Checking:** `tests/cards.mjs` reads the formula that is on the card and works it out in a second way (numbers, simulation, or trying every case). 403 cards are checked like this, and 8 definitions are compared with Pearson's own list. The other 460 are unreviewed: 80 Maths, 74 Further Maths, 306 Computer Science. As a test of the test, 1986 mistakes were put into a copy of the cards, and 1875 were noticed. Nearly all the others did not change the meaning.
+- **Coming back:** `answer` in `js/core/cards.js`. "Not yet" goes to the end of the round, and comes back the next day. "Got it" comes back after 1, 3, 7 and 21 days. After the repeat at 21 days the card is learned, and it is not due again. Every card is due at most once a day: a card that is not due yet keeps its date after "Got it".
+- **A round:** 10, 20 or 30 cards. Due cards first, then new ones. Cards to learn come before cards in the booklet. Switched-off topics and reported cards are left out.
+- **Saved:** `state.cards` has `seen` (stage, date due, last answer), `own` and the open `round`. Approvals are in `state.approved` as `card:<id>`. Nothing here changes marks, levels, repeats or the Mistake book. The pen working is only for the card on the screen, and is cleared with the next card.
+- **Own cards:** typed text is never read as HTML. Maths goes between two `$` signs and is drawn by KaTeX.
+- **Backup:** still version 2. A backup from before this feature leaves the flashcards on the device alone.
+- **No cards yet:** the seven topics about modelling and context (Pure 2.11, 3.4, 4.6, 5.9, 8.8 and 9.5, Statistics 3.3) have no formula or definition of their own.
 
 ## Next
 1. The owner wants at least 8 distinct questions in every topic, taught topics first, with new structures and not new numbers. Use files `js/topics/more-*.js`.

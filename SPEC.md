@@ -29,6 +29,7 @@ Status: approved. Every topic in the checklist is built, with at least three que
 - **Handwriting, two ways.** (1) A stylus working space under each question, open on tablets and laptops and folded on phones. It gets longer as you write. (2) "Save as PDF" for any question, session or mock, laid out with writing space, to open in Goodnotes. The layout also works in split screen next to Goodnotes. Handwriting is for self-marking: it isn't read or marked automatically, and the app can't see what you write in Goodnotes. Opening these PDFs in Goodnotes has to be tried on your tablet in stage 1.
 - **Mistake book.** Every question where marks are lost is kept with its exact words and numbers, the answers, the marks, the date and the pen working. A reason for the lost marks is one tap and optional. It is part of the backup, and separate from the repeats after 1, 3, 7 and 21 days.
 - **Pick the method.** A quick mode inside Practice: a real question, four ways to start, one tap, and a short reason. Rounds of 10 mix the topics and hide the topic name. Scores and mixed-up methods are kept apart from the marks for full questions.
+- **Flashcards.** Formulas, identities, conditions and definitions, inside Practice. Each maths card is labelled "Learn this" or "In the booklet" from the official Pearson booklet. Cards come back after 1, 3, 7 and 21 days, and "Not yet" cards the next day. The owner can add their own cards with maths. Flashcards are kept apart from marks and mistakes.
 - **C# tasks** can't be compiled on an offline tablet without a very large download. You write the code, then compare it with a tested solution and a mark scheme. Every solution is compiled and run in the test suite.
 - **Reports** from "Report this question" are saved on the device with the question's type and seed, and go into the export file so the exact question can be rebuilt and fixed.
 
@@ -52,7 +53,8 @@ Levels: Foundation, Standard, Exam-style, A* challenge. Harder means more steps 
 - Every maths answer is confirmed by a second, independent method. A question that fails is never shown.
 - Every generator is run with 200 seeds, checking for wrong answers, impossible values and ugly numbers.
 - Every C# solution is compiled and run against tests.
-- Theory questions show "unreviewed" until the owner approves them.
+- Every formula on a flashcard is worked out a second way where possible. The others show "unreviewed".
+- Theory questions and definitions show "unreviewed" until the owner approves them.
 
 ## 6. Papers
 
@@ -95,6 +97,7 @@ Then stop for feedback.
 | [9MA0](https://qualifications.pearson.com/content/dam/pdf/A%20Level/Mathematics/2017/specification-and-sample-assesment/a-level-l3-mathematics-specification-issue4.pdf) | Issue 4, February 2020 | Linked from Pearson's live subject page, December 2026 |
 | [9FM0](https://qualifications.pearson.com/content/dam/pdf/A%20Level/Mathematics/2017/specification-and-sample-assesment/a-level-l3-further-mathematics-specification.pdf) | Issue 4 | Linked from Pearson's live subject page, December 2026 |
 | [7517](https://filestore.aqa.org.uk/resources/computing/specifications/AQA-7516-7517-SP-2015.PDF) | Version 1.6, 31 July 2023 | Identical file to the one on AQA's live subject page, which lists the next exam as June 2027 |
+| [Pearson formulae booklet](https://qualifications.pearson.com/content/dam/pdf/A%20Level/Mathematics/2017/specification-and-sample-assesment/pearson-edexcel-a-level-gce-in-mathematics-formulae-book.pdf) | Issue 1, July 2017 | For 9MA0 and 9FM0. Used for the labels on the flashcards |
 
 ## 9. Topic checklist
 
