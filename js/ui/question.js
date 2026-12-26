@@ -10,7 +10,8 @@ import { mathBox, padMode, asMaths } from './mathbox.js';
 export const newAnswer = q => ({ in: q.parts.map(() => ''), res: q.parts.map(() => null), missed: q.parts.map(() => false), hints: 0, open: false, award: {}, sec: 0 });
 const rowsOf = (q, i) => q.markScheme.map((m, k) => ({ ...m, k })).filter(m => m.part === i);
 /** Which mark-scheme rows the student may still tick: all for self-marked parts, all but the last for a wrong answer. */
-const tickable = (q, a, i) => { const r = rowsOf(q, i); return q.parts[i].answer.kind === 'self' ? r : a.res[i]?.ok ? [] : r.slice(0, -1); };
+// In Practice mode of a mock, an answer that was only written with the pen can get its last mark too.
+const tickable = (q, a, i) => { const r = rowsOf(q, i); return q.parts[i].answer.kind === 'self' || (a.seen && !String(a.in[i] ?? '').trim()) ? r : a.res[i]?.ok ? [] : r.slice(0, -1); };
 export function partScore(q, a, i) {
   if (q.parts[i].answer.kind !== 'self' && a.res[i]?.ok) return Math.max(0, q.parts[i].marks - (a.missed[i] ? 1 : 0));
   return tickable(q, a, i).filter(r => a.award[r.k]).length;
@@ -77,9 +78,9 @@ export function reasonPanel(x, changed, title = 'Lost marks? Tap why') {
   return h('section', { class: 'reasons', 'aria-label': 'Why you lost marks' }, h('h3', {}, title), h('div', { class: 'seg' }, chips, add), box);
 }
 /** A finished question to look at only: the question with the answers that were given, the pen working and the worked solution. */
-export function doneView(q, a, working) {
+export function doneView(q, a, working, keep) {
   const none = i => q.parts[i].answer.kind !== 'choice' && !String(a.in[i] ?? '').trim();
-  return h('article', { class: 'paper done' }, tags(q), h('div', { class: 'qrow solo' }, h('div', { class: 'qbody' }, T(q.stem, 'div', 'stem'), q.diagram ? T(q.diagram, 'div', 'figure') : null, q.parts.map((_, i) => paperPart(q, i, h('div', {}, none(i) ? h('p', { class: 'muted' }, 'Nothing typed.') : field(q, a, i, () => {}), none(i) ? null : verdict(q, a, i)))))),
+  return h('article', { class: 'paper done' }, h('div', { class: 'qtop' }, tags(q), keep || ''), h('div', { class: 'qrow solo' }, h('div', { class: 'qbody' }, T(q.stem, 'div', 'stem'), q.diagram ? T(q.diagram, 'div', 'figure') : null, q.parts.map((_, i) => paperPart(q, i, h('div', {}, none(i) ? h('p', { class: 'muted' }, 'Nothing typed.') : field(q, a, i, () => {}), none(i) ? null : verdict(q, a, i)))))),
     h('div', { class: 'sidebyside' }, h('section', { class: 'mywork' }, h('h2', {}, 'Your working'), working), solutionBlock(q, a, null, true)));
 }
 /** Interactive question. mode: 'learn' (hints and checking) or 'exam' (answers only). working: the pen area, shown under the question. */
@@ -88,18 +89,20 @@ export function questionView(q, a, number, mode, on, working) {
   const draw = focus => {
     const programOpen = box.querySelector('.skel')?.open;
     const hints = h('div', { class: 'hints', 'aria-live': 'polite' }, q.hints.slice(0, a.hints).map((t, k) => h('div', { class: 'hint' }, h('b', {}, `Hint ${k + 1}. `), T(t, 'span'))));
-    const selfOnly = q.parts.every(p => p.answer.kind === 'self'), done = allRight(q, a);
-    const controls = a.open || mode === 'exam' ? null : h('div', { class: 'row' },
+    const selfOnly = q.parts.every(p => p.answer.kind === 'self'), done = allRight(q, a), shown = a.open && (mode !== 'exam' || a.shown);
+    // Practice mode of a mock: the solution can be opened, after a question, and closed again.
+    const hide = () => { a.shown = false; on.peek(false); draw('.row.peek .btn'); }, peek = () => { if (!a.open) { on.opening?.(); checkAll(q, a, true); } a.open = a.seen = a.shown = true; on.peek(true); draw('.solution'); };
+    const controls = mode === 'exam' ? (!on.peek ? null : a.open ? h('div', { class: 'row peek' }, h('p', { class: 'muted' }, 'You opened the solution, so your typed answer is locked.'), a.shown ? btn('Hide the solution', hide) : btn('Show the solution again', peek)) : h('div', { class: 'row peek' }, btn('Show solution', () => dialog('Show the solution?', h('p', {}, 'Your typed answer is then locked, and you mark what you had done. The clock stops while the solution is open.'), [['Not now'], ['Show solution', peek, 'primary']])))) : a.open ? null : h('div', { class: 'row' },
       selfOnly ? btn('Show mark scheme', reveal, 'primary') : done ? null : btn('Check', () => { checkAll(q, a); a.res.every((r, i) => r?.ok || q.parts[i].answer.kind === 'self') ? reveal() : (on.changed(), draw('.verdict.bad, .verdict.warn')); }, 'primary'),
       a.hints < 3 ? btn(`Hint ${a.hints + 1} of 3`, () => { a.hints++; on.changed(); draw('.hint:last-child'); }) : null,
       selfOnly ? null : btn('Show solution', reveal));
-    const extra = h('div', { class: 'more' }), why = a.open ? reasonPanel(a, on.changed) : '', total = h('p', { class: 'total' }, `(Total for Question ${number} is ${plural(q.marks, 'mark')})`), got = h('p', { class: 'got', 'aria-live': 'polite' }), tally = () => { got.replaceChildren(h('b', {}, `${score(q, a)} out of ${q.marks}`), ' marks for this question'); why.hidden = !lostMarks(q, a); extra.replaceChildren(on.more?.(q, a) || ''); on.changed(); };
-    box.replaceChildren(...[tags(q), h('div', { class: 'qrow' }, h('b', { class: 'qnum' }, `${number}.`), h('div', { class: 'qbody' }, T(q.stem, 'div', 'stem'), q.diagram ? T(q.diagram, 'div', 'figure') : null, q.parts.map((_, i) => paperPart(q, i, h('div', {}, field(q, a, i, on.changed, again), verdict(q, a, i)))), total)), working || '', hints, controls || '', a.open ? solutionBlock(q, a, tally) : '', a.open ? [got, why, extra] : '',
-      h('div', { class: 'foot' }, btn('Report this question', () => report(q), 'link'))].flat()); if (programOpen) box.querySelector('.skel').open = true; if (a.open) tally();
+    const extra = h('div', { class: 'more' }), why = shown ? reasonPanel(a, on.changed) : '', total = h('p', { class: 'total' }, `(Total for Question ${number} is ${plural(q.marks, 'mark')})`), got = h('p', { class: 'got', 'aria-live': 'polite' }), tally = () => { got.replaceChildren(h('b', {}, `${score(q, a)} out of ${q.marks}`), ' marks for this question'); why.hidden = !lostMarks(q, a); extra.replaceChildren(on.more?.(q, a) || ''); on.changed(); };
+    box.replaceChildren(...[h('div', { class: 'qtop' }, tags(q), on.keep || ''), h('div', { class: 'qrow' }, h('b', { class: 'qnum' }, `${number}.`), h('div', { class: 'qbody' }, T(q.stem, 'div', 'stem'), q.diagram ? T(q.diagram, 'div', 'figure') : null, q.parts.map((_, i) => paperPart(q, i, h('div', {}, field(q, a, i, on.changed, again), verdict(q, a, i)))), total)), working || '', hints, controls || '', shown ? solutionBlock(q, a, tally) : '', shown ? [got, why, extra, mode === 'exam' ? h('div', { class: 'row' }, btn('Hide the solution and carry on', hide)) : ''] : '',
+      h('div', { class: 'foot' }, btn('Report this question', () => report(q), 'link'))].flat()); if (programOpen) box.querySelector('.skel').open = true; if (shown) tally();
     if (focus) { const f = box.querySelector(focus); if (f) { f.tabIndex = -1; f.focus({ preventScroll: true }); f.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); } }
   };
   const again = i => { draw(); const f = box.querySelector(`#a${i}`), pad = f?.closest('.mathwrap'); if (pad) pad.openPad(); else f?.focus(); };
-  function reveal() { checkAll(q, a, true); a.open = true; on.changed(); draw('.solution'); on.opened?.(); }
+  function reveal() { on.opening?.(); checkAll(q, a, true); a.open = true; on.changed(); draw('.solution'); on.opened?.(); }
   draw(); return box;
 }
 export function report(q, after) {

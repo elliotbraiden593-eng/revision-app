@@ -21,6 +21,6 @@ export function dialog(title, body, actions) {
   d.addEventListener('close', () => d.remove()); document.body.append(d); d.showModal(); return d;
 }
 let hide;
-export function toast(msg, action) {
-  const t = document.getElementById('toast'); t.replaceChildren(h('span', {}, msg), action ? btn(action[0], action[1], 'small') : ''); t.hidden = false; clearTimeout(hide); if (!action) hide = setTimeout(() => (t.hidden = true), 4000);
+export function toast(msg, action, ms = action ? 0 : 4000) {
+  const t = document.getElementById('toast'); t.replaceChildren(h('span', {}, msg), action ? btn(action[0], action[1], 'small') : ''); t.hidden = false; clearTimeout(hide); if (ms) hide = setTimeout(() => (t.hidden = true), ms);
 }

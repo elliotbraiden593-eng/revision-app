@@ -1,6 +1,11 @@
 # Progress
 
-**Now:** adding questions is paused at 4,424 of 5,000, after batch 56. The owner asked for four changes to the app and wants to test them first: the eraser, the pen button, more questions in Practice, and easier answer boxes. All four are built (see "Pen and eraser", "Practice sets" and "Answer boxes").
+**Now:** the owner asked for three things, in this order:
+1. Save a question for later: done (see "Saved questions").
+2. Solutions in mocks, and past mocks: done (see "Mock modes and past mocks").
+3. Full working in the Maths and Further Maths solutions: NOT started in the batches. First five example questions (friction, hypothesis testing, integration by parts, proof by induction, a differential equation), then STOP for the owner's OK. After the OK: small batches in the order Statistics, Mechanics, Further Maths, Pure, each one tested, committed and pushed. Questions, numbers, answers, marks and difficulty must not change.
+
+Adding questions is paused at 4,424 of 5,000, after batch 56.
 - **Waiting for the owner:** the result of "Test my pen button" in Settings, from the real tablet. The pen button has not been confirmed on a real S Pen yet. Do not say that it works before that.
 - **Go back to adding questions only when the owner says so.**
 
@@ -104,6 +109,22 @@ The earlier work on question depth is finished: every topic has at least 8 separ
 - **Reading answers** (`js/core/expr.js`, `js/core/marking.js`): also `sin⁻¹ x` as arcsin, `X` for `x`, `1.23 × 10^5` where rounding is allowed, and `1 000`. Two numbers next to each other, such as `2 1/3`, give a message and cost no mark. Very small answers are now compared by their size: before, 1.24 × 10^-7 was accepted for 1.23 × 10^-7.
 - **Checked:** the stored expressions, equations and inequalities of all question types can be typed with the keys that the question shows, and are marked right (`tests/unit.mjs`).
 - **Browser tests** for all four changes are in `tests/e2e-tools.cjs`. Run some of them with `node tests/e2e.cjs "eraser:|keypad"`.
+
+## Saved questions
+- `js/core/saved.js` has the records, the filters and the checks on imported files. `js/ui/saved.js` has the button, the page (`#/saved`, inside Practice) and the "Remove from saved?" question.
+- Short records are in `state.saved`. The question with its typed answers is in `kv` under `s:<id>`, the pen working under `t:<id>`. Saving never touches attempts, reviews or mistakes.
+- The saved copy follows the work: `link` is the place in a session (`<session id>:<question>`), and `follow` updates the copy a moment after a change, until the solution is opened. After "Start again", the old working stays until something new is written (`blank`).
+- "Carry on", "Start again" and "Do several as one set" use `fromSaved` in `js/ui/session.js`. The session that was open waits in `back`. A question in an unfinished mock cannot be opened from the saved page (`heldBy`), because its solution would then be available.
+- A saved question that is skipped has no attempt. In a mock, it counts as unanswered as before.
+
+## Mock modes and past mocks
+- `js/ui/mocks.js` has the Mocks page, the choice of mode, past mocks and the list on the Progress page. A session has `practice: true` in Practice mode. Its attempts have the mode `mockp`, a real mock has `mock`.
+- Opening a solution sets `open`, `seen` and `shown` on the answer. `shown` goes off again when it is hidden. While it is on, `pausedAt` holds the time the clock stopped, also when the app is closed. `resume` moves `endsAt` on and adds to `paused`.
+- If nothing was typed for a part, all its marks can be ticked after the solution was opened, because the answer may be in the pen working.
+- In both modes, no solutions can go in the PDF until the mock is finished.
+- `keepPast` stores a mock when its marking is finished, or when it is left while marking. Short records are in `state.mocks` (the last 10), all questions and answers in `kv` under `x:<id>`, pen working under `y:<id>:<question>`. A mock that is ended before "Finish paper" is not kept.
+- Backups have all of this in `keep`. The version stays 2. A backup without these parts leaves the ones on the device alone.
+- Browser checks: `tests/e2e-saved.cjs`.
 
 ## Practise more like this
 Asked for by the owner after batch 23. No question was changed.

@@ -23,10 +23,10 @@ export function inkView({ strokes, W }) {
   const ro = new ResizeObserver(size), mo = new MutationObserver(size), stop = () => { ro.disconnect(); mo.disconnect(); }; mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] }); requestAnimationFrame(() => ro.observe(cv));
   return h('div', { class: 'inkbox' }, cv);
 }
-export function ink(key, height = 520) {
+export function ink(key, height = 520, written = () => {}) { // written() is called each time the drawing was saved
   let strokes = [], undone = [], done = [], cur = null, tool = 'pen', H = height, W = 0, ready = false, timer, dirty = null, over = null, hold = null;
   const cv = h('canvas', { class: 'ink', 'aria-label': 'Working space. Write here with a stylus or mouse.' }), g = cv.getContext('2d'), ring = h('i', { class: 'rubber', hidden: true }), badge = h('div', { class: 'inkbadge', role: 'status' }), page = h('div', { class: 'inkpage' }, cv, ring, badge);
-  const save = () => { clearTimeout(timer); timer = setTimeout(() => putInk(key, { strokes, H, W }), 250); };
+  const save = () => { clearTimeout(timer); timer = setTimeout(() => { putInk(key, { strokes, H, W }); written(); }, 250); };
   const flush = () => { clearTimeout(timer); if (ready) putInk(key, { strokes, H, W }); };
   const seg = (a, b) => line(g, a, b), draw = () => W && paint(g, cv, strokes, W, H), radius = () => (SIZES[state.settings.eraser] || SIZES.m)[1];
   const size = () => { const w = cv.clientWidth; if (!w) return; const r = window.devicePixelRatio || 1; W = w; cv.style.height = H + 'px'; cv.width = Math.round(w * r); cv.height = Math.round(H * r); g.setTransform(r, 0, 0, r, 0, 0); draw(); };
@@ -77,5 +77,5 @@ export function ink(key, height = 520) {
   const bar = h('div', { class: 'inkbar', role: 'toolbar', 'aria-label': 'Working space tools' }, pen, h('span', { class: 'rubbers', role: 'group', 'aria-label': 'Eraser' }, eraser, sizes), back, forth, clear, btn('More space', grow, 'small'), navigator.maxTouchPoints ? finger : null); show();
   const loaded = getInk(key).then(d => { if (d) { strokes = d.strokes || []; H = d.H || H; } ready = true; show(); size(); });
   const ro = new ResizeObserver(size); ro.observe(cv); const mo = new MutationObserver(draw); mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
-  const el = h('div', { class: 'inkbox' }, bar, page); el.loaded = loaded; el.flush = flush; el.stop = () => { flush(); ro.disconnect(); mo.disconnect(); whole.forEach(t => removeEventListener(t, hear, true)); }; return el;
+  const el = h('div', { class: 'inkbox' }, bar, page); el.loaded = loaded; el.flush = flush; el.inked = () => strokes.length > 0; el.stop = () => { flush(); ro.disconnect(); mo.disconnect(); whole.forEach(t => removeEventListener(t, hear, true)); }; return el;
 }
