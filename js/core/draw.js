@@ -1,5 +1,5 @@
 // Graphs, charts, networks and tables.
-import { svg, line, text, circle, el, poly, arrow } from './svg.js';
+import { svg, line, text, circle, el, poly, arrow, path } from './svg.js';
 const nice = d => { const p = 10 ** Math.floor(Math.log10(d)), m = d / p; return p * (m < 1.5 ? 1 : m < 3.5 ? 2 : m < 7.5 ? 5 : 10); };
 const lab = v => String(Number(v.toFixed(6)));
 let uid = 0;
@@ -37,3 +37,22 @@ export const venn = (A, B, v, alt = 'Venn diagram') => svg(320, 190, poly([[6, 6
 export function ptree(br, alt = 'Tree diagram') { let g = ''; const n = br.length, H = 60 + n * 80; br.forEach(([l, p, sub], i) => { const y = 40 + (i + .5) * (H - 60) / n; g += line(14, H / 2, 100, y) + text(55, (H / 2 + y) / 2 - 8 * (y < H / 2 ? 1 : -2), p, 'd-label') + text(106, y + 5, l, 'd-text', 'start'); (sub || []).forEach(([m, q], j) => { const z = y + (j - (sub.length - 1) / 2) * 44; g += line(112 + l.length * 8, y, 262, z) + text(222, (y + z) / 2 - 6 * (z < y ? 1 : -2.4), q, 'd-label') + text(268, z + 5, m, 'd-text', 'start'); }); }); return svg(345, H, g, alt); }
 /** HTML table. First row is the heading unless head is false; side makes the first column a heading. */
 export const tbl = (rows, { head = true, side = false, mono = false } = {}) => `<table class="grid${mono ? ' mono' : ''}">${rows.map((r, i) => `<tr>${r.map((c, j) => ((head && !i) || (side && !j) ? `<th>${c}</th>` : `<td>${c}</td>`)).join('')}</tr>`).join('')}</table>`;
+/** State transition diagram. P: {name: [x, y]} in pixels, E: [[from, to, label]]. */
+export function states(P, E, { start, accept = [], w = 380, h = 200, r = 20, alt = 'A state transition diagram' } = {}) {
+  const m = {}; for (const [a, b, l] of E) (m[`${a}>${b}`] ||= []).push(l); let g = '';
+  const head = (x, y, dx, dy) => { const d = Math.hypot(dx, dy), u = dx / d, v = dy / d; return poly([[x, y], [x - 9 * u + 4 * v, y - 9 * v - 4 * u], [x - 9 * u - 4 * v, y - 9 * v + 4 * u]], 'd-motion-head'); };
+  for (const [k, L] of Object.entries(m)) { const [a, b] = k.split('>'), p = P[a], q = P[b], s = L.join(', ');
+    if (a === b) { const o = p[1] > h / 2 ? 1 : -1, y = p[1] + o * (r - 2); g += path(`M${p[0] - 8} ${y} C${p[0] - 28} ${y + o * 36} ${p[0] + 28} ${y + o * 36} ${p[0] + 8} ${y}`, 'd-line') + head(p[0] + 8, y, -12, -o * 20) + text(p[0], y + o * 30 + (o > 0 ? 12 : -2), s, 'd-label'); continue; }
+    const dx = q[0] - p[0], dy = q[1] - p[1], d = Math.hypot(dx, dy), n = [dy / d, -dx / d], f = m[`${b}>${a}`] ? 20 : 0, c = [(p[0] + q[0]) / 2 + n[0] * f * 2, (p[1] + q[1]) / 2 + n[1] * f * 2], to = (z, e) => { const l = Math.hypot(c[0] - z[0], c[1] - z[1]); return [z[0] + (c[0] - z[0]) / l * e, z[1] + (c[1] - z[1]) / l * e]; }, A = to(p, r), B = to(q, r + 1);
+    g += path(`M${A[0].toFixed(1)} ${A[1].toFixed(1)} Q${c[0].toFixed(1)} ${c[1].toFixed(1)} ${B[0].toFixed(1)} ${B[1].toFixed(1)}`, 'd-line') + head(B[0], B[1], q[0] - c[0], q[1] - c[1]) + text((p[0] + q[0]) / 2 + n[0] * (f + 12), (p[1] + q[1]) / 2 + n[1] * (f + 12) + 5, s, 'd-label'); }
+  for (const [k, p] of Object.entries(P)) g += circle(p[0], p[1], r, 'd-block') + (accept.includes(k) ? circle(p[0], p[1], r - 4, 'd-open') : '') + text(p[0], p[1] + 5, k, 'd-inside');
+  if (start) { const p = P[start]; g += line(p[0] - r - 26, p[1], p[0] - r - 6, p[1]) + head(p[0] - r - 1, p[1], 1, 0); }
+  return svg(w, h, g, alt);
+}
+/** Railway (syntax) diagram for a sequence of [label, 'one' | 'many' | 'opt']: many can repeat, opt can be missed out. */
+export function rail(name, items) {
+  let x = 20, g = ''; const y = 62, hd = (X, Y, o = 1) => poly([[X, Y], [X - 8 * o, Y - 4], [X - 8 * o, Y + 4]], 'd-motion-head');
+  for (const [s, k] of items) { const w = Math.max(34, 16 + s.length * 8); g += line(x, y, x + 24, y) + hd(x + 24, y) + poly([[x + 24, y - 14], [x + 24 + w, y - 14], [x + 24 + w, y + 14], [x + 24, y + 14]], 'd-block') + text(x + 24 + w / 2, y + 5, s, 'd-inside') + line(x + 24 + w, y, x + 40 + w, y);
+    if (k === 'many') g += path(`M${x + 32 + w} ${y} V${y + 30} H${x + 10} V${y}`, 'd-line') + hd(x + 20 + w / 2, y + 30, -1); if (k === 'opt') g += path(`M${x + 8} ${y} V${y - 28} H${x + 34 + w} V${y}`, 'd-line') + hd(x + 28 + w / 2, y - 28); x += 40 + w; }
+  g += line(x, y, x + 18, y) + hd(x + 22, y); return svg(Math.max(x + 34, 200), 104, text(12, 18, name, 'd-label', 'start') + g, `Syntax diagram for ${name}`);
+}

@@ -8,4 +8,7 @@ import corePure2 from './core-pure-2.js';
 import corePure3 from './core-pure-3.js';
 import decision from './decision.js';
 import furtherMechanics from './further-mechanics.js';
-export default [...stats, ...mechanics, ...csSystems, ...csNetwork, ...csDatabase, ...corePure1, ...corePure2, ...corePure3, ...decision, ...furtherMechanics];
+import csProgramming from './cs-programming.js';
+import csStructures from './cs-structures.js';
+import csTheory from './cs-theory.js';
+export default [...stats, ...mechanics, ...csSystems, ...csNetwork, ...csDatabase, ...corePure1, ...corePure2, ...corePure3, ...decision, ...furtherMechanics, ...csProgramming, ...csStructures, ...csTheory];

@@ -29,7 +29,7 @@ export const CATALOGUE = TYPES.flatMap(t => t.variants.flatMap(v => (v.contexts 
   typeId: t.id, variantId: v.id, contextId: c, topic: v.topic || t.topic, subject: t.subject, level: v.level, marks: v.marks, theory: !!(v.theory ?? t.theory)
 }))));
 
-const BAD = /(?<!is )undefined|NaN|Infinity|\[object|(?<![Aa] )null(?! (hypothes|value|pointer))|--|\+ -|- -|-0(?![.\d])/;
+const BAD = /(?<!is )undefined|NaN|Infinity|\[object|(?<![Aa] )null(?! (hypothes|value|pointer|means)|\.)|--|\+ -|- -|-0(?![.\d])/;
 /** Text problems that must never reach the screen. */
 export function textProblems(q) {
   const texts = [q.stem, ...q.parts.flatMap(p => [p.prompt, ...(p.answer.options || [])]), ...q.hints, ...q.solution, ...q.markScheme.map(m => m.text), q.mistake];

@@ -12,13 +12,13 @@ function conv(o, cs) {
   if (!o) return null; const d = tidy;
   return { params: {}, stem: d(o.q), diagram: o.d, solutionDiagram: o.sd, hints: o.h.map(d), solution: o.s.map(d), mistake: d(o.m), calc: o.calc, code: o.code,
     parts: o.p.map(([prompt, answer, ...ms]) => ({ prompt: d(prompt), marks: ms.length, answer: answer.kind === 'choice' ? { ...answer, options: answer.options.map(d) } : answer.model ? { ...answer, model: d(answer.model) } : answer })),
-    markScheme: o.p.flatMap(([, , ...ms], part) => ms.map(x => { const [code, text] = split(x, cs); return { part, code, text: d(text) }; })), check: o.ok, ...(o.sql ? { sql: o.sql } : {}) };
+    markScheme: o.p.flatMap(([, , ...ms], part) => ms.map(x => { const [code, text] = split(x, cs); return { part, code, text: d(text) }; })), check: o.ok, ...(o.sql ? { sql: o.sql } : {}), ...(o.run ? { run: o.run } : {}) };
 }
 export function pack(subject, prefix, defaults = {}, idp = prefix) {
-  const list = [];
-  const t = (ref, id, level, title, fn, contexts = ['plain'], extra = {}) => { list.push({ id: `${idp}-${id}`, subject, topic: `${prefix}:${ref}`, title, contexts, variants: [{ id: 'q', level }], ...defaults, ...extra, make: (r, v, cx) => conv(fn(r, cx), subject === 'cs'), verify: q => q.check(q.parts.map(p => plain(p.answer))) }); };
+  const list = [], pre = ref => (idp.endsWith('*') ? idp.slice(0, -1) + ref.replace(/\./g, '_') : idp); // 'cs*' puts the topic in the id
+  const t = (ref, id, level, title, fn, contexts = ['plain'], extra = {}) => { list.push({ id: `${pre(ref)}-${id}`, subject, topic: `${prefix}:${ref}`, title, contexts, variants: [{ id: 'q', level }], ...defaults, ...extra, make: (r, v, cx) => conv(fn(r, cx), subject === 'cs'), verify: q => q.check(q.parts.map(p => plain(p.answer))) }); };
   /** Written question: parts are [prompt, mark, mark, ...]. The marks double as the model answer. */
-  t.w = (ref, id, level, title, stem, parts, hints, mistake, extra = {}) => { list.push({ id: `${idp}-w-${id}`, subject, topic: `${prefix}:${ref}`, title, contexts: ['plain'], theory: true, fixed: true, variants: [{ id: 'q', level }], ...defaults, ...extra, make: () => ({ ...conv({ q: stem, p: parts.map(([a, ...ms]) => [a, { kind: 'self', model: ms.map(x => split(x, subject === 'cs')[1]).join('. ') + '.' }, ...ms]), h: hints, s: parts.map(([, ...ms], i) => `${parts.length > 1 ? `(${'abcdefg'[i]}) ` : ''}${ms.map(x => split(x, subject === 'cs')[1]).join('. ')}.`), m: mistake, d: extra.d }, subject === 'cs'), rawText: true }) }); };
+  t.w = (ref, id, level, title, stem, parts, hints, mistake, extra = {}) => { list.push({ id: `${pre(ref)}-w-${id}`, subject, topic: `${prefix}:${ref}`, title, contexts: ['plain'], theory: true, fixed: true, variants: [{ id: 'q', level }], ...defaults, ...extra, make: () => ({ ...conv({ q: stem, p: parts.map(([a, ...ms]) => [a, { kind: 'self', model: ms.map(x => split(x, subject === 'cs')[1]).join('. ') + '.' }, ...ms]), h: hints, s: parts.map(([, ...ms], i) => `${parts.length > 1 ? `(${'abcdefg'[i]}) ` : ''}${ms.map(x => split(x, subject === 'cs')[1]).join('. ')}.`), m: mistake, d: extra.d }, subject === 'cs'), rawText: true }) }); };
   return [t, list];
 }
 // Answers
