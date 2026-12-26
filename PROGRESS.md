@@ -1,26 +1,43 @@
 # Progress
 
-**Now:** stage 1 is built and tested. Waiting for the owner's feedback before adding topics.
+**Now:** every topic in the three specifications is built, with at least three question types each. The next job is more variety, because the count is still below the 5,000 target (run `npm run count`).
 
 ## Done
-- Interview, official specs, 321-point checklist (SPEC.md)
-- Stage 1: the whole app, with friction (Maths 8.6, plus part of 8.2), loci (Further Maths 2.7) and the binary number system (CS 4.5.4)
-- `npm test` runs everything in parallel: 200 seeds for every variant, a second method in Python, C# compile and run, unit tests, browser tests, offline list, question count
+- Interview, official specs, topic checklist (SPEC.md)
+- Stage 1: the whole app, with friction (Maths 8.6), loci (Further Maths 2.7) and binary (CS 4.5.4)
+- Stage 2: all other topics: Statistics, Mechanics, Core Pure, FM1, D1, Computer Science 4.1 to 4.13 (with C# tasks) and Pure
+- Topics that the owner has not been taught are switched off at first (third element `1` in `js/core/topics.js`). They can be switched on in Topics.
 
 ## Next
-1. Stop for feedback on stage 1. Ask which topics haven't been taught yet, and how the PDF and stylus behave on the Galaxy tablet with Goodnotes.
-2. Put the app on GitHub Pages: public repository, Settings, Pages, deploy from branch `main`, folder `/ (root)`.
-3. Stage 2: small batches, weakest first, testing and committing each one. Rotate Mechanics, Statistics, Core Pure, FM1, D1 and CS. Pure comes last. Maths 8.2 still needs level-ground, lift and connected-particle questions.
+1. Put the app on GitHub Pages if it is not there yet: public repository, Settings, Pages, deploy from branch `main`, folder `/ (root)`.
+2. Feedback: does the PDF and the stylus work well on the Galaxy tablet with Goodnotes? Which questions are wrong or unclear (use "Report this question")?
+3. More distinct questions towards 5,000. Add structures and contexts, not only new numbers. Start with Exam-style and A* challenge in Computer Science, then Core Pure, Statistics and Mechanics.
+4. The owner approves the written questions in the app (Topics, Review questions).
 
-## Adding a topic
-1. Write `js/topics/<name>.js`. Each type has `make` and an independent `verify`.
-2. Add it to the imports and `TOPICS` in `js/core/registry.js`, and to its paper in `js/core/plan.js`.
-3. Add a second method to `tests/check.py` that uses only the parameters.
-4. Run `npm run build` and `npm test`, look at the diagrams, tick SPEC.md, update this file, commit.
+## Adding question types
+Most topics use the short form in `js/core/kit.js`. Look at any file in `js/topics/` for examples.
+
+```js
+import { pack, N, EX, PICK } from '../core/kit.js';
+const [t, list] = pack('maths', 'pure', {}, 'pu*'); export default list;
+t('8.5', 'parts', 2, 'Integration by parts', r => ({
+  q: 'The question', p: [['Part (a)', EX(4), 'M1 Method', 'A1 Answer']],
+  h: ['hint 1', 'hint 2', 'hint 3'], s: ['worked solution'], m: 'the common mistake',
+  ok: ([a]) => true // find or test the answers in a different way
+}));
+```
+
+1. `r` is a seeded random generator. Return `null` to reject a set of numbers.
+2. `ok` receives the answers and must notice a wrong value in every part. The tests check this.
+3. `t.w` is a fixed written question, and it shows "Unreviewed". A third argument to `pack` sets defaults, and the list of contexts comes last in `t(...)`.
+4. A new file must be added to `js/topics/index.js`.
+5. Run `npm run build` and `npm test`, look at the diagrams, update this file, commit.
+
+C# tasks are in `js/topics/csharp.js` and `js/topics/cs-tasks.js`. `tests/csharp.mjs` compiles every solution and every traced program and runs them.
 
 ## Useful to know
 - In a new cloud session: `pip install sympy`, `apt-get install dotnet-sdk-8.0`.
-- In `check.py`, use `big()` for sines and cosines. Exact SymPy surds for angles such as 35 degrees take seconds each.
+- The second method for stage 1 topics is Python with SymPy (`tests/check.py`). For all other topics it is inside each question (`ok`): numerical differentiation and integration, brute force, simulation, or substitution. It runs again on the device before a question is shown.
+- The app has a strict security policy, so `eval` and `Function()` do not work. Use `F()` from `js/core/numeric.js`.
 - Changing a generator changes what an old seed produces, so a mistake waiting for review may come back with different numbers.
-- Theory and C# questions show "Unreviewed" until approved in the app (Topics, Review questions).
 - The stylus has only been tested with simulated pen events, not on a real tablet.

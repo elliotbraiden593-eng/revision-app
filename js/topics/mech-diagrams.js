@@ -31,6 +31,6 @@ export function slope({ forces = [], label, pulley, second, alt, motion }) {
 }
 export function table({ A, B, forces, alt }) {
   let b = line(30, 95, 255, 95) + line(255, 95, 255, 205) + hatch(30, 95, 250, 95, 11) + poly([[95, 58], [155, 58], [155, 95], [95, 95]], 'd-block') + text(125, 82, A, 'd-inside') + circle(262, 86, 11, 'd-block') + line(155, 75, 262, 75, 'd-string') + line(273, 86, 273, 140, 'd-string') + poly([[253, 140], [293, 140], [293, 176], [253, 176]], 'd-block') + text(273, 163, B, 'd-inside');
-  if (forces) b += arrow(155, 75, 44, 0, 'T') + arrow(95, 90, -48, 0, 'F') + arrow(125, 58, 0, -38, 'R') + arrow(273, 140, 0, -34, '') + text(287, 116, 'T', 'd-label') + arrow(293, 160, 0, 40, '') + text(318, 200, 'weight', 'd-text');
+  if (forces) b += arrow(155, 75, 44, 0, '') + text(180, 66, 'T', 'd-label') + arrow(95, 90, -48, 0, 'F') + arrow(125, 58, 0, -34, '') + text(140, 32, 'R', 'd-label') + arrow(273, 140, 0, -34, '') + text(287, 116, 'T', 'd-label') + arrow(273, 176, 0, 32, '') + text(308, 206, 'weight', 'd-text');
   return svg(360, 220, b, alt);
 }

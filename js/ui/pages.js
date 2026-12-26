@@ -2,8 +2,7 @@
 import { h, T, btn, plural, dialog, toast } from './dom.js';
 import { state, session, save, saved, backup, readBackup, replaceState, meetTopics, isKept, askToKeep } from './store.js';
 import { SUBJECTS, LEVELS, TOPICS, UNITS, TYPES, CATALOGUE, build } from '../core/registry.js';
-import { whatNow, realise, practice, matching, topicStats, PAPERS, mock, coverage } from '../core/plan.js';
-import { dueReviews } from '../core/schedule.js';
+import { whatNow, realise, practice, matching, topicStats, PAPERS, mock, coverage, dueNow } from '../core/plan.js';
 import { randomSeed } from '../core/rng.js';
 import { start } from './session.js';
 import { solutionBlock, paperPart, report, tags } from './question.js';
@@ -11,7 +10,7 @@ const head = (t, sub) => [h('h1', { tabIndex: -1 }, t), sub ? h('p', { class: 'l
 const day = t => new Date(t).setHours(0, 0, 0, 0);
 
 export function today(main) {
-  const due = dueReviews(state.reviews).length, stats = Object.values(topicStats(state)), weak = stats.filter(s => s.tries && !state.notTaught.includes(s.topic)).sort((a, b) => a.strength - b.strength).slice(0, 3), week = state.attempts.filter(a => a.at > Date.now() - 7 * 864e5);
+  const due = dueNow(state).length, stats = Object.values(topicStats(state)), weak = stats.filter(s => s.tries && !state.notTaught.includes(s.topic)).sort((a, b) => a.strength - b.strength).slice(0, 3), week = state.attempts.filter(a => a.at > Date.now() - 7 * 864e5);
   const why = h('p', { class: 'why' }, due ? `${plural(due, 'mistake')} due today, then your weakest topics.` : state.attempts.length ? 'Your weakest topics, at the right level.' : 'A mix of your three subjects to find out where you are.');
   const go = async () => { const s = whatNow(state); if (!s.items.length) return toast('No questions available. Turn some topics on in Topics.'); const qs = realise(s.items); await start('20-minute session', qs, { reviews: s.items.map(i => i.review) }); };
   const old = state.attempts.length >= 20 && Date.now() - (state.lastBackup || state.attempts[0].at) > 14 * 864e5;

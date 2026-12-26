@@ -30,6 +30,8 @@ export function targetLevel(state, topic) {
   return lvl;
 }
 export const matching = (state, f) => available(state).filter(c => (!f.subject || c.subject === f.subject) && (!f.unit || TOPICS[c.topic].unit === f.unit) && (!f.topic || c.topic === f.topic) && (!f.level || c.level === f.level) && (!f.maxMinutes || minutes(c) <= f.maxMinutes) && (f.theory !== false || !c.theory));
+/** Mistakes that are due and whose topic is still switched on. */
+export function dueNow(state, now = Date.now()) { const on = new Set(available(state).map(c => `${c.typeId}|${c.variantId}`)); return dueReviews(state.reviews || {}, now).filter(r => on.has(`${r.typeId}|${r.variantId}`)); }
 export function practice(state, f, rand = Math.random) {
   let pool = matching(state, f);
   const seen = {}; for (const a of state.attempts || []) seen[`${a.typeId}|${a.variantId}|${a.contextId}`] = (seen[`${a.typeId}|${a.variantId}|${a.contextId}`] || 0) + 1;

@@ -12,4 +12,7 @@ export function arrow(x, y, dx, dy, label, cls = 'd-force') {
   const lx = x2 + ux * 15, ly = y2 + uy * 14 + 5;
   return line(x, y, x2 - ux * 6, y2 - uy * 6, cls) + poly(head, `${cls}-head`) + (label ? text(lx + (Math.abs(ux) > 0.6 ? Math.sign(ux) * label.length * 3 : 0), ly, label, 'd-label') : '');
 }
-export const svg = (w, h, body, alt) => `<svg class="diagram" viewBox="0 0 ${w} ${h}" role="img" aria-label="${alt.replace(/"/g, '&quot;')}" style="max-width:${w * 1.25}px">${body}</svg>`;
+/** Moves labels that would run off the edge of a picture back inside it. Widths are estimates for the label font. */
+const inside = (w, h, body) => { const [, tx = 0, ty = 0] = body.match(/^<g transform="translate\(([-\d.]+)[ ,]([-\d.]+)\)">/) || [];
+  return body.replace(/<text x="([-\d.]+)" y="([-\d.]+)" class="(d-text|d-label|d-inside)" text-anchor="(\w+)">([^<]*)</g, (_, x, y, cls, an, t) => { const L = t.replace(/&\w+;/g, '.').length * 9 + 2, k = { start: 0, middle: .5, end: 1 }[an], lo = 1 + k * L - tx, hi = w - 1 - (1 - k) * L - tx; return `<text x="${lo > hi ? x : f(Math.max(lo, Math.min(hi, +x)))}" y="${f(Math.max(13 - ty, Math.min(h - 4 - ty, +y)))}" class="${cls}" text-anchor="${an}">${t}<`; }); };
+export const svg = (w, h, body, alt) => `<svg class="diagram" viewBox="0 0 ${w} ${h}" role="img" aria-label="${alt.replace(/"/g, '&quot;')}" style="max-width:${w * 1.25}px">${inside(w, h, body)}</svg>`;

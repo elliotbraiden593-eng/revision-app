@@ -14,7 +14,7 @@ export function plot({ x, y, f = [], pts = [], segs = [], shade, ticks = true, g
   let c = ''; for (const k of f) { const q = typeof k === 'function' ? { f: k } : k, a = q.from ?? (q.p ? 0 : x[0]), z = q.to ?? (q.p ? 2 * Math.PI : x[1]); let d = '', pen = false, last = null; const n = 260; for (let i = 0; i <= n; i++) { const u = a + (z - a) * i / n; const [px, py] = q.p ? q.p(u) : [u, q.f(u)]; const good = Number.isFinite(py) && Number.isFinite(px) && Math.abs(py) < 1e4; if (!good || (last !== null && Math.abs(py - last) > (y[1] - y[0]) * 1.5)) { pen = false; last = good ? py : null; if (!good) continue; } d += `${pen ? 'L' : 'M'}${X(px).toFixed(1)} ${Y(Math.max(y[0] - 50 * (y[1] - y[0]), Math.min(y[1] + 50 * (y[1] - y[0]), py))).toFixed(1)}`; pen = true; last = py; } c += el('path', { d, class: q.cls || 'd-locus' }); }
   for (const [a, p, q, r, cls] of segs) c += line(X(a), Y(p), X(q), Y(r), cls || 'd-dash');
   let o = ''; for (const [p, q, l, m] of pts) o += circle(X(p), Y(q), 4, m === 'open' ? 'd-open' : 'd-dot') + (l ? text(X(p) + (m === 'left' ? -8 : 8), Y(q) - 8, l, 'd-label', m === 'left' ? 'end' : 'start') : '');
-  return svg(w, lx.length > 3 ? h + 22 : h, `<defs><clipPath id="${id}"><rect x="${L}" y="12" width="${w - L - 12}" height="${h - B - 12}"/></clipPath></defs>${g}<g clip-path="url(#${id})">${b}${c}</g>${line(X(x[0]), Y(ay), X(x[1]), Y(ay), 'd-axis')}${noY ? '' : line(X(ax), Y(y[0]), X(ax), Y(y[1]), 'd-axis')}${t}${o}${lx.length > 3 ? text(w - 12, h + 14, lx, 'd-text', 'end') : text(w - 12, Y(ay) - 6, lx, 'd-text', 'end')}${text(X(ax) + 7, 14, ly, 'd-text', 'start')}`, alt);
+  return svg(w, lx.length > 3 ? h + 22 : h, `<defs><clipPath id="${id}"><rect x="${L}" y="12" width="${w - L - 12}" height="${h - B - 12}"/></clipPath></defs>${g}<g clip-path="url(#${id})">${b}${c}</g>${line(X(x[0]), Y(ay), X(x[1]), Y(ay), 'd-axis')}${noY ? '' : line(X(ax), Y(y[0]), X(ax), Y(y[1]), 'd-axis')}${t}${o}${lx.length > 3 ? text(w - 12, h + 14, lx, 'd-text', 'end') : text(ax >= x[1] && !noY ? w - 20 : w - 12, Y(ay) - 6, lx, 'd-text', 'end')}${X(ax) + 7 + ly.length * 8 > w ? text(X(ax) - 7, 14, ly, 'd-text', 'end') : text(X(ax) + 7, 14, ly, 'd-text', 'start')}`, alt);
 }
 const hashOf = s => { let h = 7; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h.toString(36); };
 /** Network: nodes {A:[x,y]} in a 0-100 box, edges [from, to, label, cls]. */
@@ -47,7 +47,8 @@ export function states(P, E, { start, accept = [], w = 380, h = 200, r = 20, alt
     g += path(`M${A[0].toFixed(1)} ${A[1].toFixed(1)} Q${c[0].toFixed(1)} ${c[1].toFixed(1)} ${B[0].toFixed(1)} ${B[1].toFixed(1)}`, 'd-line') + head(B[0], B[1], q[0] - c[0], q[1] - c[1]) + text((p[0] + q[0]) / 2 + n[0] * (f + 12), (p[1] + q[1]) / 2 + n[1] * (f + 12) + 5, s, 'd-label'); }
   for (const [k, p] of Object.entries(P)) g += circle(p[0], p[1], r, 'd-block') + (accept.includes(k) ? circle(p[0], p[1], r - 4, 'd-open') : '') + text(p[0], p[1] + 5, k, 'd-inside');
   if (start) { const p = P[start]; g += line(p[0] - r - 26, p[1], p[0] - r - 6, p[1]) + head(p[0] - r - 1, p[1], 1, 0); }
-  return svg(w, h, g, alt);
+  const own = E.filter(([a, b]) => a === b).map(([a]) => P[a][1]), low = Math.max(h, ...own.filter(y => y > h / 2).map(y => y + r + 48)), up = Math.max(0, ...own.filter(y => y <= h / 2).map(y => r + 48 - y));
+  return svg(w, low + up, up ? `<g transform="translate(0 ${up})">${g}</g>` : g, alt);
 }
 /** Railway (syntax) diagram for a sequence of [label, 'one' | 'many' | 'opt']: many can repeat, opt can be missed out. */
 export function rail(name, items) {
