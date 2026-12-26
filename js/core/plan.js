@@ -91,15 +91,16 @@ export const PAPERS = [
 export function coverage(state, paper, all) { const off = new Set(all ? [] : state.notTaught || []), t = paper.sections.flatMap(x => x.topics); return { on: t.filter(k => TOPICS[k] && !off.has(k)).length, total: t.length }; }
 /** A long question, like the ones that carry most of the marks in the real papers. */
 export const LONG = 8;
-/** Choose questions adding to exactly `target` marks, with as many different types as possible. The first `long` of them are long questions on different topics, if there are enough. */
+/** Choose questions adding to exactly `target` marks, with as many different types as possible. The first `long` of them are long questions on different topics, if there are enough. At most two are essays. */
 export function exactMarks(pool, target, rand = Math.random, long = 0) {
   for (let go = 0; go < 60; go++) {
-    const order = pool.map(c => ({ c, r: rand() - (c.level >= 3 ? 0.25 : 0) + (c.theory ? 0.1 : 0) })).sort((a, b) => a.r - b.r).map(x => x.c), out = [], types = {}, vars = new Set(), first = new Set(); let left = target;
-    for (const c of order) { if (out.length >= long) break; if (c.marks < LONG || c.marks > left * .6 || types[c.typeId] || first.has(c.topic)) continue; out.push(c); first.add(c.topic); vars.add(`${c.typeId}|${c.variantId}`); types[c.typeId] = 1; left -= c.marks; }
+    const order = pool.map(c => ({ c, r: rand() - (c.level >= 3 ? 0.25 : 0) + (c.theory ? 0.1 : 0) })).sort((a, b) => a.r - b.r).map(x => x.c), out = [], types = {}, vars = new Set(), first = new Set(), essays = { n: 0 }, essay = c => c.theory && c.marks >= LONG; let left = target;
+    for (const c of order) { if (out.length >= long) break; if (c.marks < LONG || c.marks > left * .6 || types[c.typeId] || first.has(c.topic) || (essay(c) && essays.n > 1)) continue; if (essay(c)) essays.n++; out.push(c); first.add(c.topic); vars.add(`${c.typeId}|${c.variantId}`); types[c.typeId] = 1; left -= c.marks; }
     for (let cap = 1; cap <= 4 && left; cap++) for (const c of order) {
       const vk = `${c.typeId}|${c.variantId}`;
       if (c.marks > left || vars.has(vk) || (types[c.typeId] || 0) >= cap) continue;
       if (left - c.marks !== 0 && left - c.marks < 2) continue;
+      if (essay(c) && essays.n > 1) continue; if (essay(c)) essays.n++;
       out.push(c); vars.add(vk); types[c.typeId] = (types[c.typeId] || 0) + 1; left -= c.marks;
       if (!left) break;
     }
