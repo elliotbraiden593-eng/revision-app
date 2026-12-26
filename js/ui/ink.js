@@ -42,7 +42,7 @@ export function ink(key, height = 520) {
     btn('Clear', () => { undone = strokes.reverse(); strokes = []; draw(); save(); }, 'small'),
     btn('More space', grow, 'small'),
     navigator.maxTouchPoints ? tog('Draw with finger', () => fingerOn, v => (fingerOn = v)) : null);
-  getInk(key).then(d => { if (d) { strokes = d.strokes || []; H = d.H || H; } ready = true; size(); });
+  const loaded = getInk(key).then(d => { if (d) { strokes = d.strokes || []; H = d.H || H; } ready = true; size(); });
   const ro = new ResizeObserver(size); ro.observe(cv); const mo = new MutationObserver(draw); mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
-  const el = h('div', { class: 'inkbox' }, bar, cv); el.stop = () => { flush(); ro.disconnect(); mo.disconnect(); }; return el;
+  const el = h('div', { class: 'inkbox' }, bar, cv); el.loaded = loaded; el.stop = () => { flush(); ro.disconnect(); mo.disconnect(); }; return el;
 }

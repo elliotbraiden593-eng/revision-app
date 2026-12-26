@@ -5,7 +5,7 @@ export let session = null;
 export let saved = true;
 let db = null;
 const open = () => new Promise((res, rej) => { const r = indexedDB.open('revision', 1); r.onupgradeneeded = () => { r.result.createObjectStore('kv'); r.result.createObjectStore('ink'); }; r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); r.onblocked = () => rej(new Error('blocked')); });
-const tx = (store, mode, f) => new Promise((res, rej) => { if (!db) return res(undefined); const t = db.transaction(store, mode), r = f(t.objectStore(store)); t.oncomplete = () => res(r && r.result); t.onerror = t.onabort = () => rej(t.error); });
+const tx = (store, mode, f) => new Promise((res, rej) => { if (!db) return res(undefined); const t = db.transaction(store, mode), r = f(...[store].flat().map(x => t.objectStore(x))); t.oncomplete = () => res(r && r.result); t.onerror = t.onabort = () => rej(t.error); });
 export async function load() {
   try { db = await open(); const s = await tx('kv', 'readonly', o => o.get('state')); if (s) state = { ...fresh(), ...s }; session = (await tx('kv', 'readonly', o => o.get('session'))) || null; }
   catch { db = null; saved = false; }
@@ -13,7 +13,11 @@ export async function load() {
 const failed = () => { saved = false; document.dispatchEvent(new Event('storage-failed')); };
 export const save = () => tx('kv', 'readwrite', o => o.put(state, 'state')).catch(failed);
 export const saveSession = () => tx('kv', 'readwrite', o => o.put(session, 'session')).catch(failed);
-export const setSession = async s => { if (!s || !session || s.id !== session.id) await tx('ink', 'readwrite', o => o.clear()).catch(failed); session = s; return saveSession(); };
+/** Changes the session. A "Practise more like this" set keeps the session it came from in `back`, so the pen working of both is kept. All other pen working is cleared, in the same step as the save, so closing the app cannot leave one without the other. */
+export const setSession = s => {
+  session = s; const keep = new Set(); for (let x = s; x; x = x.back) keep.add(x.id);
+  return tx(['kv', 'ink'], 'readwrite', (kv, ink) => { kv.put(s, 'session'); const all = ink.getAllKeys(); all.onsuccess = () => all.result.forEach(k => { if (!keep.has(String(k).split(':')[0])) ink.delete(k); }); }).catch(failed);
+};
 export const getInk = k => tx('ink', 'readonly', o => o.get(k)).catch(() => undefined);
 export const putInk = (k, v) => tx('ink', 'readwrite', o => o.put(v, k)).catch(failed);
 export const askToKeep = () => navigator.storage?.persist?.().catch(() => false);

@@ -1,8 +1,9 @@
 // Marking, scheduling, planning and mock papers.
 import test from 'node:test'; import assert from 'node:assert/strict';
 import { mark, preview } from '../js/core/marking.js';
-import { updateReviews, dueReviews, addDays, GAPS } from '../js/core/schedule.js';
-import { CATALOGUE, TOPICS, ALL_TOPICS, TYPES, BY_ID } from '../js/core/registry.js';
+import { updateReviews, reviewsAfterMore, dueReviews, addDays, GAPS } from '../js/core/schedule.js';
+import { CATALOGUE, TOPICS, ALL_TOPICS, TYPES, BY_ID, build } from '../js/core/registry.js';
+import { sameKind, onTopic, easier, canChange, changes, textOf, numbersOf, runOf } from '../js/core/more.js';
 import { mock, matching, LONG, PAPERS, practice, whatNow, realise, topicStats, targetLevel } from '../js/core/plan.js';
 const ok = (a, ...xs) => xs.forEach(x => assert.equal(mark(a, x).ok, true, `${x} should be right`)), no = (a, ...xs) => xs.forEach(x => assert.equal(mark(a, x).ok, false, `${x} should be wrong`));
 test('equivalent numbers', () => { ok({ kind: 'number', value: .5, exact: true }, '1/2', '0.5', '.5', '2/4', '½', 'μ = 0.5'); ok({ kind: 'number', value: Math.sqrt(12), exact: true }, '2√3', 'sqrt(12)', '2sqrt3', '12^(1/2)', '6/sqrt3'); no({ kind: 'number', value: Math.sqrt(12), exact: true }, '3.46', '-2sqrt3'); ok({ kind: 'number', value: 8 * Math.PI, exact: true }, '8π', '8pi', '16pi/2'); });
@@ -22,4 +23,32 @@ test('Computer Science Paper 1 has four sections and uses one skeleton program',
   for (let i = 0; i < 40; i++) { const m = mock({}, '7517/1'), of = q => BY_ID[q.typeId]; assert.ok(m.complete); assert.deepEqual(m.sections.map(s => s.marks), [40, 12, 14, 34]); const used = new Set(m.questions.map(q => of(q).program).filter(Boolean)); assert.equal(used.size, 1); seen.add([...used][0]);
     assert.ok(m.sections[0].questions.every(q => !of(q).section && !of(q).csharp)); assert.ok(m.sections[1].questions.every(q => of(q).csharp)); assert.ok(m.sections[2].questions.every(q => of(q).section === 'C')); assert.ok(m.sections[3].questions.every(q => of(q).section === 'D')); }
   assert.equal(seen.size, 3);
+});
+test('practise more like this: every question type gives new, checked questions', () => {
+  let fixed = 0, changing = 0; const repeats = [], unchecked = [], sameNumbers = [], none = [];
+  for (const t of TYPES) for (const v of t.variants) {
+    const q = build(t.id, v.id, undefined, 12345), id = `${t.id}/${v.id}`; assert.ok(q, id);
+    if (!canChange(q)) { fixed++; assert.deepEqual(sameKind(q, 5), [], id); const set = onTopic({}, q, 5); if (new Set([q, ...set].map(textOf)).size !== set.length + 1) repeats.push(id); assert.ok(set.length && set.every(o => o.topic === q.topic && (o.typeId !== q.typeId || o.variantId !== q.variantId)), id); const gap = set.map(o => Math.abs(o.level - q.level)); assert.deepEqual(gap, [...gap].sort(), `${id} closest first`); continue; }
+    changing++; const set = sameKind(q, 5); if (!set.length) none.push(id);
+    if (new Set([q, ...set].map(textOf)).size !== set.length + 1) repeats.push(id);
+    if (set.some(o => o.typeId !== q.typeId || o.variantId !== q.variantId || o.level !== q.level || (!o.theory && !t.verify(o)))) unchecked.push(id);
+    // The original numbers may only appear again in questions whose numbers never change, such as ones that change their words.
+    if (set.some(o => numbersOf(o) === numbersOf(q))) { const cs = v.contexts || t.contexts || ['plain']; for (let k = 0; k < 40; k++) { const o = build(t.id, v.id, cs[k % cs.length], k); if (o && numbersOf(o) !== numbersOf(q)) { sameNumbers.push(id); break; } } }
+  }
+  assert.deepEqual([repeats, unchecked, sameNumbers, none], [[], [], [], []]); assert.ok(fixed > 300 && changing > 1700, `${fixed} fixed, ${changing} changing`);
+});
+test('practise more like this: contexts vary, reported questions are left out, and easier ones are easier', () => {
+  const t = TYPES.find(t => !t.theory && (t.variants[0].contexts || t.contexts || []).length >= 3), v = t.variants[0], cs = v.contexts || t.contexts, q = build(t.id, v.id, cs[0], 5), set = sameKind(q, cs.length - 1);
+  assert.equal(new Set([q, ...set].map(o => o.contextId)).size, cs.length); assert.equal(changes({}, q), true); assert.equal(changes({ reports: [{ typeId: t.id, variantId: v.id }] }, q), false); assert.equal(changes({ reports: [{ typeId: t.id, variantId: v.id, resolved: true }] }, q), true);
+  const other = onTopic({}, q, 1)[0], hidden = { reports: [{ typeId: other.typeId, variantId: other.variantId }], notTaught: [q.topic] }, rest = onTopic(hidden, q, 10); assert.ok(rest.length && rest.every(o => o.typeId !== other.typeId || o.variantId !== other.variantId));
+  for (const topic of Object.keys(TOPICS)) { const c = CATALOGUE.filter(c => c.topic === topic), top = c.reduce((a, b) => (b.level > a.level ? b : a)), low = Math.min(...c.map(x => x.level)), o = easier({}, build(top.typeId, top.variantId, top.contextId, 3)); if (top.level > low) assert.ok(o && o.topic === topic && o.level < top.level, topic); }
+  assert.deepEqual([[], [true], [true, false, true, true], [true, true, false]].map(runOf), [0, 1, 2, 0]);
+});
+test('practise more like this: the original mistake still comes back after 1, 3, 7 and 21 days', () => {
+  const now = Date.UTC(2027, 1, 1, 12), q = { typeId: 'a', variantId: 'q', contextId: 'c', seed: 1 }, twin = { ...q, seed: 2 }, from = { ...q, lost: true }, r = updateReviews({}, q, true, now), was = structuredClone(r);
+  for (const lost of [false, true]) { reviewsAfterMore(r, twin, lost, now, from); assert.deepEqual(r, was, 'the original is untouched'); reviewsAfterMore(r, twin, lost, now + 5 * 864e5, from); assert.deepEqual(r, was, 'also when it is due'); }
+  reviewsAfterMore(r, { ...q, typeId: 'b' }, true, now, from); assert.equal(Object.keys(r).length, 2, 'a mistake on another question is added');
+  let at = now; const days = []; for (let k = 0; k < GAPS.length; k++) { days.push(Math.round((r['a|q'].due - addDays(at, 0)) / 864e5)); at = r['a|q'].due + 36e5; reviewsAfterMore(r, twin, false, at, from); updateReviews(r, q, false, at); } assert.deepEqual(days, GAPS); assert.ok(!r['a|q']);
+  // The original is marked after the set: its own seed wins over a wrong answer in the set.
+  const z = {}; reviewsAfterMore(z, twin, true, now, from); updateReviews(z, q, true, now); assert.equal(z['a|q'].seed, 1);
 });

@@ -1,6 +1,6 @@
 # Progress
 
-**Now:** stage 3, depth. No new features. The order is the owner's: (1) long exam questions (done), (2) three C# skeleton programs for Computer Science Paper 1 (done), (3) at least two A* challenge questions in every topic where that level makes sense, starting with Statistics, Mechanics and Core Pure, (4) every topic with only 3 distinct questions up to at least 8, with new structures. After each batch: run all tests, show the owner the new count and 3 sample questions, update this file, commit.
+**Now:** stage 3, depth. No new features. The order is the owner's: (1) long exam questions (done), (2) three C# skeleton programs for Computer Science Paper 1 (done), (3) at least two A* challenge questions in every topic where that level makes sense, starting with Statistics, Mechanics and Core Pure, (4) every topic with only 3 distinct questions up to at least 8, with new structures (not finished, see Next). "Practise more like this" was added at the owner's request. After each batch: run all tests, show the owner the new count and 3 sample questions, update this file, commit.
 
 ## Done
 - Interview, official specs, topic checklist (SPEC.md)
@@ -35,6 +35,16 @@
 | 21 | More question forms, part 6: 55 new types for returning values, local and global variables, paradigms, files, functions (4.12.1) and systems development (4.13.1) | 2,870 |
 | 22 | More question forms, part 7: 25 new types for nine topics of Pure 4 to 6 (sigma notation, trigonometry, exponentials, logarithms) | 2,897 |
 | 23 | More question forms, part 8: 39 new types (41 distinct) for thirteen topics of Pure 7 to 10. Every Pure topic that had 3 now has at least 8 | 2,938 |
+
+## Practise more like this
+Asked for by the owner after batch 23. No question was changed.
+- **Where:** a button after lost marks (a small link after full marks), once the solution is open and on the results page. In a mock it only shows on the results page, when all the marking is done. It is not shown inside a set.
+- **Code:** `js/core/more.js` chooses the questions, `js/ui/more.js` has the button, the choices and the end page, and `js/ui/session.js` starts a set and goes back.
+- **What counts as new:** `textOf` compares the question, the drawing and the right answer. The wrong choices and their order do not count. `numbersOf` keeps the original numbers out. Questions whose numbers never change, such as many in Computer Science, change their words or drawing instead.
+- **Fixed written questions:** 360 of the 2,169 structures give the same words for every seed. They use other questions on the topic, closest difficulty first. A reported question does the same. 27 other structures have fewer than 10 versions, and the app says so instead of repeating.
+- **Going back:** a set is a normal session that holds the earlier one in `back`. `setSession` keeps the pen working of every session in that chain and clears the rest, in the same step as the save.
+- **Marks:** attempts have the mode `more` and count in progress. `reviewsAfterMore` in `js/core/schedule.js` makes sure that a set never moves, removes or replaces the original mistake. A wrong answer on another question is added as its own mistake.
+- **Starting something else during a set:** the question it came from is marked as it stands, so its mistake is still recorded.
 
 ## Next
 1. Point 4 of stage 3 is not finished. When the owner asked (commit `e2db5a6`), many topics had 3 distinct questions. 52 of them now have 4 to 7, because only A* questions were added. Bring each to at least 8 with new structures, in files `js/topics/more-*.js`:

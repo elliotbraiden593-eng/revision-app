@@ -16,4 +16,9 @@ export function updateReviews(reviews, q, lostMarks, now) {
   }
   return reviews;
 }
+/** The same for a question from a "Practise more like this" set, which came from the question `from`. A right answer never moves or removes a mistake. A wrong one is added, but it does not replace the original mistake. */
+export function reviewsAfterMore(reviews, q, lostMarks, now, from) {
+  const key = reviewKey(q);
+  return !lostMarks || (from.lost && key === reviewKey(from) && reviews[key]) ? reviews : updateReviews(reviews, q, true, now);
+}
 export const dueReviews = (reviews, now = Date.now()) => Object.values(reviews).filter(r => r.due <= now).sort((a, b) => a.due - b.due);
