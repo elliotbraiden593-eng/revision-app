@@ -1,5 +1,7 @@
 // Everything is kept on this device in IndexedDB. Nothing is sent anywhere.
-const fresh = () => ({ v: 1, attempts: [], reviews: {}, notTaught: [], known: [], reports: [], approved: {}, settings: { theme: 'auto' }, lastBackup: 0 });
+// In 'kv': 'state' (progress), 'session', and for each mistake 'm:id' (question and answers) and 'p:id' (pen working). The database version stays 1, so that an update never has to wait for another open tab.
+import { packInk, unpackInk, toText, cleanEntry, cleanBody, cleanPen } from '../core/mistakes.js';
+const fresh = () => ({ v: 1, attempts: [], reviews: {}, notTaught: [], known: [], reports: [], approved: {}, mistakes: [], settings: { theme: 'auto' }, lastBackup: 0 });
 export let state = fresh();
 export let session = null;
 export let saved = true;
@@ -23,19 +25,44 @@ export const putInk = (k, v) => tx('ink', 'readwrite', o => o.put(v, k)).catch(f
 export const askToKeep = () => navigator.storage?.persist?.().catch(() => false);
 export const isKept = async () => { try { return await navigator.storage.persisted(); } catch { return false; } };
 
-export const backup = () => JSON.stringify({ app: 'revision-app', version: 1, saved: new Date().toISOString(), state }, null, 1);
-/** Checks a backup before anything is replaced. Returns the cleaned state or throws a readable error. */
+// The Mistake book ----------
+/** Saves progress, session and a new mistake in one step, with a copy of its pen working. If there is no space for it, the marks are still saved. */
+export function saveMistake(m, body, inkKey) {
+  return tx(['kv', 'ink'], 'readwrite', (kv, ink) => { const g = ink.get(inkKey); g.onsuccess = () => { const pen = g.result?.strokes?.length ? packInk(g.result) : null; m.pen = !!pen; m.size = JSON.stringify(body).length + (pen ? pen.b.length : 0); if (pen) kv.put(pen, `p:${m.id}`); kv.put(body, `m:${m.id}`); kv.put(state, 'state'); kv.put(session, 'session'); }; })
+    .catch(async () => { m.pen = false; m.size = 0; await save(); await saveSession(); if (saved) document.dispatchEvent(new Event('mistake-cut')); });
+}
+export const getMistake = id => tx('kv', 'readonly', kv => kv.get(`m:${id}`)).catch(() => undefined);
+export const getPen = async id => { try { const p = await tx('kv', 'readonly', kv => kv.get(`p:${id}`)); return p ? unpackInk(p) : null; } catch { return null; } };
+export function deleteMistakes(ids) { const gone = new Set(ids); state.mistakes = state.mistakes.filter(m => !gone.has(m.id)); return tx('kv', 'readwrite', kv => { for (const id of gone) { kv.delete(`m:${id}`); kv.delete(`p:${id}`); } kv.put(state, 'state'); }).catch(failed); }
+/** Deletes only the pen working of these mistakes, to free some space. */
+export async function deletePens(list) { for (const m of list) { const p = await tx('kv', 'readonly', kv => kv.get(`p:${m.id}`)).catch(() => null); m.size = Math.max(0, m.size - (p?.b.length || 0)); m.pen = false; } return tx('kv', 'readwrite', kv => { for (const m of list) kv.delete(`p:${m.id}`); kv.put(state, 'state'); }).catch(failed); }
+/** How much space this website uses on the device. `low` is true when it is time to warn. */
+export async function space() { try { const { usage, quota } = await navigator.storage.estimate(); return Number.isFinite(usage) && quota ? { usage, quota, low: usage / quota > .8 || quota - usage < 30e6 } : null; } catch { return null; } }
+
+const BOOK = () => IDBKeyRange.bound('m:', 'q:', false, true); // every key that starts with m: or p:
+/** The backup as a list of text pieces. Version 2 adds the Mistake book with its pen working. */
+export async function backup() {
+  const out = [JSON.stringify({ app: 'revision-app', version: 2, saved: new Date().toISOString(), state }).slice(0, -1), ',"book":{'], ids = state.mistakes.map(m => m.id);
+  for (let i = 0; i < ids.length; i++) { const b = await getMistake(ids[i]), p = await tx('kv', 'readonly', kv => kv.get(`p:${ids[i]}`)).catch(() => null); out.push(`${i ? ',' : ''}${JSON.stringify(ids[i])}:${JSON.stringify({ ...(b || {}), ...(p ? { pen: { H: p.H, W: p.W, b: toText(p.b) } } : {}) })}`); }
+  out.push('}}'); return out;
+}
+/** Checks a backup before anything is replaced. Returns the cleaned state and the Mistake book, or throws a readable error. `book` is null for an old backup, which knows nothing about mistakes. */
 export function readBackup(text) {
   let j; try { j = JSON.parse(text); } catch { throw new Error('That file is not a backup from this app.'); }
   if (j?.app !== 'revision-app' || !j.state) throw new Error('That file is not a backup from this app.');
-  if (j.version > 1) throw new Error('That backup is from a newer version of the app. Update the app, then try again.');
+  if (j.version > 2) throw new Error('That backup is from a newer version of the app. Update the app, then try again.');
   const s = j.state, arr = x => (Array.isArray(x) ? x : []), obj = x => (x && typeof x === 'object' && !Array.isArray(x) ? x : {}), n = Number.isFinite;
-  return { ...fresh(),
+  const old = !(j.version >= 2), mistakes = old ? [] : [...new Map(arr(s.mistakes).map(cleanEntry).filter(Boolean).map(m => [m.id, m])).values()], book = old ? null : new Map(mistakes.map(m => { const b = Object.hasOwn(obj(j.book), m.id) ? j.book[m.id] : null, pen = b?.pen ? cleanPen(b.pen) : null; m.pen = !!pen; return [m.id, { body: cleanBody(b), pen }]; }));
+  return { book, state: { ...fresh(), mistakes,
     attempts: arr(s.attempts).filter(a => a && typeof a.topic === 'string' && n(a.marks) && n(a.score) && n(a.at)),
     reviews: Object.fromEntries(Object.entries(obj(s.reviews)).filter(([, r]) => r && n(r.due) && n(r.stage) && typeof r.typeId === 'string')),
     notTaught: arr(s.notTaught).filter(x => typeof x === 'string'), known: arr(s.known).filter(x => typeof x === 'string'), reports: arr(s.reports).filter(r => r && typeof r.typeId === 'string'),
-    approved: obj(s.approved), settings: { theme: ['auto', 'light', 'dark'].includes(s.settings?.theme) ? s.settings.theme : 'auto' }, lastBackup: n(s.lastBackup) ? s.lastBackup : 0 };
+    approved: obj(s.approved), settings: { theme: ['auto', 'light', 'dark'].includes(s.settings?.theme) ? s.settings.theme : 'auto' }, lastBackup: n(s.lastBackup) ? s.lastBackup : 0 } };
 }
-export const replaceState = s => { state = s; return save(); };
+/** Puts an imported backup in place, all in one step. An old backup leaves the Mistake book on this device as it is. Returns false, with nothing changed, if there is not enough space. */
+export async function replaceAll({ state: s, book }) {
+  const before = state; state = book ? s : { ...s, mistakes: before.mistakes };
+  try { await tx('kv', 'readwrite', kv => { if (book) { kv.delete(BOOK()); for (const [id, x] of book) { kv.put(x.body, `m:${id}`); if (x.pen) kv.put(x.pen, `p:${id}`); } } kv.put(state, 'state'); }); return true; } catch { state = before; return false; }
+}
 /** Topics met for the first time take their starting position: off if not taught yet. */
 export function meetTopics(topics) { const known = new Set(state.known || []), fresh = Object.keys(topics).filter(k => !known.has(k)); if (!fresh.length) return; state.known = [...known, ...fresh]; for (const k of fresh) if (topics[k].off && !state.notTaught.includes(k)) state.notTaught.push(k); return save(); }

@@ -3,13 +3,13 @@ import { h, T, btn, plural, dialog } from './dom.js';
 import { state } from './store.js';
 import { TOPICS } from '../core/registry.js';
 import { canChange, changes, moreOf, easier, MOST, RUN, runOf } from '../core/more.js';
-import { score, solutionBlock, tags } from './question.js';
+import { score, lostMarks, solutionBlock, tags } from './question.js';
 
 const labels = new Map();
 const label = q => { const k = `${q.typeId}|${q.variantId}|${state.reports.filter(r => !r.resolved).length}`; if (!labels.has(k)) labels.set(k, changes(state, q) ? 'Practise more like this' : 'More on this topic'); return labels.get(k); };
 /** A clear button after lost marks, or a small link after full marks. */
 export function moreButton(q, a, k, launch, small) {
-  const lost = score(q, a) < q.marks || a.missed.some(Boolean);
+  const lost = lostMarks(q, a);
   return btn(label(q), () => choose(q, launch), lost ? (small ? 'small again' : 'again') : 'link', { 'data-more': String(k), 'aria-label': small ? `${label(q)}: ${q.title}` : null });
 }
 function choose(q, launch) {
@@ -32,5 +32,5 @@ export function moreSummary(main, { s, get, right, back, again }) {
       easy ? btn('Try an easier question', () => again({ same: false, goal: 1, questions: [easy] })) : null) : '',
     h('table', { class: 'data' }, h('thead', {}, h('tr', {}, ['Question', 'Marks'].map(x => h('th', {}, x)))), h('tbody', {}, shown.map((r, i) => h('tr', {}, h('td', {}, `${i + 1}. ${r.q.title}`), h('td', { class: 'num' }, r.done ? `${score(r.q, r.a)}/${r.q.marks}` : 'Skipped'))))),
     s.more.from.lost ? h('p', { class: 'muted' }, 'Your original mistake will still come back after 1, 3, 7 and 21 days.') : '',
-    h('div', { class: 'row' }, btn(s.back.done ? 'Back to your results' : 'Back to your question', back, 'primary')));
+    h('div', { class: 'row' }, btn(s.book ? 'Back to the mistake' : s.back.done ? 'Back to your results' : 'Back to your question', back, 'primary')));
 }

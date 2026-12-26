@@ -4,6 +4,7 @@ import { mark, preview } from '../js/core/marking.js';
 import { updateReviews, reviewsAfterMore, dueReviews, addDays, GAPS } from '../js/core/schedule.js';
 import { CATALOGUE, TOPICS, ALL_TOPICS, TYPES, BY_ID, build } from '../js/core/registry.js';
 import { sameKind, onTopic, easier, canChange, changes, textOf, numbersOf, runOf } from '../js/core/more.js';
+import { freeze, questionOf, entry, sameQuestion, pickMistakes, lostByReason, packInk, unpackInk, toText, fromText, cleanEntry, cleanBody, cleanPen, ODD, REASONS, ENOUGH, NOTE } from '../js/core/mistakes.js';
 import { mock, matching, LONG, PAPERS, practice, whatNow, realise, topicStats, targetLevel } from '../js/core/plan.js';
 const ok = (a, ...xs) => xs.forEach(x => assert.equal(mark(a, x).ok, true, `${x} should be right`)), no = (a, ...xs) => xs.forEach(x => assert.equal(mark(a, x).ok, false, `${x} should be wrong`));
 test('equivalent numbers', () => { ok({ kind: 'number', value: .5, exact: true }, '1/2', '0.5', '.5', '2/4', '½', 'μ = 0.5'); ok({ kind: 'number', value: Math.sqrt(12), exact: true }, '2√3', 'sqrt(12)', '2sqrt3', '12^(1/2)', '6/sqrt3'); no({ kind: 'number', value: Math.sqrt(12), exact: true }, '3.46', '-2sqrt3'); ok({ kind: 'number', value: 8 * Math.PI, exact: true }, '8π', '8pi', '16pi/2'); });
@@ -51,4 +52,28 @@ test('practise more like this: the original mistake still comes back after 1, 3,
   let at = now; const days = []; for (let k = 0; k < GAPS.length; k++) { days.push(Math.round((r['a|q'].due - addDays(at, 0)) / 864e5)); at = r['a|q'].due + 36e5; reviewsAfterMore(r, twin, false, at, from); updateReviews(r, q, false, at); } assert.deepEqual(days, GAPS); assert.ok(!r['a|q']);
   // The original is marked after the set: its own seed wins over a wrong answer in the set.
   const z = {}; reviewsAfterMore(z, twin, true, now, from); updateReviews(z, q, true, now); assert.equal(z['a|q'].seed, 1);
+});
+// Mistake book ----------
+const slip = (o = {}) => ({ id: `m${o.at || 1}`, at: 1, typeId: 'a', variantId: 'q', contextId: 'c', seed: 1, subject: 'maths', topic: 'maths:8.6', title: 'T', level: 1, marks: 3, score: 1, mode: 'practice', reason: '', note: '', fixed: 0, size: 0, pen: false, ...o });
+test('mistakes: a copy of any question survives saving, and the right version is shown', () => {
+  const seen = new Set(); for (const c of CATALOGUE) { const id = `${c.typeId}|${c.variantId}`; if (seen.has(id)) continue; seen.add(id); const q = build(c.typeId, c.variantId, c.contextId, 7), f = freeze(q); assert.deepEqual(freeze(JSON.parse(JSON.stringify(f))), f, id); assert.equal(textOf(f), textOf(q), id); assert.ok(!ODD.test(JSON.stringify(f)), `${id} would be refused in a backup`); assert.ok(cleanBody({ q: f, a: { in: [], res: [], missed: [], hints: 0, award: {} } }).q, id);
+    if (seen.size % 25 === 0) assert.ok(!questionOf(q, { q: f }).frozen, `${id} is built again`); }
+  const q = build('fr-flat-limit', 'mu', undefined, 11), changed = { ...freeze(q), stem: 'Different words' }; assert.equal(questionOf(q, { q: changed }).stem, 'Different words'); assert.ok(questionOf(q, { q: changed }).frozen); assert.equal(questionOf({ ...q, typeId: 'gone' }, { q: freeze(q) }).stem, q.stem, 'also when the generator no longer exists'); assert.equal(questionOf({ ...q, typeId: 'gone' }, null), null);
+});
+test('mistakes: entry, list order and filters', () => {
+  const q = build('fr-flat-limit', 'mu', undefined, 11), m = entry(q, { reason: 'slip', note: 'x'.repeat(999) }, 1, 'mock', 5000); assert.deepEqual([m.at, m.seed, m.topic, m.marks, m.score, m.reason, m.mode, m.note.length], [5000, 11, 'maths:8.6', 3, 1, 'slip', 'mock', NOTE]); assert.equal(entry(q, { reason: '<b>' }, 1, 'mock', 5000).reason, ''); assert.notEqual(m.id, entry(q, {}, 1, 'mock', 5000).id); assert.deepEqual(cleanEntry(m), m); assert.ok(sameQuestion(m, q));
+  const L = [slip({ at: 1 }), slip({ at: 3, subject: 'cs', topic: 'cs:4.5.4.1', reason: 'slip' }), slip({ at: 2, reason: 'time' }), slip({ at: 4, fixed: 9 })], ats = f => pickMistakes(L, f).map(x => x.at); assert.deepEqual(ats(), [3, 2, 1]); assert.deepEqual(ats({ fixed: true }), [4]); assert.deepEqual(ats({ subject: 'maths' }), [2, 1]); assert.deepEqual(ats({ topic: 'cs:4.5.4.1' }), [3]); assert.deepEqual(ats({ reason: 'time' }), [2]); assert.deepEqual(ats({ reason: 'none' }), [1]); assert.equal(REASONS.length, 5);
+});
+test('mistakes: marks lost by reason, and advice only from ten tagged mistakes', () => {
+  const L = Array.from({ length: ENOUGH - 1 }, (_, i) => slip({ at: i, reason: i < 6 ? 'slip' : 'method', marks: i < 6 ? 2 : 6 })); L.push(slip({ at: 50, marks: 4 }), slip({ at: 51, marks: 4 })); let r = lostByReason(L); assert.equal(ENOUGH, 10); assert.equal(r.advice, null); assert.equal(r.missing, 1); assert.equal(r.total, 6 + 15 + 6); assert.deepEqual(r.rows.map(x => x.marks), [15, 6, 0, 0, 0, 6]);
+  L.push(slip({ at: 60, subject: 'cs', reason: 'slip', marks: 2 })); r = lostByReason(L); assert.equal(r.advice.key, 'method', 'by marks, not by the number of questions'); assert.equal(r.advice.share, Math.round(1500 / 22)); assert.equal(lostByReason(L, 'maths').advice, null, 'each subject needs its own ten'); assert.equal(lostByReason(L, 'cs').total, 1); assert.equal(lostByReason([]).total, 0);
+});
+test('mistakes: pen working is packed without losing anything', () => {
+  const strokes = Array.from({ length: 40 }, (_, s) => Array.from({ length: 60 }, (_, i) => [Math.round((s * 7 + i * 1.3) * 10) / 10, Math.round((300 + 90 * Math.sin(i / 7 + s)) * 10) / 10, Math.round(50 + 40 * Math.sin(i)) / 100])); strokes.push([[0, 0, 0]], [[1200.5, 3999.9, 1], [-3.2, 0, .5]]); const p = packInk({ strokes, H: 740, W: 900 }), back = unpackInk({ ...p, b: fromText(toText(p.b)) }); assert.deepEqual(back, { strokes, H: 740, W: 900 }); assert.ok(p.b.length < JSON.stringify(strokes).length / 3); assert.deepEqual(unpackInk(packInk({ strokes: [], H: 400 })).strokes, []); assert.ok(packInk({ strokes, H: 740 }).W >= 1200, 'older drawings have no width');
+  assert.equal(cleanPen({ H: 1, W: 1, b: '!!' }), null); assert.equal(cleanPen({ H: 1, W: 1, b: toText(p.b.slice(0, -1)) }), null); assert.ok(cleanPen({ H: p.H, W: p.W, b: toText(p.b) }));
+});
+test('mistakes: an imported file cannot bring in scripts', () => {
+  const q = freeze(build('fr-flat-limit', 'mu', undefined, 11)), a = { in: ['1'], res: [{ ok: false, note: 'n', x: 1 }], missed: [false], hints: 0, award: { 0: true, x: true } }; assert.deepEqual(cleanBody({ q, a }).a, { in: ['1'], res: [{ ok: false, note: 'n' }], missed: [false], hints: 0, open: true, award: { 0: true }, sec: 0 });
+  for (const bad of ['<script>1</script>', '<img src=x onerror=1>', '<svg onload=1>', '<svg/onload=1>', '<a href="javascript:1">x</a>', '<IFRAME src=x>', '<b onclick = "1">']) for (const place of [{ stem: bad }, { hints: [bad] }, { diagram: bad }, { parts: [{ ...q.parts[0], prompt: bad }] }]) assert.equal(cleanBody({ q: { ...q, ...place }, a }).q, null, bad);
+  assert.equal(cleanBody({ q: { ...q, parts: 1 } }).q, null); assert.equal(cleanBody(null).q, null); assert.equal(cleanEntry({ ...slip(), id: '../x' }), null); assert.equal(cleanEntry({ ...slip(), subject: 'nope' }), null); assert.equal(cleanEntry({ ...slip(), reason: 'zzz' }).reason, '');
 });

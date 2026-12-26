@@ -3,6 +3,7 @@ import { h, T, btn, tex, render, plural, dialog, toast } from './dom.js';
 import { mark, preview } from '../core/marking.js';
 import { LEVELS, SUBJECTS, TOPICS } from '../core/registry.js';
 import { state, save } from './store.js';
+import { REASONS, NOTE } from '../core/mistakes.js';
 
 export const newAnswer = q => ({ in: q.parts.map(() => ''), res: q.parts.map(() => null), missed: q.parts.map(() => false), hints: 0, open: false, award: {}, sec: 0 });
 const rowsOf = (q, i) => q.markScheme.map((m, k) => ({ ...m, k })).filter(m => m.part === i);
@@ -50,12 +51,26 @@ export const letters = 'abcdefghij';
 export function paperPart(q, i, extra) {
   const p = q.parts[i]; return h('div', { class: 'part' }, h('div', { class: 'ask' }, q.parts.length > 1 ? h('b', { class: 'letter' }, `(${letters[i]})`) : null, T(p.prompt, 'div', 'prompt'), h('span', { class: 'marks', 'aria-label': plural(p.marks, 'mark') }, `(${p.marks})`)), extra);
 }
-export function solutionBlock(q, a, ticked) {
+export function solutionBlock(q, a, ticked, fixed) {
   return h('section', { class: 'solution', tabIndex: -1 }, h('h2', {}, 'Worked solution'), q.solutionDiagram ? T(q.solutionDiagram, 'div', 'figure') : null, h('div', { class: 'steps' }, q.solution.map(s => T(s))),
-    h('h2', {}, 'Mark scheme'), a && q.parts.some((_, i) => tickable(q, a, i).length) ? h('p', { class: 'muted' }, 'Compare your working and tick each mark you earned.') : null,
-    q.parts.map((p, i) => { const can = a ? tickable(q, a, i).map(r => r.k) : [], auto = a && a.res[i]?.ok;
+    h('h2', {}, 'Mark scheme'), a && !fixed && q.parts.some((_, i) => tickable(q, a, i).length) ? h('p', { class: 'muted' }, 'Compare your working and tick each mark you earned.') : null,
+    q.parts.map((p, i) => { const can = a && !fixed ? tickable(q, a, i).map(r => r.k) : [], auto = a && a.res[i]?.ok;
       return h('div', { class: 'ms' }, q.parts.length > 1 ? h('h3', {}, `Part (${letters[i]})`) : null, rowsOf(q, i).map((r, n, all) => h('label', { class: 'msrow' }, a ? h('input', { type: 'checkbox', disabled: !can.includes(r.k), checked: auto ? !(a.missed[i] && n === all.length - 1) : !!a.award[r.k], onchange: e => { a.award[r.k] = e.target.checked; ticked(); } }) : null, h('span', { class: 'code' }, r.code), T(r.text, 'span')))); }),
     h('div', { class: 'mistake' }, h('h3', {}, 'Common mistake'), T(q.mistake)));
+}
+/** Did this answer lose any marks? A second try costs one. */
+export const lostMarks = (q, a) => score(q, a) < q.marks || a.missed.some(Boolean);
+/** Five one-tap reasons and an optional note. x holds `reason` and `note`. Tapping the chosen reason again takes it back. */
+export function reasonPanel(x, changed, title = 'Lost marks? Tap why') {
+  const note = h('input', { type: 'text', id: 'why-note', maxLength: NOTE, autocomplete: 'off', oninput: () => { x.note = note.value; changed(); } }), box = h('div', { class: 'field', hidden: !x.note }, h('label', { for: 'why-note' }, 'Note'), note); note.value = x.note || '';
+  const add = btn('Add a note', () => { box.hidden = false; add.hidden = true; note.focus(); }, 'link', { hidden: !!x.note }), chips = REASONS.map(([k, l]) => btn(l, () => { x.reason = x.reason === k ? '' : k; show(); changed(); }, 'small')), show = () => chips.forEach((c, i) => c.setAttribute('aria-pressed', String(x.reason === REASONS[i][0]))); show();
+  return h('section', { class: 'reasons', 'aria-label': 'Why you lost marks' }, h('h3', {}, title), h('div', { class: 'seg' }, chips, add), box);
+}
+/** A finished question to look at only: the question with the answers that were given, the pen working and the worked solution. */
+export function doneView(q, a, working) {
+  const none = i => q.parts[i].answer.kind !== 'choice' && !String(a.in[i] ?? '').trim();
+  return h('article', { class: 'paper done' }, tags(q), h('div', { class: 'qrow solo' }, h('div', { class: 'qbody' }, T(q.stem, 'div', 'stem'), q.diagram ? T(q.diagram, 'div', 'figure') : null, q.parts.map((_, i) => paperPart(q, i, h('div', {}, none(i) ? h('p', { class: 'muted' }, 'Nothing typed.') : field(q, a, i, () => {}), none(i) ? null : verdict(q, a, i)))))),
+    h('div', { class: 'sidebyside' }, h('section', { class: 'mywork' }, h('h2', {}, 'Your working'), working), solutionBlock(q, a, null, true)));
 }
 /** Interactive question. mode: 'learn' (hints and checking) or 'exam' (answers only). working: the pen area, shown under the question. */
 export function questionView(q, a, number, mode, on, working) {
@@ -68,8 +83,8 @@ export function questionView(q, a, number, mode, on, working) {
       selfOnly ? btn('Show mark scheme', reveal, 'primary') : done ? null : btn('Check', () => { checkAll(q, a); a.res.every((r, i) => r?.ok || q.parts[i].answer.kind === 'self') ? reveal() : (on.changed(), draw('.verdict.bad, .verdict.warn')); }, 'primary'),
       a.hints < 3 ? btn(`Hint ${a.hints + 1} of 3`, () => { a.hints++; on.changed(); draw('.hint:last-child'); }) : null,
       selfOnly ? null : btn('Show solution', reveal));
-    const extra = h('div', { class: 'more' }), total = h('p', { class: 'total' }, `(Total for Question ${number} is ${plural(q.marks, 'mark')})`), got = h('p', { class: 'got', 'aria-live': 'polite' }), tally = () => { got.replaceChildren(h('b', {}, `${score(q, a)} out of ${q.marks}`), ' marks for this question'); extra.replaceChildren(on.more?.(q, a) || ''); on.changed(); };
-    box.replaceChildren(...[tags(q), h('div', { class: 'qrow' }, h('b', { class: 'qnum' }, `${number}.`), h('div', { class: 'qbody' }, T(q.stem, 'div', 'stem'), q.diagram ? T(q.diagram, 'div', 'figure') : null, q.parts.map((_, i) => paperPart(q, i, h('div', {}, field(q, a, i, on.changed), verdict(q, a, i)))), total)), working || '', hints, controls || '', a.open ? solutionBlock(q, a, tally) : '', a.open ? [got, extra] : '',
+    const extra = h('div', { class: 'more' }), why = a.open ? reasonPanel(a, on.changed) : '', total = h('p', { class: 'total' }, `(Total for Question ${number} is ${plural(q.marks, 'mark')})`), got = h('p', { class: 'got', 'aria-live': 'polite' }), tally = () => { got.replaceChildren(h('b', {}, `${score(q, a)} out of ${q.marks}`), ' marks for this question'); why.hidden = !lostMarks(q, a); extra.replaceChildren(on.more?.(q, a) || ''); on.changed(); };
+    box.replaceChildren(...[tags(q), h('div', { class: 'qrow' }, h('b', { class: 'qnum' }, `${number}.`), h('div', { class: 'qbody' }, T(q.stem, 'div', 'stem'), q.diagram ? T(q.diagram, 'div', 'figure') : null, q.parts.map((_, i) => paperPart(q, i, h('div', {}, field(q, a, i, on.changed), verdict(q, a, i)))), total)), working || '', hints, controls || '', a.open ? solutionBlock(q, a, tally) : '', a.open ? [got, why, extra] : '',
       h('div', { class: 'foot' }, btn('Report this question', () => report(q), 'link'))].flat()); if (programOpen) box.querySelector('.skel').open = true; if (a.open) tally();
     if (focus) { const f = box.querySelector(focus); if (f) { f.tabIndex = -1; f.focus({ preventScroll: true }); f.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); } }
   };

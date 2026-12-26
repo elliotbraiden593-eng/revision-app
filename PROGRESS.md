@@ -1,6 +1,11 @@
 # Progress
 
-**Now:** stage 3, depth. No new features. The order is the owner's: (1) long exam questions (done), (2) three C# skeleton programs for Computer Science Paper 1 (done), (3) at least two A* challenge questions in every topic where that level makes sense, starting with Statistics, Mechanics and Core Pure, (4) every topic with only 3 distinct questions up to at least 8, with new structures (not finished, see Next). "Practise more like this" was added at the owner's request. After each batch: run all tests, show the owner the new count and 3 sample questions, update this file, commit.
+**Now:** three new features, one stage at a time. After each stage: run all tests, show screenshots, commit, then wait for the owner's OK.
+1. Mistake book and "Why I lost marks": built, waiting for the owner's OK.
+2. Pick the method: not started.
+3. Flashcards: not started. Needs the official Pearson formulae booklet. Ask the owner for the PDF if it cannot be opened. Never guess what is in it.
+
+The earlier work on question depth is finished: every topic has at least 8 separate structures.
 
 ## Done
 - Interview, official specs, topic checklist (SPEC.md)
@@ -64,6 +69,20 @@ Asked for by the owner after batch 23. No question was changed.
 - **Going back:** a set is a normal session that holds the earlier one in `back`. `setSession` keeps the pen working of every session in that chain and clears the rest, in the same step as the save.
 - **Marks:** attempts have the mode `more` and count in progress. `reviewsAfterMore` in `js/core/schedule.js` makes sure that a set never moves, removes or replaces the original mistake. A wrong answer on another question is added as its own mistake.
 - **Starting something else during a set:** the question it came from is marked as it stands, so its mistake is still recorded.
+
+## Mistake book
+Feature stage 1. No question was changed.
+- **Where:** inside Progress (`#/mistakes`, one mistake at `#/mistake?id=`). There are still 5 main tabs.
+- **Code:** `js/core/mistakes.js` has the rules (reasons, filters, advice, copies, pen packing, checks on imported files), `js/ui/book.js` the pages, `js/ui/store.js` the saving. `record()` in `js/ui/session.js` adds a mistake each time marks are lost, in practice, mocks, retries and "Practise more like this" sets.
+- **Exact question:** a full copy is saved with the answers. If the generator still gives the same question it is built again, or else the copy is shown. So a mistake never changes, even if a generator does.
+- **Storage:** the short records are in `state.mistakes`. The copy is under `m:<id>` and the pen working under `p:<id>` in the `kv` store. The database version is still 1, so updating cannot be blocked by another open tab. A page of pen working is packed to whole numbers without losing anything.
+- **Reasons:** optional. They are kept in the answer until the marks are saved. Advice needs 10 mistakes with a reason, for all subjects together or for the chosen subject.
+- **Fixed:** only sets a date on the mistake, and on older entries for the same question. `state.reviews` (1, 3, 7 and 21 days) is never touched.
+- **Try it again:** the session holds the unfinished one in `back`. The attempt has the mode `retry` and counts in progress. A right answer moves a repeat on only if it is due and it is this exact question.
+- **Leaving a question with an open solution** (End session, or starting something new) now saves its marks if it was tried. Before, a mistake could be lost this way.
+- **Backup:** version 2, with `book` for the copies and the pen working. A version 1 backup still imports and leaves the Mistake book on the device alone. Questions in a file with anything like a script are refused and built again from the seed.
+- **Space:** Settings shows it. Warnings start at 80% used, or with less than 30 MB left. If there is no room for a copy, the marks are still saved and the app says so.
+- Mistakes from before this version are not in the book, because their answers and pen working were not kept. Their repeats are not affected.
 
 ## Next
 1. The owner wants at least 8 distinct questions in every topic, taught topics first, with new structures and not new numbers. Use files `js/topics/more-*.js`.

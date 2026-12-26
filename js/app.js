@@ -3,16 +3,18 @@ import { TOPICS } from './core/registry.js';
 import { toast } from './ui/dom.js';
 import { today, practicePage, mocks, progress, topicsPage, review, settings, applyTheme } from './ui/pages.js';
 import { sessionPage, printPage, leave } from './ui/session.js';
-const main = document.getElementById('main'), routes = { '': today, practice: practicePage, session: sessionPage, mocks, progress, topics: topicsPage, review, settings, print: printPage };
+import { mistakesPage, mistakePage } from './ui/book.js';
+const main = document.getElementById('main'), routes = { '': today, practice: practicePage, session: sessionPage, mocks, progress, topics: topicsPage, review, settings, print: printPage, mistakes: mistakesPage, mistake: mistakePage }, inside = { mistakes: 'progress', mistake: 'progress' };
 function route(first) {
   leave(); const [path, q = ''] = location.hash.replace(/^#\/?/, '').split('?'), page = routes[path] ? path : '';
-  document.body.dataset.page = page || 'today'; for (const a of document.querySelectorAll('nav.tabs a, .gear')) a.toggleAttribute('aria-current', a.getAttribute('href') === `#/${page}`) && a.setAttribute('aria-current', 'page');
+  document.body.dataset.page = page || 'today'; for (const a of document.querySelectorAll('nav.tabs a, .gear')) a.toggleAttribute('aria-current', a.getAttribute('href') === `#/${inside[page] || page}`) && a.setAttribute('aria-current', 'page');
   document.querySelectorAll('dialog').forEach(d => d.close()); routes[page](main, new URLSearchParams(q)); window.scrollTo(0, 0);
   document.title = `${main.querySelector('h1')?.textContent || 'Today'} – Revision`; if (first !== true) main.querySelector('h1')?.focus({ preventScroll: true });
 }
 await load(); await meetTopics(TOPICS); applyTheme(); route(true); addEventListener('hashchange', route);
 document.addEventListener('click', async e => { const b = e.target.closest?.('[data-copy]'); if (!b) return; try { await navigator.clipboard.writeText(b.closest('details').querySelector('pre').textContent); toast('Copied. Paste it into your C# editor.'); } catch { toast('Copying is blocked here. Select the text and copy it.'); } });
 document.addEventListener('storage-failed', () => toast('Your progress could not be saved. Check that the device has free space.'));
+document.addEventListener('mistake-cut', () => toast('Your marks are saved, but there was no space for your answers and pen working.', ['Make space', () => (location.hash = '#/settings')]));
 if ('serviceWorker' in navigator) {
   const had = !!navigator.serviceWorker.controller; let reloading = false;
   navigator.serviceWorker.addEventListener('controllerchange', () => { if (had && !reloading) { reloading = true; location.reload(); } });
