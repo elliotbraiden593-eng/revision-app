@@ -17,6 +17,7 @@ import { DatabaseSync } from 'node:sqlite';
 const sqlCheck = ({ setup, query, rows, then }) => { const db = new DatabaseSync(':memory:'); try { db.exec(setup); let got; if (then) { db.exec(query); got = db.prepare(then).all(); } else got = db.prepare(query).all(); got = got.map(r => Object.values(r)); return JSON.stringify(got) === JSON.stringify(rows) ? '' : `SQL gave ${JSON.stringify(got).slice(0, 120)}, expected ${JSON.stringify(rows).slice(0, 120)}`; } catch (e) { return 'SQL error: ' + e.message; } finally { db.close(); } };
 let sqlRuns = 0;
 const corrupt = a => ({ number: () => ({ ...a, value: off(a.value) }), complex: () => ({ ...a, values: a.values.map((z, i) => (i ? z : [z[0] + 1, z[1]])) }), equation: () => ({ ...a, value: `${a.value} + 1.7` }), expr: () => ({ ...a, value: `(${a.value})*1.1+${a.vars[0]}/7` }), set: () => ({ ...a, values: a.values.map((v, i) => (i ? v : v * 1.13 + 0.37)) }), list: () => ({ ...a, values: a.values.map((v, i) => (i === a.values.length - 1 ? v * 1.13 + 0.37 : v)) }), region: () => ({ ...a, value: `${a.variable} > ${a.ends[0] + 0.5}` }), text: () => ({ ...a, value: a.value + 'Z' }), bool: () => ({ ...a, value: `!(${a.value})` }), bits: () => ({ ...a, value: a.value.replace(/.$/, c => 1 - c) }), choice: () => ({ ...a, correct: (a.correct + 1) % a.options.length }) }[a.kind]?.());
+const drawn = new Set(); // formulas that KaTeX has already drawn without an error
 for (const [t, v] of jobs) {
   const bad = m => fails.push(`${t.id}/${v.id}: ${m}`), texts = new Set(), fixed = t.theory && t.variants.length && (v.contexts || t.contexts).length === 1; let worst = 0;
   for (let seed = 1; seed <= (t.fixed ? 1 : SEEDS); seed++) {
@@ -41,7 +42,7 @@ for (const [t, v] of jobs) {
     const all = [q.stem, ...q.parts.flatMap(p => [p.prompt, ...(p.answer.options || []), p.answer.model || '']), ...q.hints, ...q.solution, ...q.markScheme.map(m => m.text), q.mistake].map(s => s.replace(/<svg[\s\S]*?<\/svg>/g, ''));
     for (const s of all) {
       const bits = s.split('$'); if (!/<pre/.test(s) && bits.length % 2 === 0) bad(`seed ${seed}: unmatched $ in "${s.slice(0, 90)}"`);
-      if (!/<pre class="code"/.test(s)) bits.forEach((x, i) => { if (i % 2) { if (seed <= 40) try { katex.renderToString(x, { throwOnError: true, strict: 'error' }); } catch (e) { bad(`seed ${seed}: KaTeX "${x}" ${e.message.slice(0, 80)}`); } } });
+      if (!/<pre class="code"/.test(s)) bits.forEach((x, i) => { if (i % 2) { if (seed <= 40 && !drawn.has(x)) try { katex.renderToString(x, { throwOnError: true, strict: 'error' }); drawn.add(x); } catch (e) { bad(`seed ${seed}: KaTeX "${x}" ${e.message.slice(0, 80)}`); } } });
       // Ugly numbers: long decimals in anything shown to the reader (exact binary fractions are allowed in CS)
       if (t.subject !== 'cs' && (s.match(/\d+\.\d+/g) || []).some(x => x.replace('.', '').replace(/^0+/, '').length > 4 && x.split('.')[1].length > 2)) bad(`seed ${seed}: ugly number in "${s.slice(0, 110)}"`);
       if (t.subject === 'cs' && !q.rawText && /\d\.\d{9,}/.test(s)) bad(`seed ${seed}: ugly number in "${s.slice(0, 110)}"`);

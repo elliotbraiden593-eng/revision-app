@@ -21,6 +21,7 @@
 | 7 | A* challenge: 9 Further Mechanics and 25 Decision question types. Every topic there now has at least 2, except 5.4, where one of them is new | 2,303 |
 | 8 | A* challenge: 30 Pure question types for sections 1 to 3 (proof, algebra, functions, coordinate geometry). Every topic there now has at least 2 | 2,345 |
 | 9 | A* challenge: 39 Pure question types for sections 4 to 6 (sequences, trigonometry, exponentials and logarithms) | 2,402 |
+| 10 | A* challenge: 40 Pure question types for sections 7 to 10 (calculus, numerical methods, vectors). Every Maths and Further Maths topic where A* makes sense now has at least 2 | 2,461 |
 
 ## Next
 1. The rest of stage 3, in the order above.
