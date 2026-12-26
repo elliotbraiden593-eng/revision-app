@@ -5,7 +5,7 @@
 import { round, sf, frac, gcd } from './fmt.js';
 /** Tidies maths written with templates: 1x -> x, + -3 -> - 3, x^{1} -> x. */
 export const tidy = s => s.replace(/\$([^$]+)\$/g, (_, m) => `$${tidyMath(m)}$`);
-export const tidyMath = m => m.replace(/(?<![\d._^{a-zA-Z\\])1(?=[a-zA-Z](?![a-zA-Z])|\\(?:sin|cos|tan|ln|sqrt|pi|theta|lambda|mu|alpha|mathbf|sinh|cosh|sec|cot|left))/g, '').replace(/\^\{1\}|\^1(?![\d}])/g, '').replace(/\+\s*-\s*/g, '- ').replace(/-\s*-\s*/g, '+ ').replace(/([=(,{&]\s*)\+\s*/g, '$1');
+export const tidyMath = m => m.replace(/(?<![\d._^{a-zA-Z\\])1(?=[a-zA-Z](?![a-zA-Z])|\\(?:sin|cos|tan|ln|sqrt|pi|theta|lambda|mu|alpha|mathbf|sinh|cosh|sec|cot|left))/g, '').replace(/(?<!_\{(?:[^{}]|\{(?:[^{}]|\{[^{}]*\})*\})*\})(?<!_[^{])(?:\^\{1\}|\^1(?![\d}]))/g, '').replace(/\+\s*-\s*/g, '- ').replace(/-\s*-\s*/g, '+ ').replace(/([=(,{&]\s*)\+\s*/g, '$1');
 const split = (ms, cs) => { if (cs) return ['1 mark', ms]; const m = /^([MABE]\d?)\s+(.*)$/s.exec(ms); return m ? [m[1].length === 1 ? m[1] + '1' : m[1], m[2]] : ['1 mark', ms]; };
 const plain = a => (a.kind === 'choice' ? a.options[a.correct] : a.kind === 'self' ? null : a.values ?? a.value);
 function conv(o, cs) {
@@ -60,3 +60,10 @@ export const pv = (c, x) => c.reduce((s, k) => s * x + k, 0);
 export { round, sf, frac, gcd };
 export const cap = s => s[0].toUpperCase() + s.slice(1);
 export const rt = n => { let o = 1, r = n; for (let k = Math.floor(Math.sqrt(n)); k > 1; k--) if (r % (k * k) === 0) { o *= k; r /= k * k; } return r === 1 ? `${o}` : `${o === 1 ? '' : o}\\sqrt{${r}}`; };
+/** Exact fraction (LaTeX) for a value that should be a simple fraction; a rounded decimal if it is not. */
+export const fq = v => { for (let q = 1; q < 2600; q++) if (Math.abs(v * q - Math.round(v * q)) < 1e-7) return fr(Math.round(v * q), q); return D(v); };
+/** The same for v times pi. */
+export const pq = v => { const f = fq(v), m = /^(-?)\\frac\{(\d+)\}\{(\d+)\}$/.exec(f); return m ? `${m[1]}\\frac{${m[2] === '1' ? '' : m[2]}\\pi}{${m[3]}}` : f === '0' ? '0' : f === '1' ? '\\pi ' : f === '-1' ? '-\\pi ' : `${f}\\pi `; };
+/** "+ 3x" or "- 3x"; br puts brackets round a negative value. */
+export const sg = (a, x = '') => (a < 0 ? `- ${a === -1 && x ? '' : num4(-a)}${x}` : `+ ${a === 1 && x ? '' : num4(a)}${x}`);
+export const br = v => (String(v).startsWith('-') ? `(${v})` : String(v));

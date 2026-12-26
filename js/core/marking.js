@@ -88,7 +88,7 @@ function markBits(input, a) {
   if (g.replace('.', '').length !== a.value.replace('.', '').length) return { ok: false, note: `The answer needs ${a.value.replace('.', '').length} bits.` };
   return { ok: false };
 }
-const SAMPLES = [0.37, 0.71, 1.13, 1.59, 2.23, 0.083, 3.07, 4.41, -0.53, -1.27, 7.3];
+const SAMPLES = [0.37, 0.71, 1.13, 1.59, 2.23, 0.083, 3.07, 4.41, -0.53, -1.27, 7.3, 0.021, 0.047, -0.036, 0.152];
 const tryAt = (n, env) => { try { const v = evaluate(n, env); return Number.isFinite(v.re) && Number.isFinite(v.im) ? v : null; } catch (e) { if (/letter/.test(e.message)) throw e; return null; } };
 /** Same function? With plusC the two may differ by a constant, but the "+ c" must be there. */
 export function sameExpr(input, a) {
