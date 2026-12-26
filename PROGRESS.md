@@ -44,6 +44,7 @@
 | 30 | 37 new types (39 distinct) for Computer Science topics not taught yet: data types, relational and Boolean operators, constants, random numbers, parameters, stack frames, structured programming, data structures, arrays, vectors, analysis and testing | 3,210 |
 | 31 | 30 new types (32 distinct) for Computer Science topics not taught yet: tree traversal, Reverse Polish notation, searching, merge sort, shortest paths, automation, finite state machines, sets, regular expressions, BNF, complexity, intractable problems, the Halting problem and Turing machines | 3,242 |
 | 32 | 26 new types for Computer Science topics not taught yet: ordinal numbers, number bases, bits, normalisation, overflow, check digits, analogue and digital signals, bitmaps, sound, compression, encryption, partial application, composition and lists | 3,268 |
+| 33 | 19 new types for the last Computer Science topics that had fewer than 8: buses and memory, the fetch-execute cycle, instruction sets, interrupts, performance, input and output devices, legal and ethical questions | 3,287 |
 
 ## Practise more like this
 Asked for by the owner after batch 23. No question was changed.
@@ -58,7 +59,7 @@ Asked for by the owner after batch 23. No question was changed.
 ## Next
 1. The owner wants at least 8 distinct questions in every topic, taught topics first, with new structures and not new numbers. Use files `js/topics/more-*.js`.
    - Taught, still below 8: none.
-   - Not taught yet, still below 8: Computer Science 4.7.1.1, 4.7.3.2, 4.7.3.3, 4.7.3.6, 4.7.3.7, 4.7.4.1, 4.8.1.
+   - Not taught yet, still below 8: none.
 2. Feedback from the owner on the stylus, on PDFs in Goodnotes, and on any wrong or unclear questions.
 3. The owner approves the written questions in the app (Topics, Review questions).
 
