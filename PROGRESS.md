@@ -60,6 +60,7 @@ Asked for by the owner after batch 23. No question was changed.
 1. The owner wants at least 8 distinct questions in every topic, taught topics first, with new structures and not new numbers. Use files `js/topics/more-*.js`.
    - Taught, still below 8: none.
    - Not taught yet, still below 8: none.
+   - The count is structure x situation. In 112 of the 329 topics, the 8 include the same structure in another situation (for example a ferry in place of a bakery). Counted by separate structures alone, those topics have 3 to 7. Fill them next if the owner wants 8 separate structures.
 2. Feedback from the owner on the stylus, on PDFs in Goodnotes, and on any wrong or unclear questions.
 3. The owner approves the written questions in the app (Topics, Review questions).
 
