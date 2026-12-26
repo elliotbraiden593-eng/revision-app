@@ -28,6 +28,7 @@
 | 14 | A* challenge: 28 question types for programming (4.1), functional programming (4.12) and one each for 4.8, 4.11 and 4.13 | 2,585 |
 | 15 | A* challenge: 30 question types for data structures (4.2) and algorithms (4.3). A* is now finished in every topic where it makes sense | 2,615 |
 | 16 | More question forms, part 1: 50 new types for the ten thin topics of 4.4 (abstraction, decomposition, comparing algorithms, computability). Each of them now has at least 8 distinct questions | 2,665 |
+| 17 | More question forms, part 2: 35 new types for number sets (4.5.1) and units (4.5.3.2) | 2,700 |
 
 ## Next
 1. The rest of stage 3, in the order above.

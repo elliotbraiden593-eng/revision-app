@@ -1,6 +1,7 @@
 // Three question forms that several Computer Science topics share: sorting examples into two groups, putting steps in order, and finding a wrong statement.
 import { LIST, TXT, PICK, ME } from '../core/kit.js';
-const j = a => a.join(', ');
+import { tbl } from '../core/draw.js';
+export const P1 = ['plain'], rows = (h, R) => tbl([h, ...R]), sum = a => a.reduce((x, y) => x + y, 0), j = a => a.join(', '), int = Number.isInteger, W = s => `Console.WriteLine(${s});`, mono = s => `<code>${String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')}</code>`, run = (B, lines, types = '') => ({ body: [B].flat().map(b => `{\n${b}\n}`).join('\n'), types, out: lines.join('\n') }), same = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]), up = (a, b) => Array.from({ length: Math.max(0, b - a + 1) }, (_, i) => a + i), gcd = (a, b) => (b ? gcd(b, a % b) : Math.abs(a)), rnd = (x, d) => +x.toFixed(d);
 export const shapes = t => ({
   /** items: [text, 0 | 1]. ask: the question about the first group; A, B: the labels of the groups in the solution. more: [prompt, model answer, mark...] */
   sift: (ref, id, level, title, stem, ask, A, B, items, h, m, more, extra) => t(ref, id, level, title, r => {
