@@ -1,9 +1,14 @@
 # Progress
 
-**Now:** three new features, one stage at a time. After each stage: run all tests, show screenshots, commit, then wait for the owner's OK.
+**Now:** more questions, towards 5,000 distinct ones (the target in SPEC.md). The owner asked for this after the flashcards. Every topic had 8 separate structures at the start (3,676 distinct questions).
+- Add new structures, not only new stories or numbers. A new story counts as distinct, but use it only where the real exam also uses contexts.
+- Plan for the 1,324 that were missing: Pure about 330, Core Pure 245, Computer Science 520, Statistics and Mechanics 135, FM1 and Decision 110.
+- Files: `js/topics/*-plus-*.js`. The table under "Stage 3 batches" shows what is done, from batch 43.
+
+Three features were added before this, and all are finished:
 1. Mistake book and "Why I lost marks": done, and the owner said OK.
 2. Pick the method: done, and the owner said OK.
-3. Flashcards: built, waiting for the owner's OK. This is the last of the three.
+3. Flashcards: done.
 
 The earlier work on question depth is finished: every topic has at least 8 separate structures.
 
@@ -59,6 +64,7 @@ The earlier work on question depth is finished: every topic has at least 8 separ
 | 40 | Separate structures 7: Core Pure 2 and FM1 that are not taught yet (mean velocity, draining tanks, resonance, connected tanks, pendulum, springs on slopes, catapult) | 3,615 |
 | 41 | Separate structures 8: Computer Science topics that are not taught yet (robot paths, bridge puzzle, regular languages, test data at borders, assembly with shifts and masks, instruction sets, lists in C#) | 3,663 |
 | 42 | Separate structures 9: replacements in seven topics where two or three of the first 8 were nearly the same (halving an angle, two springs, a corner, wrong bit in a sum, all numbers of a small format, dependencies in a table) | 3,676 |
+| 43 | Beyond 8, part 1: 49 new types (57 distinct) for Pure 1 to 3: arrows between statements, a wrong line in a proof, missing numbers in identities, reflections, heights of a triangle, circles that touch, domain and range after a transformation | 3,737 |
 
 ## Practise more like this
 Asked for by the owner after batch 23. No question was changed.
