@@ -84,17 +84,17 @@ export const PAPERS = [
   { id: '9FM0/02', subject: 'further', name: 'Further Maths Paper 2: Core Pure 2', minutes: 90, sections: [{ name: 'Core Pure', marks: 75, long: 4, topics: CORE }] },
   { id: '9FM0/3C', subject: 'further', name: 'Further Mechanics 1', minutes: 90, sections: [{ name: 'Further Mechanics 1', marks: 75, long: 4, topics: refs('fm1:') }] },
   { id: '9FM0/3D', subject: 'further', name: 'Decision Mathematics 1', minutes: 90, sections: [{ name: 'Decision Mathematics 1', marks: 75, long: 4, topics: refs('d1:') }] },
-  { id: '7517/1', subject: 'cs', name: 'Computer Science Paper 1 (on screen)', minutes: 150, sections: [{ name: 'Paper 1', marks: 100, long: 4, topics: CS1 }], note: 'The real paper also uses a program released in advance, which this cannot copy.' },
+  { id: '7517/1', subject: 'cs', name: 'Computer Science Paper 1 (on screen)', minutes: 150, sections: [{ name: 'Section A: Theory', marks: 40, long: 2, topics: CS1 }, { name: 'Section B: Programming', marks: 12, use: 'B', topics: CS1 }, { name: 'Section C: Skeleton program', marks: 14, use: 'C', topics: CS1 }, { name: 'Section D: Changing the program', marks: 34, use: 'D', topics: CS1 }], note: 'Sections C and D use one of three original skeleton programs. AQA releases the real one before the exam, so practise with that too.' },
   { id: '7517/2', subject: 'cs', name: 'Computer Science Paper 2', minutes: 150, sections: [{ name: 'Paper 2', marks: 100, long: 4, topics: CS2 }] }
 ];
 /** How many of a paper's specification points can appear, with the topics that are switched on. */
-export function coverage(state, paper, all) { const off = new Set(all ? [] : state.notTaught || []), t = paper.sections.flatMap(x => x.topics); return { on: t.filter(k => TOPICS[k] && !off.has(k)).length, total: t.length }; }
+export function coverage(state, paper, all) { const off = new Set(all ? [] : state.notTaught || []), t = [...new Set(paper.sections.flatMap(x => x.topics))]; return { on: t.filter(k => TOPICS[k] && !off.has(k)).length, total: t.length }; }
 /** A long question, like the ones that carry most of the marks in the real papers. */
 export const LONG = 8;
 /** Choose questions adding to exactly `target` marks, with as many different types as possible. The first `long` of them are long questions on different topics, if there are enough. At most two are essays. */
 export function exactMarks(pool, target, rand = Math.random, long = 0) {
   for (let go = 0; go < 60; go++) {
-    const order = pool.map(c => ({ c, r: rand() - (c.level >= 3 ? 0.25 : 0) + (c.theory ? 0.1 : 0) })).sort((a, b) => a.r - b.r).map(x => x.c), out = [], types = {}, vars = new Set(), first = new Set(), essays = { n: 0 }, essay = c => c.theory && c.marks >= LONG; let left = target;
+    const order = pool.map(c => ({ c, r: rand() - (c.level >= 3 ? 0.25 : 0) + (c.theory ? 0.1 : 0) })).sort((a, b) => a.r - b.r).map(x => x.c), out = [], types = {}, vars = new Set(), first = new Set(), essays = { n: 0 }, essay = c => c.theory && !c.section && c.marks >= LONG; let left = target;
     for (const c of order) { if (out.length >= long) break; if (c.marks < LONG || c.marks > left * .6 || types[c.typeId] || first.has(c.topic) || (essay(c) && essays.n > 1)) continue; if (essay(c)) essays.n++; out.push(c); first.add(c.topic); vars.add(`${c.typeId}|${c.variantId}`); types[c.typeId] = 1; left -= c.marks; }
     for (let cap = 1; cap <= 4 && left; cap++) for (const c of order) {
       const vk = `${c.typeId}|${c.variantId}`;
@@ -110,10 +110,13 @@ export function exactMarks(pool, target, rand = Math.random, long = 0) {
 }
 /** Build a mock. Sections with no questions yet are left out and the time is cut to match. */
 export function mock(state, paperId, rand = Math.random, all = false) {
-  const paper = PAPERS.find(p => p.id === paperId), pool = available(all ? { ...state, notTaught: [] } : state).filter(c => paperId === '7517/1' || !c.typeId.startsWith('cs-code')), full = paper.sections.reduce((s, x) => s + x.marks, 0);
-  const sections = [];
+  const paper = PAPERS.find(p => p.id === paperId), pool = available(all ? { ...state, notTaught: [] } : state), full = paper.sections.reduce((s, x) => s + x.marks, 0);
+  const sections = [], programs = [...new Set(pool.map(c => c.program).filter(Boolean))].map(p => [rand(), p]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
+  // Sections C and D ask about the same program, so use one that has enough questions for both.
+  const forSection = (s, prog) => pool.filter(c => s.topics.includes(c.topic) && c.section === s.use && (!c.program || c.program === prog)), uses = paper.sections.filter(s => 'CD'.includes(s.use || '-'));
+  const program = programs.find(p => uses.every(s => exactMarks(forSection(s, p), s.marks, rand))) ?? programs[0];
   for (const s of paper.sections) {
-    const picked = exactMarks(pool.filter(c => s.topics.includes(c.topic)), s.marks, rand, s.long);
+    const picked = exactMarks(forSection(s, program), s.marks, rand, s.long);
     if (!picked) continue;
     const qs = realise(picked).sort((a, b) => a.level - b.level || a.marks - b.marks);
     if (qs.reduce((n, q) => n + q.marks, 0) === s.marks) sections.push({ name: s.name, marks: s.marks, questions: qs });

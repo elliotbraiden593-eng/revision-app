@@ -26,7 +26,7 @@ export const BY_ID = Object.fromEntries(TYPES.map(t => [t.id, t]));
 
 /** Flat list of every distinct question: type x structural variant x context. */
 export const CATALOGUE = TYPES.flatMap(t => t.variants.flatMap(v => (v.contexts || t.contexts || ['plain']).map(c => ({
-  typeId: t.id, variantId: v.id, contextId: c, topic: v.topic || t.topic, subject: t.subject, level: v.level, marks: v.marks, theory: !!(v.theory ?? t.theory), ...(t.also ? { also: t.also } : {})
+  typeId: t.id, variantId: v.id, contextId: c, topic: v.topic || t.topic, subject: t.subject, level: v.level, marks: v.marks, theory: !!(v.theory ?? t.theory), ...(t.also ? { also: t.also } : {}), ...(t.csharp ? { section: 'B' } : t.section ? { section: t.section, program: t.program } : {})
 }))));
 
 const BAD = /(?<!is )undefined|NaN|Infinity|\[object|(?<![Aa] )null(?! (hypothes|value|pointer|means)|\.)|--|\+ -|- -|-0(?![.\d])/;

@@ -61,6 +61,7 @@ export function solutionBlock(q, a, ticked) {
 export function questionView(q, a, number, mode, on) {
   const box = h('article', { class: 'paper' });
   const draw = focus => {
+    const programOpen = box.querySelector('.skel')?.open;
     const hints = h('div', { class: 'hints', 'aria-live': 'polite' }, q.hints.slice(0, a.hints).map((t, k) => h('div', { class: 'hint' }, h('b', {}, `Hint ${k + 1}. `), T(t, 'span'))));
     const selfOnly = q.parts.every(p => p.answer.kind === 'self'), done = allRight(q, a);
     const controls = a.open || mode === 'exam' ? null : h('div', { class: 'row' },
@@ -69,7 +70,7 @@ export function questionView(q, a, number, mode, on) {
       selfOnly ? null : btn('Show solution', reveal));
     const total = h('p', { class: 'total' }, `(Total for Question ${number} is ${plural(q.marks, 'mark')})`), got = h('p', { class: 'got', 'aria-live': 'polite' }), tally = () => { got.replaceChildren(h('b', {}, `${score(q, a)} out of ${q.marks}`), ' marks for this question'); on.changed(); };
     box.replaceChildren(tags(q), h('div', { class: 'qrow' }, h('b', { class: 'qnum' }, `${number}.`), h('div', { class: 'qbody' }, T(q.stem, 'div', 'stem'), q.diagram ? T(q.diagram, 'div', 'figure') : null, q.parts.map((_, i) => paperPart(q, i, h('div', {}, field(q, a, i, on.changed), verdict(q, a, i)))), total)), hints, controls || '', a.open ? solutionBlock(q, a, tally) : '', a.open ? got : '',
-      h('div', { class: 'foot' }, btn('Report this question', () => report(q), 'link'))); if (a.open) tally();
+      h('div', { class: 'foot' }, btn('Report this question', () => report(q), 'link'))); if (programOpen) box.querySelector('.skel').open = true; if (a.open) tally();
     if (focus) { const f = box.querySelector(focus); if (f) { f.tabIndex = -1; f.focus({ preventScroll: true }); f.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); } }
   };
   function reveal() { checkAll(q, a, true); a.open = true; on.changed(); draw('.solution'); on.opened?.(); }

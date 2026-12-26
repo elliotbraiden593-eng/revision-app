@@ -11,6 +11,7 @@ function route(first) {
   document.title = `${main.querySelector('h1')?.textContent || 'Today'} – Revision`; if (first !== true) main.querySelector('h1')?.focus({ preventScroll: true });
 }
 await load(); await meetTopics(TOPICS); applyTheme(); route(true); addEventListener('hashchange', route);
+document.addEventListener('click', async e => { const b = e.target.closest?.('[data-copy]'); if (!b) return; try { await navigator.clipboard.writeText(b.closest('details').querySelector('pre').textContent); toast('Copied. Paste it into your C# editor.'); } catch { toast('Copying is blocked here. Select the text and copy it.'); } });
 document.addEventListener('storage-failed', () => toast('Your progress could not be saved. Check that the device has free space.'));
 if ('serviceWorker' in navigator) {
   const had = !!navigator.serviceWorker.controller; let reloading = false;

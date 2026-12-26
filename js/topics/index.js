@@ -22,4 +22,7 @@ import longApplied from './long-applied.js';
 import longCore from './long-core.js';
 import longFurther from './long-further.js';
 import longCs from './long-cs.js';
-export default [...stats, ...mechanics, ...csSystems, ...csNetwork, ...csDatabase, ...corePure1, ...corePure2, ...corePure3, ...decision, ...furtherMechanics, ...csProgramming, ...csStructures, ...csTheory, ...csData, ...csMachine, ...csTasks, ...pure1, ...pure2, ...pure3, ...longPure, ...longApplied, ...longCore, ...longFurther, ...longCs];
+import skDepot from './skeleton-depot.js';
+import skCave from './skeleton-cave.js';
+import skOrchard from './skeleton-orchard.js';
+export default [...stats, ...mechanics, ...csSystems, ...csNetwork, ...csDatabase, ...corePure1, ...corePure2, ...corePure3, ...decision, ...furtherMechanics, ...csProgramming, ...csStructures, ...csTheory, ...csData, ...csMachine, ...csTasks, ...pure1, ...pure2, ...pure3, ...longPure, ...longApplied, ...longCore, ...longFurther, ...longCs, ...skOrchard, ...skDepot, ...skCave];

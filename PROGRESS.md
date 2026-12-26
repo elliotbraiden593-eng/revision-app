@@ -1,6 +1,6 @@
 # Progress
 
-**Now:** stage 3, depth. No new features. The order is the owner's: (1) long exam questions, (2) three C# skeleton programs for Computer Science Paper 1, (3) at least two A* challenge questions in every topic where that level makes sense, starting with Statistics, Mechanics and Core Pure, (4) every topic with only 3 distinct questions up to at least 8, with new structures. After each batch: run all tests, show the owner the new count and 3 sample questions, update this file, commit.
+**Now:** stage 3, depth. No new features. The order is the owner's: (1) long exam questions (done), (2) three C# skeleton programs for Computer Science Paper 1 (done), (3) at least two A* challenge questions in every topic where that level makes sense, starting with Statistics, Mechanics and Core Pure, (4) every topic with only 3 distinct questions up to at least 8, with new structures. After each batch: run all tests, show the owner the new count and 3 sample questions, update this file, commit.
 
 ## Done
 - Interview, official specs, topic checklist (SPEC.md)
@@ -15,6 +15,7 @@
 | 1 | 29 long Maths questions of 10 to 14 marks (15 Pure, 6 Statistics, 8 Mechanics). Mocks now start with several long questions | 1,865 |
 | 2 | 33 long Further Maths questions of 11 to 14 marks (17 Core Pure, 8 Mechanics, 8 Decision). 13 of the Core Pure ones need only taught topics | 1,925 |
 | 3 | 26 long Computer Science question types (33 distinct) of 9 to 12 marks: 16 with linked parts, 10 extended writing. Both papers now start with four long questions, with at most two essays | 1,958 |
+| 4 | Three C# skeleton programs (Orchard Robot, Parcel Depot, Cave Explorer) with 41 questions: 23 on tracing and explaining, 18 on changing the program. Paper 1 mocks now have four sections: theory 40, programming 12, skeleton questions 14, changes 34 | 1,999 |
 
 ## Next
 1. The rest of stage 3, in the order above.
@@ -25,6 +26,11 @@
 - Long means 8 marks or more (`LONG` in `js/core/plan.js`). `long` in each paper section says how many a mock tries to use, on different topics.
 - `also: ['pure:7.3']` lists the other topics that a question needs. It stays hidden until all of them are switched on, so include long questions that need only taught topics.
 - They are in `js/topics/long-*.js`.
+
+## Skeleton programs
+- `js/topics/skeleton-*.js` holds one program each. `skeleton-kit.js` explains `task` (change the program), `ask` (written) and `trace` (generated).
+- Each `task` lists its changes as `swap`, `add` or `line`. The kit applies them to the program, and `tests/csharp.mjs` compiles the whole changed program in its own namespace and runs its tests.
+- `section` on a type puts it in Section B, C or D of Paper 1. A mock uses one program for C and D.
 
 ## Adding question types
 Most topics use the short form in `js/core/kit.js`. Look at any file in `js/topics/` for examples.
