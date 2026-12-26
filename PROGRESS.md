@@ -45,6 +45,7 @@
 | 31 | 30 new types (32 distinct) for Computer Science topics not taught yet: tree traversal, Reverse Polish notation, searching, merge sort, shortest paths, automation, finite state machines, sets, regular expressions, BNF, complexity, intractable problems, the Halting problem and Turing machines | 3,242 |
 | 32 | 26 new types for Computer Science topics not taught yet: ordinal numbers, number bases, bits, normalisation, overflow, check digits, analogue and digital signals, bitmaps, sound, compression, encryption, partial application, composition and lists | 3,268 |
 | 33 | 19 new types for the last Computer Science topics that had fewer than 8: buses and memory, the fetch-execute cycle, instruction sets, interrupts, performance, input and output devices, legal and ethical questions | 3,287 |
+| 34 | Separate structures 1: Pure 2.2 to 5.9 (surd pairs, false solutions, tangents from a point, cycloid, belt, clock hands) | 3,315 |
 
 ## Practise more like this
 Asked for by the owner after batch 23. No question was changed.
@@ -58,9 +59,9 @@ Asked for by the owner after batch 23. No question was changed.
 
 ## Next
 1. The owner wants at least 8 distinct questions in every topic, taught topics first, with new structures and not new numbers. Use files `js/topics/more-*.js`.
-   - Taught, still below 8: none.
-   - Not taught yet, still below 8: none.
-   - The count is structure x situation. In 112 of the 329 topics, the 8 include the same structure in another situation (for example a ferry in place of a bakery). Counted by separate structures alone, those topics have 3 to 7. Fill them next if the owner wants 8 separate structures.
+   - Taught, still below 8: Pure 6.2, 6.6, 6.7, 7.3, 7.4, 7.6, 8.7, 8.8, 9.5, 10.3, 10.5; Statistics 1.1, 2.1, 2.2, 2.4, 3.2, 4.1, 5.1, 5.2; Mechanics 6.1, 7.1, 7.2, 7.3, 7.4, 8.1, 8.2a, 8.3, 8.4; Core Pure 2.9, 3.1, 3.7, 5.1, 6.1, 6.3, 6.5, 7.2, 8.1; Further Mechanics 1.1, 4.1; Decision 1.1, 1.4, 2.1, 2.2, 3.1, 3.2, 4.1, 4.2, 4.3, 4.4, 4.5, 4.6, 5.1, 5.2; Computer Science 4.9.1.2, 4.10.1, 4.10.2, 4.10.5.
+   - Not taught yet, still below 8: Statistics 2.2b, 3.2b, 3.3, 4.2, 4.3, 5.1b, 5.3; Mechanics 7.3b, 7.4b, 7.5, 8.4b, 8.5, 9.1; Core Pure 5.3, 9.3, 9.6, 9.7, 9.8, 9.9; Further Mechanics 1.2, 3.1, 3.2; Computer Science 4.1.1.3, 4.1.1.4, 4.2.4.1, 4.2.5.1, 4.3.4.1, 4.3.4.2, 4.4.1.1, 4.4.1.2, 4.4.1.11, 4.4.2.4, 4.4.4.2, 4.4.4.4, 4.13.1.4, 4.5.1.6, 4.5.3.1, 4.5.4.7, 4.5.4.9, 4.5.6.3, 4.7.3.3, 4.7.3.5, 4.11.1, 4.12.3.1.
+   - "8" now means 8 separate structures. The same structure in another situation (a ferry in place of a bakery) does not count again. The owner asked for this. At the start of this work, 112 of the 329 topics had only 3 to 7.
 2. Feedback from the owner on the stylus, on PDFs in Goodnotes, and on any wrong or unclear questions.
 3. The owner approves the written questions in the app (Topics, Review questions).
 
