@@ -24,6 +24,7 @@
 | 10 | A* challenge: 40 Pure question types for sections 7 to 10 (calculus, numerical methods, vectors). Every Maths and Further Maths topic where A* makes sense now has at least 2 | 2,461 |
 | 11 | A* challenge: 24 question types for the CS sections already taught: computer systems (4.6), networking (4.9) and databases (4.10) | 2,504 |
 | 12 | A* challenge: 21 question types for data representation (4.5) | 2,525 |
+| 13 | A* challenge: 32 question types for theory of computation (4.4) and the processor (4.7) | 2,557 |
 
 ## Next
 1. The rest of stage 3, in the order above.
