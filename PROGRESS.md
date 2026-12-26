@@ -37,6 +37,7 @@
 | 23 | More question forms, part 8: 39 new types (41 distinct) for thirteen topics of Pure 7 to 10. Every Pure topic that had 3 now has at least 8 | 2,938 |
 | 24 | 38 new types (46 distinct) for 19 Pure topics that had 6 or 7, Statistics 3.1 and Mechanics 6.1 | 2,984 |
 | 25 | 28 new types (30 distinct) for Core Pure 1.1 and the complex number topics | 3,014 |
+| 26 | 41 new types (45 distinct) for Core Pure sections 3 and 4: matrices, roots of polynomials, series | 3,059 |
 
 ## Practise more like this
 Asked for by the owner after batch 23. No question was changed.
@@ -50,7 +51,7 @@ Asked for by the owner after batch 23. No question was changed.
 
 ## Next
 1. The owner wants at least 8 distinct questions in every topic, taught topics first, with new structures and not new numbers. Use files `js/topics/more-*.js`.
-   - Taught, still below 8: Core Pure 3.1, 3.2, 3.3, 3.4, 3.5, 3.6, 3.7, 3.8, 4.1, 4.2, 4.3, 4.4, 4.5, 4.6, 6.2, 6.3, 6.4, 7.1, 7.2, 7.3, 8.2, 8.3, 8.4, 8.5; Decision 1.3, 1.4, 4.5, 5.2, 5.3, 5.4; Computer Science 4.6.2.1, 4.6.3.1, 4.9.1.1, 4.9.2.3, 4.9.3.2, 4.9.4.1, 4.9.4.2, 4.9.4.4, 4.9.4.8.
+   - Taught, still below 8: Core Pure 6.2, 6.3, 6.4, 7.1, 7.2, 7.3, 8.2, 8.3, 8.4, 8.5; Decision 1.3, 1.4, 4.5, 5.2, 5.3, 5.4; Computer Science 4.6.2.1, 4.6.3.1, 4.9.1.1, 4.9.2.3, 4.9.3.2, 4.9.4.1, 4.9.4.2, 4.9.4.4, 4.9.4.8.
    - Not taught yet, still below 8: Statistics 3.2b; Mechanics 7.4b, 8.4b; Core Pure 5.1b, 5.2, 5.3, 5.4, 5.5, 5.6, 9.1, 9.2, 9.3, 9.4, 9.5, 9.8; Further Mechanics 5.1, 5.2; Computer Science 4.1.1.1, 4.1.1.4, 4.1.1.5, 4.1.1.6, 4.1.1.8, 4.1.1.11, 4.1.1.15, 4.1.2.2, 4.2.1.1, 4.2.1.2, 4.2.1.4, 4.2.8.1, 4.3.2.1, 4.3.3.1, 4.3.4.1, 4.3.4.3, 4.3.5.2, 4.3.6.1, 4.4.1.1, 4.4.1.11, 4.4.2.1, 4.4.2.2, 4.4.2.3, 4.4.2.4, 4.4.3.1, 4.4.4.2, 4.4.4.3, 4.4.4.4, 4.4.4.5, 4.4.4.7, 4.4.5.1, 4.13.1.1, 4.13.1.4, 4.5.1.6, 4.5.2.1, 4.5.3.1, 4.5.4.8, 4.5.4.9, 4.5.5.3, 4.5.6.3, 4.5.6.4, 4.5.6.7, 4.5.6.9, 4.5.6.10, 4.7.1.1, 4.7.3.2, 4.7.3.3, 4.7.3.6, 4.7.3.7, 4.7.4.1, 4.8.1, 4.12.1.4, 4.12.1.5, 4.12.3.1.
 2. Feedback from the owner on the stylus, on PDFs in Goodnotes, and on any wrong or unclear questions.
 3. The owner approves the written questions in the app (Topics, Review questions).
