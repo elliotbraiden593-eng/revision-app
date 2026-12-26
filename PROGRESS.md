@@ -32,9 +32,10 @@
 | 18 | More question forms, part 3: 35 new types for characters (4.5.5) and images and sound (4.5.6) | 2,735 |
 | 19 | More question forms, part 4: 40 new types for the eight thin networking topics (4.9) | 2,775 |
 | 20 | More question forms, part 5: 40 new types for hardware and software (4.6.1) and the processor (4.7) | 2,815 |
+| 21 | More question forms, part 6: 55 new types for returning values, local and global variables, paradigms, files, functions (4.12.1) and systems development (4.13.1) | 2,870 |
 
 ## Next
-1. The rest of stage 3, in the order above.
+1. Point 4 of stage 3 is not finished. 74 topics had 3 distinct questions when the owner asked (commit `e2db5a6`) and now have 4 to 7, because A* questions were added. Bring each of them to at least 8 with new structures: Pure 4 to 6, then Pure 7 to 10, Statistics and Mechanics, Core Pure, Decision, Computer Science. New files are `js/topics/more-*.js`.
 2. Feedback from the owner on the stylus, on PDFs in Goodnotes, and on any wrong or unclear questions.
 3. The owner approves the written questions in the app (Topics, Review questions).
 
