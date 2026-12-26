@@ -1,5 +1,5 @@
 // Tiny DOM helpers and maths rendering.
-import katex from '../../vendor/katex/katex.mjs';
+import katex from '../../vendor/katex/katex.js';
 export function h(tag, props, ...kids) {
   const e = document.createElement(tag);
   for (const [k, v] of Object.entries(props || {})) {

@@ -1,6 +1,6 @@
 // Runs every generator variant on 200 seeds. Usage: node tests/generators.mjs [shard] [shards] [outfile]
 import { writeFileSync } from 'node:fs';
-import katex from '../vendor/katex/katex.mjs';
+import katex from '../vendor/katex/katex.js';
 import { TYPES, TOPICS, build } from '../js/core/registry.js';
 import { mark } from '../js/core/marking.js';
 // The app's security policy blocks code made from strings, so the tests block it too.
