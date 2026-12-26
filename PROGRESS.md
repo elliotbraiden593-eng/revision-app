@@ -65,6 +65,9 @@ The earlier work on question depth is finished: every topic has at least 8 separ
 | 41 | Separate structures 8: Computer Science topics that are not taught yet (robot paths, bridge puzzle, regular languages, test data at borders, assembly with shifts and masks, instruction sets, lists in C#) | 3,663 |
 | 42 | Separate structures 9: replacements in seven topics where two or three of the first 8 were nearly the same (halving an angle, two springs, a corner, wrong bit in a sum, all numbers of a small format, dependencies in a table) | 3,676 |
 | 43 | Beyond 8, part 1: 49 new types (57 distinct) for Pure 1 to 3: arrows between statements, a wrong line in a proof, missing numbers in identities, reflections, heights of a triangle, circles that touch, domain and range after a transformation | 3,737 |
+| 44 | Pure 4 to 6: products of expansions, unknown limits of a sum, squares inside squares, identities with an unknown number, waves, logarithmic scales, choosing the axes for a straight-line graph. Also fixed: about 1 in 500 Computer Science Paper 1 mocks came out without its last section | 3,788 |
+| 45 | Pure 7 and 8: the meaning of a derivative, common tangents, $x^x$, areas next to the y-axis, integrals that come back, choosing a method, growth like a square root | 3,825 |
+| 46 | Pure 9 and 10: counting roots with a sketch, how fast an iteration converges, Newton-Raphson for turning points, bounds for the length of a sum, diagonals of a cuboid | 3,851 |
 
 ## Practise more like this
 Asked for by the owner after batch 23. No question was changed.

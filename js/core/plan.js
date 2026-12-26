@@ -116,7 +116,8 @@ export function mock(state, paperId, rand = Math.random, all = false) {
   const forSection = (s, prog) => pool.filter(c => s.topics.includes(c.topic) && c.section === s.use && (!c.program || c.program === prog)), uses = paper.sections.filter(s => 'CD'.includes(s.use || '-'));
   const program = programs.find(p => uses.every(s => exactMarks(forSection(s, p), s.marks, rand))) ?? programs[0];
   for (const s of paper.sections) {
-    const picked = exactMarks(forSection(s, program), s.marks, rand, s.long);
+    // The choice is random and can end in a dead end, so try again a few times.
+    let picked; for (let go = 0; go < 12 && !picked; go++) picked = exactMarks(forSection(s, program), s.marks, rand, s.long);
     if (!picked) continue;
     const qs = realise(picked).sort((a, b) => a.level - b.level || a.marks - b.marks);
     if (qs.reduce((n, q) => n + q.marks, 0) === s.marks) sections.push({ name: s.name, marks: s.marks, questions: qs });
