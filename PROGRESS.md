@@ -41,6 +41,7 @@
 | 27 | 35 new types (39 distinct) for Core Pure sections 6 to 8 and Decision: planes from two parameters or a mirror, direction angles, splitting a vector, polar distances, spirals and areas, hyperbolic tangents, volumes and limits, degree lists, crossing arcs, slack, surplus and artificial variables | 3,098 |
 | 28 | 21 new types for the taught Computer Science topics: languages and translators, reading a serial signal, skew, hidden wireless devices, the cost of RTS/CTS, stateful firewalls, sockets, protocols in a log, subnet masks and NAT tables | 3,119 |
 | 29 | 42 new types (54 distinct) for topics not taught yet: harder volumes, improper integrals, mean values, partial fractions, inverse trigonometric functions, first and second order differential equations and damping; conditional probability tables; 2D vector calculus; connected particles on slopes; oblique impacts | 3,171 |
+| 30 | 37 new types (39 distinct) for Computer Science topics not taught yet: data types, relational and Boolean operators, constants, random numbers, parameters, stack frames, structured programming, data structures, arrays, vectors, analysis and testing | 3,210 |
 
 ## Practise more like this
 Asked for by the owner after batch 23. No question was changed.
@@ -55,7 +56,7 @@ Asked for by the owner after batch 23. No question was changed.
 ## Next
 1. The owner wants at least 8 distinct questions in every topic, taught topics first, with new structures and not new numbers. Use files `js/topics/more-*.js`.
    - Taught, still below 8: none.
-   - Not taught yet, still below 8: Computer Science 4.1.1.1, 4.1.1.4, 4.1.1.5, 4.1.1.6, 4.1.1.8, 4.1.1.11, 4.1.1.15, 4.1.2.2, 4.2.1.1, 4.2.1.2, 4.2.1.4, 4.2.8.1, 4.3.2.1, 4.3.3.1, 4.3.4.1, 4.3.4.3, 4.3.5.2, 4.3.6.1, 4.4.1.1, 4.4.1.11, 4.4.2.1, 4.4.2.2, 4.4.2.3, 4.4.2.4, 4.4.3.1, 4.4.4.2, 4.4.4.3, 4.4.4.4, 4.4.4.5, 4.4.4.7, 4.4.5.1, 4.13.1.1, 4.13.1.4, 4.5.1.6, 4.5.2.1, 4.5.3.1, 4.5.4.8, 4.5.4.9, 4.5.5.3, 4.5.6.3, 4.5.6.4, 4.5.6.7, 4.5.6.9, 4.5.6.10, 4.7.1.1, 4.7.3.2, 4.7.3.3, 4.7.3.6, 4.7.3.7, 4.7.4.1, 4.8.1, 4.12.1.4, 4.12.1.5, 4.12.3.1.
+   - Not taught yet, still below 8: Computer Science 4.3.2.1, 4.3.3.1, 4.3.4.1, 4.3.4.3, 4.3.5.2, 4.3.6.1, 4.4.1.1, 4.4.1.11, 4.4.2.1, 4.4.2.2, 4.4.2.3, 4.4.2.4, 4.4.3.1, 4.4.4.2, 4.4.4.3, 4.4.4.4, 4.4.4.5, 4.4.4.7, 4.4.5.1, 4.5.1.6, 4.5.2.1, 4.5.3.1, 4.5.4.8, 4.5.4.9, 4.5.5.3, 4.5.6.3, 4.5.6.4, 4.5.6.7, 4.5.6.9, 4.5.6.10, 4.7.1.1, 4.7.3.2, 4.7.3.3, 4.7.3.6, 4.7.3.7, 4.7.4.1, 4.8.1, 4.12.1.4, 4.12.1.5, 4.12.3.1.
 2. Feedback from the owner on the stylus, on PDFs in Goodnotes, and on any wrong or unclear questions.
 3. The owner approves the written questions in the app (Topics, Review questions).
 
