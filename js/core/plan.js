@@ -1,0 +1,112 @@
+// Chooses questions: practice sets, the 20-minute "What should I do now?" session, and mocks.
+import { CATALOGUE, SUBJECTS, TOPICS, build } from './registry.js';
+import { randomSeed } from './rng.js';
+import { dueReviews } from './schedule.js';
+
+const key = c => `${c.typeId}|${c.variantId}|${c.contextId}`;
+const minutes = c => Math.max(1, Math.round(c.marks * SUBJECTS[c.subject].minPerMark));
+export function available(state) {
+  const off = new Set(state.notTaught || []), hidden = new Set((state.reports || []).filter(r => !r.resolved).map(r => `${r.typeId}|${r.variantId}`));
+  return CATALOGUE.filter(c => !off.has(c.topic) && !hidden.has(`${c.typeId}|${c.variantId}`));
+}
+/** Score per topic: marks won / marks tried, most recent attempts counting more. */
+export function topicStats(state) {
+  const out = {};
+  for (const k of Object.keys(TOPICS)) out[k] = { topic: k, tries: 0, got: 0, max: 0, w: 0, s: 0 };
+  const list = state.attempts || [];
+  list.forEach((a, i) => {
+    const o = out[a.topic]; if (!o) return;
+    const w = Math.pow(0.93, list.length - 1 - i);
+    o.tries++; o.got += a.score; o.max += a.marks; o.w += w * a.marks; o.s += w * a.score * (a.hints >= 3 ? 0.8 : 1);
+  });
+  for (const o of Object.values(out)) o.strength = o.tries ? o.s / o.w : null;
+  return out;
+}
+/** The level to aim at next in a topic. A* only opens once Exam-style is going well. */
+export function targetLevel(state, topic) {
+  const recent = l => { const a = (state.attempts || []).filter(x => x.topic === topic && x.level === l).slice(-5); return a.length < 2 ? null : a.reduce((s, x) => s + x.score, 0) / a.reduce((s, x) => s + x.marks, 0); };
+  let lvl = 1;
+  for (let l = 1; l <= 3; l++) if ((recent(l) ?? 0) >= 0.7) lvl = l + 1;
+  return lvl;
+}
+export function practice(state, f, rand = Math.random) {
+  let pool = available(state).filter(c => (!f.subject || c.subject === f.subject) && (!f.topic || c.topic === f.topic) && (!f.level || c.level === f.level) && (!f.maxMinutes || minutes(c) <= f.maxMinutes) && (f.theory !== false || !c.theory));
+  const seen = {}; for (const a of state.attempts || []) seen[`${a.typeId}|${a.variantId}|${a.contextId}`] = (seen[`${a.typeId}|${a.variantId}|${a.contextId}`] || 0) + 1;
+  pool = pool.map(c => ({ c, r: rand() + (seen[key(c)] || 0) })).sort((a, b) => a.r - b.r).map(x => x.c);
+  const out = [], used = {}; let t = 0;
+  const limitQ = f.count || 100, limitT = f.minutes || Infinity;
+  for (let pass = 0; pass < 6 && out.length < limitQ; pass++) for (const c of pool) {
+    if (out.length >= limitQ) break;
+    if ((used[c.typeId] || 0) > pass || out.some(o => key(o) === key(c)) || t + minutes(c) > limitT) continue;
+    used[c.typeId] = (used[c.typeId] || 0) + 1; t += minutes(c); out.push(c);
+  }
+  return out;
+}
+/** 20 minutes: mistakes that are due, then the weakest and least-tried topics at the right level. */
+export function whatNow(state, now = Date.now(), budget = 20, rand = Math.random) {
+  const pool = available(state), ok = new Set(pool.map(c => `${c.typeId}|${c.variantId}`)), items = [], why = []; let t = 0;
+  for (const r of dueReviews(state.reviews || {}, now)) {
+    const c = pool.find(c => c.typeId === r.typeId && c.variantId === r.variantId);
+    if (!c || !ok.has(`${r.typeId}|${r.variantId}`) || t + minutes(c) > budget * 0.7) continue;
+    // First return is the same question; later ones use new numbers.
+    items.push({ ...c, contextId: r.stage === 0 ? r.contextId : c.contextId, seed: r.stage === 0 ? r.seed : undefined, review: true }); t += minutes(c);
+  }
+  if (items.length) why.push(`${items.length} mistake${items.length > 1 ? 's' : ''} due for another go`);
+  const stats = topicStats(state), names = [];
+  const topics = [...new Set(pool.map(c => c.topic))].map(k => ({ k, p: (stats[k].strength ?? 0.45) + Math.min(stats[k].tries, 6) * 0.02 + rand() * 0.12 })).sort((a, b) => a.p - b.p);
+  const lastSubject = []; 
+  for (let round = 0; round < 4 && t < budget - 1; round++) for (const { k } of topics) {
+    if (round === 0 && lastSubject.filter(s => s === TOPICS[k].subject).length >= 1) continue; // mix subjects first
+    const lvl = targetLevel(state, k);
+    const c = pool.filter(c => c.topic === k && t + minutes(c) <= budget && !items.some(i => i.typeId === c.typeId))
+      .map(c => ({ c, d: Math.abs(c.level - lvl) + rand() * 0.6 + (c.theory ? 0.2 : 0) })).sort((a, b) => a.d - b.d)[0];
+    if (!c) continue;
+    items.push(c.c); lastSubject.push(TOPICS[k].subject); t += minutes(c.c); if (!names.includes(TOPICS[k].name)) names.push(TOPICS[k].name);
+    if (t >= budget - 1) break;
+  }
+  if (names.length) why.push(`practice on ${names.slice(0, 3).join(', ')}`);
+  return { items, minutes: t, why };
+}
+/** Turn catalogue entries into real questions. Anything that fails its check is dropped. */
+export const realise = items => items.map(c => build(c.typeId, c.variantId, c.contextId, c.seed ?? randomSeed())).filter(Boolean);
+
+export const PAPERS = [
+  { id: '9MA0/01', subject: 'maths', name: 'Maths Paper 1: Pure', minutes: 120, sections: [{ name: 'Pure Mathematics', marks: 100, topics: [] }] },
+  { id: '9MA0/02', subject: 'maths', name: 'Maths Paper 2: Pure', minutes: 120, sections: [{ name: 'Pure Mathematics', marks: 100, topics: [] }] },
+  { id: '9MA0/03', subject: 'maths', coverage: 'friction and Newton\'s second law on slopes', name: 'Maths Paper 3: Statistics and Mechanics', minutes: 120, sections: [{ name: 'Section A: Statistics', marks: 50, topics: [] }, { name: 'Section B: Mechanics', marks: 50, topics: ['maths:8.2', 'maths:8.6'] }] },
+  { id: '9FM0/01', subject: 'further', coverage: 'loci in the complex plane', name: 'Further Maths Paper 1: Core Pure 1', minutes: 90, sections: [{ name: 'Core Pure', marks: 75, topics: ['further:2.7'] }] },
+  { id: '9FM0/02', subject: 'further', coverage: 'loci in the complex plane', name: 'Further Maths Paper 2: Core Pure 2', minutes: 90, sections: [{ name: 'Core Pure', marks: 75, topics: ['further:2.7'] }] },
+  { id: '9FM0/3C', subject: 'further', name: 'Further Mechanics 1', minutes: 90, sections: [{ name: 'Further Mechanics 1', marks: 75, topics: [] }] },
+  { id: '9FM0/3D', subject: 'further', name: 'Decision Mathematics 1', minutes: 90, sections: [{ name: 'Decision Mathematics 1', marks: 75, topics: [] }] },
+  { id: '7517/1', subject: 'cs', name: 'Computer Science Paper 1 (on screen)', minutes: 150, sections: [{ name: 'Paper 1', marks: 100, topics: [] }] },
+  { id: '7517/2', subject: 'cs', coverage: 'the binary number system', name: 'Computer Science Paper 2', minutes: 150, sections: [{ name: 'Paper 2', marks: 100, topics: Object.keys(TOPICS).filter(k => k.startsWith('cs:')) }] }
+];
+/** Choose questions adding to exactly `target` marks, with as many different types as possible. */
+export function exactMarks(pool, target, rand = Math.random) {
+  for (let go = 0; go < 60; go++) {
+    const order = pool.map(c => ({ c, r: rand() - (c.level >= 3 ? 0.25 : 0) })).sort((a, b) => a.r - b.r).map(x => x.c), out = [], types = {}, vars = new Set(); let left = target;
+    for (let cap = 1; cap <= 4 && left; cap++) for (const c of order) {
+      const vk = `${c.typeId}|${c.variantId}`;
+      if (c.marks > left || vars.has(vk) || (types[c.typeId] || 0) >= cap) continue;
+      if (left - c.marks !== 0 && left - c.marks < 2) continue;
+      out.push(c); vars.add(vk); types[c.typeId] = (types[c.typeId] || 0) + 1; left -= c.marks;
+      if (!left) break;
+    }
+    if (!left) return out;
+  }
+  return null;
+}
+/** Build a mock. Sections with no questions yet are left out and the time is cut to match. */
+export function mock(state, paperId, rand = Math.random) {
+  const paper = PAPERS.find(p => p.id === paperId), pool = available(state).filter(c => !c.typeId.startsWith('cs-code')), full = paper.sections.reduce((s, x) => s + x.marks, 0);
+  const sections = [];
+  for (const s of paper.sections) {
+    const picked = exactMarks(pool.filter(c => s.topics.includes(c.topic)), s.marks, rand);
+    if (!picked) continue;
+    const qs = realise(picked).sort((a, b) => a.level - b.level || a.marks - b.marks);
+    if (qs.reduce((n, q) => n + q.marks, 0) === s.marks) sections.push({ name: s.name, marks: s.marks, questions: qs });
+  }
+  if (!sections.length) return null;
+  const marks = sections.reduce((n, s) => n + s.marks, 0);
+  return { paper, sections, marks, minutes: Math.round(paper.minutes * marks / full), complete: marks === full, coverage: paper.coverage || null, questions: sections.flatMap(s => s.questions) };
+}

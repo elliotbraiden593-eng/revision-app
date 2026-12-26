@@ -1,0 +1,13 @@
+// Runs every check in parallel and prints one summary.
+import { spawn } from 'node:child_process'; import { mkdtempSync, readFileSync } from 'node:fs'; import { cpus, tmpdir } from 'node:os'; import { join } from 'node:path';
+const dir = mkdtempSync(join(tmpdir(), 'rev-')), n = Math.max(2, Math.min(6, cpus().length)), t0 = Date.now();
+// Each part has a time limit and reports as it finishes, so a stall shows up at once.
+const sh = (name, cmd, args) => new Promise(done0 => { const p = spawn(cmd, args), t1 = Date.now(), timer = setTimeout(() => { o += `\n${name} stopped after 150 s`; p.kill(); }, 150000); let o = ''; const done = r => { clearTimeout(timer); console.log(`  ${name}: ${r.code === 0 ? 'ok' : 'FAILED'} (${((Date.now() - t1) / 1000).toFixed(0)} s)`); done0(r); }; p.stdout.on('data', d => (o += d)); p.stderr.on('data', d => (o += d)); p.on('error', e => done({ name, code: 1, o: String(e) })); p.on('close', code => done({ name, code, o: o.trim() })); });
+const gen = Array.from({ length: n }, (_, i) => (async () => { const f = join(dir, `${i}.json`), a = await sh(`generators ${i + 1}/${n}`, 'node', ['tests/generators.mjs', i, n, f]); const g = JSON.parse(readFileSync(f)); return { g, a, py: await sh(`second method ${i + 1}/${n}`, 'python3', ['tests/check.py', f]) }; })());
+const [shards, unit, cs, count] = await Promise.all([Promise.all(gen), sh('unit tests', 'node', ['--test', '--test-reporter=spec', 'tests/unit.mjs']), sh('C#', 'node', ['tests/csharp.mjs']), sh('count', 'node', ['tests/count.mjs'])]);
+if (process.argv.includes('--full')) console.log(shards.flatMap(s => s.g.rows).sort().join('\n') + '\n');
+const fails = shards.flatMap(s => s.g.fails), py = shards.map(s => { try { return JSON.parse(s.py.o.split('\n').pop()); } catch { return { questions: 0, answers: 0, bad: 1, first: [s.py.o.slice(-600)] }; } }), S = k => py.reduce((a, x) => a + x[k], 0), v = shards.reduce((a, s) => a + s.g.variants, 0);
+console.log(`Generators: ${v} variants x 200 seeds = ${v * 200} questions built, ${fails.length} failures`); for (const f of [...new Set(fails)].slice(0, 25)) console.log('  ' + f);
+console.log(`Second method (SymPy / exact fractions): ${S('questions')} questions, ${S('answers')} answers re-solved, ${S('bad')} disagreements`); for (const f of py.flatMap(x => x.first).slice(0, 25)) console.log('  ' + f);
+console.log(cs.o); console.log(unit.o.split('\n').filter(l => /^[✔✖]|^ℹ (pass|fail)|Error|expected|should/.test(l.trim())).join('\n')); console.log('\n' + count.o);
+const bad = fails.length || S('bad') || cs.code || unit.code || count.code; console.log(`\n${bad ? 'FAILED' : 'ALL CHECKS PASSED'} in ${((Date.now() - t0) / 1000).toFixed(0)} s`); process.exitCode = bad ? 1 : 0;
