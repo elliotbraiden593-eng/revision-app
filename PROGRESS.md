@@ -13,6 +13,7 @@
 |---|---|---|
 | Before | | 1,809 |
 | 1 | 29 long Maths questions of 10 to 14 marks (15 Pure, 6 Statistics, 8 Mechanics). Mocks now start with several long questions | 1,865 |
+| 2 | 33 long Further Maths questions of 11 to 14 marks (17 Core Pure, 8 Mechanics, 8 Decision). 13 of the Core Pure ones need only taught topics | 1,925 |
 
 ## Next
 1. The rest of stage 3, in the order above.

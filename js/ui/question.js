@@ -45,7 +45,7 @@ function verdict(q, a, i) {
   if (r.blank) return h('p', { class: 'verdict warn' }, a.open ? 'No answer given.' : 'Nothing entered for this part yet.');
   return h('p', { class: 'verdict bad' }, h('b', {}, '✗ Not right. '), r.note || (a.open ? '' : 'Check your working, or use a hint.'));
 }
-export const letters = 'abcdefg';
+export const letters = 'abcdefghij';
 /** The printed-paper part of a question. */
 export function paperPart(q, i, extra) {
   const p = q.parts[i]; return h('div', { class: 'part' }, h('div', { class: 'ask' }, q.parts.length > 1 ? h('b', { class: 'letter' }, `(${letters[i]})`) : null, T(p.prompt, 'div', 'prompt'), h('span', { class: 'marks', 'aria-label': plural(p.marks, 'mark') }, `(${p.marks})`)), extra);

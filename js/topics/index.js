@@ -19,4 +19,6 @@ import pure2 from './pure-2.js';
 import pure3 from './pure-3.js';
 import longPure from './long-pure.js';
 import longApplied from './long-applied.js';
-export default [...stats, ...mechanics, ...csSystems, ...csNetwork, ...csDatabase, ...corePure1, ...corePure2, ...corePure3, ...decision, ...furtherMechanics, ...csProgramming, ...csStructures, ...csTheory, ...csData, ...csMachine, ...csTasks, ...pure1, ...pure2, ...pure3, ...longPure, ...longApplied];
+import longCore from './long-core.js';
+import longFurther from './long-further.js';
+export default [...stats, ...mechanics, ...csSystems, ...csNetwork, ...csDatabase, ...corePure1, ...corePure2, ...corePure3, ...decision, ...furtherMechanics, ...csProgramming, ...csStructures, ...csTheory, ...csData, ...csMachine, ...csTasks, ...pure1, ...pure2, ...pure3, ...longPure, ...longApplied, ...longCore, ...longFurther];
