@@ -1,4 +1,5 @@
 // Marks typed answers. Equivalent forms are accepted: 1/2 = 0.5, y=2x+1 = 2x-y+1=0, 3+4i = 4i+3.
+import { markBool, parseBool, btex } from './bool.js';
 import { parse, evaluate, normalise, toLatex, cx } from './expr.js';
 
 export const sigfig = (v, n) => (v === 0 ? 0 : Number(v.toPrecision(n)));
@@ -128,6 +129,7 @@ export function mark(answer, input) {
       case 'equation': return { ok: sameEquation(input, answer.value) };
       case 'ineq': return markIneq(input, answer);
       case 'bits': return markBits(input, answer);
+      case 'bool': return markBool(input, answer);
       case 'expr': return sameExpr(input, answer);
       case 'set': case 'list': return markSet(input, { ...answer, ordered: answer.kind === 'list' });
       case 'region': return markRegion(input, answer);
@@ -138,6 +140,7 @@ export function mark(answer, input) {
 }
 /** LaTeX preview of what has been typed, so you can see how it is being read. */
 export function preview(answer, input) {
+  if (answer.kind === 'bool') { try { return btex(parseBool(String(input).replace(/^\s*[A-Za-z]\s*=/, ''))); } catch { return ''; } }
   if (!input || !['number', 'complex', 'equation', 'ineq', 'expr', 'set', 'region'].includes(answer.kind)) return '';
   try {
     let s = normalise(input);

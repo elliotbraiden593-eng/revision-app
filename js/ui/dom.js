@@ -12,7 +12,7 @@ export function h(tag, props, ...kids) {
 }
 export const tex = (s, display) => katex.renderToString(s, { throwOnError: false, displayMode: !!display });
 /** Question text (our own HTML with $maths$) to safe-to-insert HTML. Code blocks and diagrams are left alone. */
-export const render = s => s.split(/(<pre[\s\S]*?<\/pre>|<svg[\s\S]*?<\/svg>)/).map((x, i) => (i % 2 ? x : x.replace(/\$([^$]+)\$([.,;:?!)%”]+)?/g, (_, m, e) => tex(m) + (e ? `<span class="nb">&NoBreak;${e}</span>` : '')))).join('');
+export const render = s => s.split(/(<pre[\s\S]*?<\/pre>|<svg[\s\S]*?<\/svg>)/).map((x, i) => (i % 2 ? x : x.replace(/\$([^$]+)\$([.,;:?!)%”]+)?/g, (_, m, e) => (e && m.length < 22 ? `<span class="nb">${tex(m)}${e}</span>` : tex(m) + (e || ''))))).join('');
 export const T = (s, tag = 'div', cls) => h(tag, { class: cls, html: render(s) });
 export const btn = (label, onclick, cls = '', props = {}) => h('button', { type: 'button', class: `btn ${cls}`, onclick, ...props }, label);
 export const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;

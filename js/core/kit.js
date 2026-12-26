@@ -6,19 +6,19 @@ import { round, sf, frac, gcd } from './fmt.js';
 /** Tidies maths written with templates: 1x -> x, + -3 -> - 3, x^{1} -> x. */
 export const tidy = s => s.replace(/\$([^$]+)\$/g, (_, m) => `$${tidyMath(m)}$`);
 export const tidyMath = m => m.replace(/(?<![\d._^{a-zA-Z\\])1(?=[a-zA-Z](?![a-zA-Z])|\\(?:sin|cos|tan|ln|sqrt|pi|theta|lambda|mu|alpha|mathbf|sinh|cosh|sec|cot|left))/g, '').replace(/\^\{1\}|\^1(?![\d}])/g, '').replace(/\+\s*-\s*/g, '- ').replace(/-\s*-\s*/g, '+ ').replace(/([=(,{&]\s*)\+\s*/g, '$1');
-const split = ms => { const m = /^([MABE]\d?)\s+(.*)$/s.exec(ms); return m ? [m[1].length === 1 ? m[1] + '1' : m[1], m[2]] : ['1 mark', ms]; };
+const split = (ms, cs) => { if (cs) return ['1 mark', ms]; const m = /^([MABE]\d?)\s+(.*)$/s.exec(ms); return m ? [m[1].length === 1 ? m[1] + '1' : m[1], m[2]] : ['1 mark', ms]; };
 const plain = a => (a.kind === 'choice' ? a.options[a.correct] : a.kind === 'self' ? null : a.values ?? a.value);
-function conv(o) {
+function conv(o, cs) {
   if (!o) return null; const d = tidy;
   return { params: {}, stem: d(o.q), diagram: o.d, solutionDiagram: o.sd, hints: o.h.map(d), solution: o.s.map(d), mistake: d(o.m), calc: o.calc, code: o.code,
     parts: o.p.map(([prompt, answer, ...ms]) => ({ prompt: d(prompt), marks: ms.length, answer: answer.kind === 'choice' ? { ...answer, options: answer.options.map(d) } : answer.model ? { ...answer, model: d(answer.model) } : answer })),
-    markScheme: o.p.flatMap(([, , ...ms], part) => ms.map(x => { const [code, text] = split(x); return { part, code, text: d(text) }; })), check: o.ok };
+    markScheme: o.p.flatMap(([, , ...ms], part) => ms.map(x => { const [code, text] = split(x, cs); return { part, code, text: d(text) }; })), check: o.ok, ...(o.sql ? { sql: o.sql } : {}) };
 }
-export function pack(subject, prefix, defaults = {}) {
+export function pack(subject, prefix, defaults = {}, idp = prefix) {
   const list = [];
-  const t = (ref, id, level, title, fn, contexts = ['plain'], extra = {}) => { list.push({ id: `${prefix}-${id}`, subject, topic: `${prefix}:${ref}`, title, contexts, variants: [{ id: 'q', level }], ...defaults, ...extra, make: (r, v, cx) => conv(fn(r, cx)), verify: q => q.check(q.parts.map(p => plain(p.answer))) }); };
+  const t = (ref, id, level, title, fn, contexts = ['plain'], extra = {}) => { list.push({ id: `${idp}-${id}`, subject, topic: `${prefix}:${ref}`, title, contexts, variants: [{ id: 'q', level }], ...defaults, ...extra, make: (r, v, cx) => conv(fn(r, cx), subject === 'cs'), verify: q => q.check(q.parts.map(p => plain(p.answer))) }); };
   /** Written question: parts are [prompt, mark, mark, ...]. The marks double as the model answer. */
-  t.w = (ref, id, level, title, stem, parts, hints, mistake, extra = {}) => { list.push({ id: `${prefix}-w-${id}`, subject, topic: `${prefix}:${ref}`, title, contexts: ['plain'], theory: true, fixed: true, variants: [{ id: 'q', level }], ...defaults, ...extra, make: () => ({ ...conv({ q: stem, p: parts.map(([a, ...ms]) => [a, { kind: 'self', model: ms.map(x => split(x)[1]).join('. ') + '.' }, ...ms]), h: hints, s: parts.map(([, ...ms], i) => `${parts.length > 1 ? `(${'abcdefg'[i]}) ` : ''}${ms.map(x => split(x)[1]).join('. ')}.`), m: mistake, d: extra.d }), rawText: true }) }); };
+  t.w = (ref, id, level, title, stem, parts, hints, mistake, extra = {}) => { list.push({ id: `${idp}-w-${id}`, subject, topic: `${prefix}:${ref}`, title, contexts: ['plain'], theory: true, fixed: true, variants: [{ id: 'q', level }], ...defaults, ...extra, make: () => ({ ...conv({ q: stem, p: parts.map(([a, ...ms]) => [a, { kind: 'self', model: ms.map(x => split(x, subject === 'cs')[1]).join('. ') + '.' }, ...ms]), h: hints, s: parts.map(([, ...ms], i) => `${parts.length > 1 ? `(${'abcdefg'[i]}) ` : ''}${ms.map(x => split(x, subject === 'cs')[1]).join('. ')}.`), m: mistake, d: extra.d }, subject === 'cs'), rawText: true }) }); };
   return [t, list];
 }
 // Answers
@@ -35,7 +35,12 @@ export const Z = (...values) => ({ kind: 'complex', values: values.map(z => z.ma
 export const REG = (value, ends, variable = 'x') => ({ kind: 'region', value: tidyExpr(value), ends: [...ends].sort((a, b) => a - b), variable });
 export const TXT = (value, o = {}) => ({ kind: 'text', value: String(value), ...o });
 export const BITS = value => ({ kind: 'bits', value });
+export const BOOL = (value, o = { simplest: true }) => ({ kind: 'bool', value, ...o });
 export const ME = model => ({ kind: 'self', model });
+/** Code block. */
+export const code = s => `<pre class="code">${s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')}</pre>`;
+/** Matching terms and meanings, in both directions. rows: [[term, meaning], ...] */
+export const terms = t => (ref, id, title, rows, level = 1) => t(ref, id, level, title, r => { const [a, b] = r.sample(rows, 2), n = Math.min(3, rows.length - 1), oth = (x, k) => r.sample(rows.filter(y => y !== x), n).map(y => y[k]); return { q: 'Match each term with its meaning.', p: [[`Which term means: ${a[1]}?`, PICK(r, [a[0], ...oth(a, 0)]), a[0]], [`What is meant by ${b[0]}?`, PICK(r, [b[1], ...oth(b, 1)].map(cap)), cap(b[1])]], h: ['Pick out the key words in the description.', 'Rule out the ones you are sure about.', `The answer to (a) starts with “${a[0][0]}”.`], s: [`${cap(a[0])}: ${a[1]}.`, `${cap(b[0])}: ${b[1]}.`], m: `Mixing up ${a[0]} with ${b[0]}, or giving only part of a definition.`, ok: ([x, y]) => rows.find(k => k[0] === x)?.[1] === a[1] && rows.filter(k => cap(k[1]) === y)[0]?.[0] === b[0] }; }, ['plain'], { few: 4, calc: false });
 /** Multiple choice: the right answer comes first and is then shuffled. */
 export const PICK = (r, opts) => { const u = [...new Set(opts)], o = r.shuffle(u.map((_, i) => i)); return { kind: 'choice', options: o.map(i => u[i]), correct: o.indexOf(0) }; };
 export const tidyExpr = s => s.replace(/\+\s*-/g, '-').replace(/-\s*-/g, '+');
