@@ -2,7 +2,17 @@
 import { parse, evaluate } from './expr.js';
 export const near = (a, b, t = 1e-6) => Math.abs(a - b) <= t * Math.max(1, Math.abs(b));
 /** A typed expression as an ordinary function of its letters. */
-export const F = (s, ...v) => { const n = parse(s); return (...x) => { const r = evaluate(n, Object.fromEntries((v.length ? v : ['x']).map((k, i) => [k, x[i]]))); return Math.abs(r.im) > 1e-9 ? NaN : r.re; }; };
+export const F = (s, ...v) => { const L = v.length ? v : ['x'], n = parse(s), g = real(n, L); return (...x) => { if (g) { const y = g(x); if (Number.isFinite(y)) return y; } const r = evaluate(n, Object.fromEntries(L.map((k, i) => [k, x[i]]))); return Math.abs(r.im) > 1e-9 ? NaN : r.re; }; };
+// A quick real-number version of an expression. null, or a result that is not finite, sends F back to the full evaluation.
+const RF = { sin: Math.sin, cos: Math.cos, tan: Math.tan, exp: Math.exp, ln: Math.log, sqrt: Math.sqrt, abs: Math.abs };
+const real = (n, L) => {
+  if (n.op === 'num') return () => n.v; if (n.op === 'grp') return real(n.a, L);
+  if (n.op === 'id') { const i = L.indexOf(n.v); return i >= 0 ? x => x[i] : n.v === 'pi' ? () => Math.PI : n.v === 'e' ? () => Math.E : null; }
+  const a = real(n.a, L); if (!a) return null; if (n.op === 'neg') return x => -a(x);
+  if (n.op === 'fn') { const f = Object.hasOwn(RF, n.v) && RF[n.v]; return f ? x => f(a(x)) : null; }
+  const b = real(n.b, L); if (!b) return null;
+  return { '+': x => a(x) + b(x), '-': x => a(x) - b(x), '*': x => a(x) * b(x), '/': x => a(x) / b(x), '^': x => a(x) ** b(x) }[n.op] || null;
+};
 export const nd = (f, x, h = 1e-3) => (f(x - 2 * h) - 8 * f(x - h) + 8 * f(x + h) - f(x + 2 * h)) / (12 * h);
 export const nd2 = (f, x, h = 1e-2) => (-f(x + 2 * h) + 16 * f(x + h) - 30 * f(x) + 16 * f(x - h) - f(x - 2 * h)) / (12 * h * h);
 const GX = [0.1488743389816312, 0.4333953941292472, 0.6794095682990244, 0.8650633666889845, 0.9739065285171717], GW = [0.2955242247147529, 0.2692667193099963, 0.2190863625159820, 0.1494513491505806, 0.0666713443086881];
@@ -32,4 +42,6 @@ export const mv = (A, v) => A.map(r => r.reduce((s, x, k) => s + x * v[k], 0));
 export const det = M => (M.length === 1 ? M[0][0] : M.length === 2 ? M[0][0] * M[1][1] - M[0][1] * M[1][0] : M[0].reduce((s, x, j) => s + (j % 2 ? -1 : 1) * x * det(M.slice(1).map(r => r.filter((_, k) => k !== j))), 0));
 export const dot = (a, b) => a.reduce((s, x, i) => s + x * b[i], 0), cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], len = a => Math.hypot(...a);
 /** Runge-Kutta for a system: y' = f(t, y). */
-export const rk = (f, t0, y0, t1, n = 600) => { let y = [].concat(y0), t = t0; const h = (t1 - t0) / n, ax = (a, k, b) => a.map((v, i) => v + k * b[i]), g = (t, y) => [].concat(f(t, y)); for (let i = 0; i < n; i++) { const a = g(t, y), b = g(t + h / 2, ax(y, h / 2, a)), c = g(t + h / 2, ax(y, h / 2, b)), d = g(t + h, ax(y, h, c)); y = y.map((v, j) => v + h / 6 * (a[j] + 2 * b[j] + 2 * c[j] + d[j])); t += h; } return y; };
+export const rk = (f, t0, y0, t1, n = 600) => { if (!Array.isArray(y0) && Number.isFinite(+f(t0, y0))) return rk1(f, t0, y0, t1, n); let y = [].concat(y0), t = t0; const h = (t1 - t0) / n, ax = (a, k, b) => a.map((v, i) => v + k * b[i]), g = (t, y) => [].concat(f(t, y)); for (let i = 0; i < n; i++) { const a = g(t, y), b = g(t + h / 2, ax(y, h / 2, a)), c = g(t + h / 2, ax(y, h / 2, b)), d = g(t + h, ax(y, h, c)); y = y.map((v, j) => v + h / 6 * (a[j] + 2 * b[j] + 2 * c[j] + d[j])); t += h; } return y; };
+// The same steps for one equation, without arrays.
+const rk1 = (f, t0, y, t1, n) => { let t = t0; const h = (t1 - t0) / n; for (let i = 0; i < n; i++) { const a = +f(t, y), b = +f(t + h / 2, y + h / 2 * a), c = +f(t + h / 2, y + h / 2 * b), d = +f(t + h, y + h * c); y += h / 6 * (a + 2 * b + 2 * c + d); t += h; } return [y]; };
