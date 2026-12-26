@@ -1,7 +1,8 @@
 // Everything is kept on this device in IndexedDB. Nothing is sent anywhere.
 // In 'kv': 'state' (progress), 'session', and for each mistake 'm:id' (question and answers) and 'p:id' (pen working). The database version stays 1, so that an update never has to wait for another open tab.
+import { cleanLog } from '../core/methods.js';
 import { packInk, unpackInk, toText, cleanEntry, cleanBody, cleanPen } from '../core/mistakes.js';
-const fresh = () => ({ v: 1, attempts: [], reviews: {}, notTaught: [], known: [], reports: [], approved: {}, mistakes: [], settings: { theme: 'auto' }, lastBackup: 0 });
+const fresh = () => ({ v: 1, attempts: [], reviews: {}, notTaught: [], known: [], reports: [], approved: {}, mistakes: [], methods: { log: [], round: null }, settings: { theme: 'auto' }, lastBackup: 0 });
 export let state = fresh();
 export let session = null;
 export let saved = true;
@@ -57,11 +58,11 @@ export function readBackup(text) {
     attempts: arr(s.attempts).filter(a => a && typeof a.topic === 'string' && n(a.marks) && n(a.score) && n(a.at)),
     reviews: Object.fromEntries(Object.entries(obj(s.reviews)).filter(([, r]) => r && n(r.due) && n(r.stage) && typeof r.typeId === 'string')),
     notTaught: arr(s.notTaught).filter(x => typeof x === 'string'), known: arr(s.known).filter(x => typeof x === 'string'), reports: arr(s.reports).filter(r => r && typeof r.typeId === 'string'),
-    approved: obj(s.approved), settings: { theme: ['auto', 'light', 'dark'].includes(s.settings?.theme) ? s.settings.theme : 'auto' }, lastBackup: n(s.lastBackup) ? s.lastBackup : 0 } };
+    approved: obj(s.approved), methods: s.methods ? { log: cleanLog(s.methods.log), round: null } : null, settings: { theme: ['auto', 'light', 'dark'].includes(s.settings?.theme) ? s.settings.theme : 'auto' }, lastBackup: n(s.lastBackup) ? s.lastBackup : 0 } };
 }
-/** Puts an imported backup in place, all in one step. An old backup leaves the Mistake book on this device as it is. Returns false, with nothing changed, if there is not enough space. */
+/** Puts an imported backup in place, all in one step. A backup from before the Mistake book or "Pick the method" leaves those parts on this device as they are. Returns false, with nothing changed, if there is not enough space. */
 export async function replaceAll({ state: s, book }) {
-  const before = state; state = book ? s : { ...s, mistakes: before.mistakes };
+  const before = state; state = { ...s, methods: s.methods || before.methods, ...(book ? {} : { mistakes: before.mistakes }) };
   try { await tx('kv', 'readwrite', kv => { if (book) { kv.delete(BOOK()); for (const [id, x] of book) { kv.put(x.body, `m:${id}`); if (x.pen) kv.put(x.pen, `p:${id}`); } } kv.put(state, 'state'); }); return true; } catch { state = before; return false; }
 }
 /** Topics met for the first time take their starting position: off if not taught yet. */

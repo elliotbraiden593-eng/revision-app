@@ -1,8 +1,8 @@
 # Progress
 
 **Now:** three new features, one stage at a time. After each stage: run all tests, show screenshots, commit, then wait for the owner's OK.
-1. Mistake book and "Why I lost marks": built, waiting for the owner's OK.
-2. Pick the method: not started.
+1. Mistake book and "Why I lost marks": done, and the owner said OK.
+2. Pick the method: built, waiting for the owner's OK.
 3. Flashcards: not started. Needs the official Pearson formulae booklet. Ask the owner for the PDF if it cannot be opened. Never guess what is in it.
 
 The earlier work on question depth is finished: every topic has at least 8 separate structures.
@@ -83,6 +83,18 @@ Feature stage 1. No question was changed.
 - **Backup:** version 2, with `book` for the copies and the pen working. A version 1 backup still imports and leaves the Mistake book on the device alone. Questions in a file with anything like a script are refused and built again from the seed.
 - **Space:** Settings shows it. Warnings start at 80% used, or with less than 30 MB left. If there is no room for a copy, the marks are still saved and the app says so.
 - Mistakes from before this version are not in the book, because their answers and pen working were not kept. Their repeats are not affected.
+
+## Pick the method
+Feature stage 2. No question was changed. 339 question structures (193 Maths, 146 Further Maths) in 127 topics. None of them counts twice because of new numbers.
+- **Where:** inside Practice (`#/method`). The results are also a card in Progress. There are still 5 main tabs.
+- **Data:** `js/methods/names.js` has one name for each method, so that mix-ups can be counted. `js/methods/pure.js`, `applied.js` and `further.js` have one line for each structure: the right method, three others, and one or two sentences on what in the question points to it. The options are explained at the top of `pure.js`.
+- **The question** is a real one from the app, made again from its seed. Words that give the method away ("Use the substitution...") are cut out for this mode only. `when` gives another answer to another wording, and a wording without an entry is not used.
+- **Two methods that both work:** the second one is marked `also` and is accepted, or it is not offered.
+- **Code:** `js/core/methods.js` makes the rounds and the scores, and `js/ui/methods.js` has the pages. A round takes ten different structures from ten topics if it can, unseen ones first. The topic is hidden until the answer.
+- **Scores:** `state.methods.log`, separate from `state.attempts`. They never change the exam marks, the levels, the repeats or the Mistake book. The open round is in `state.methods.round`, so it is still there after closing the app.
+- **Do the full question:** a normal session that holds the unfinished one in `back`. Its marks count as normal practice.
+- **Backup:** still version 2. A backup from before this feature leaves the method scores on the device alone.
+- **Adding one:** add a line to one of the three files, and run `npm run build` and `npm test`. The tests check the names, the choices, the length of the reason, giveaways in the text and the maths. They cannot check that the method is right: read it next to the question.
 
 ## Next
 1. The owner wants at least 8 distinct questions in every topic, taught topics first, with new structures and not new numbers. Use files `js/topics/more-*.js`.

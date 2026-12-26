@@ -23,10 +23,15 @@ function keepOpen(from) {
 }
 /** Opens a mistake from the Mistake book again, or a "Practise more like this" set about it. A session that is not finished yet waits in `back`. */
 export async function fromBook(id, q, set) {
-  askToKeep(); addTime(); let back = session; if (back?.book) { keepOpen({ ...back, back: null }); back = back.back; } if (back?.done && !back.back) back = null;
+  askToKeep(); addTime(); let back = session; if (back?.book || back?.method) { keepOpen({ ...back, back: null }); back = back.back; } if (back?.done && !back.back) back = null;
   const more = set && { goal: set.goal, same: set.same, short: !!set.short, k: 0, title: q.title, from: { ...pick(q), lost: true, ...(q.frozen ? { q } : {}) } };
   await setSession(fresh(!set ? `Try again: ${q.title}` : set.same ? `More like this: ${q.title}` : `More on this topic: ${TOPICS[q.topic].name}`, set ? set.questions : [q], { session: { id: `${Date.now()}b`, book: id, back, ...(more ? { more } : {}) } }));
   if (location.hash === '#/session') dispatchEvent(new HashChangeEvent('hashchange')); else location.hash = '#/session';
+}
+/** Opens the full question from "Pick the method". A session that is not finished yet waits in `back`, and the round waits in the saved progress. */
+export async function fromMethod(q) {
+  askToKeep(); addTime(); let back = session; if (back?.book || back?.method) { keepOpen({ ...back, back: null }); back = back.back; } if (back?.done && !back.back) back = null;
+  await setSession(fresh(q.title, [q], { session: { id: `${Date.now()}p`, method: true, back } })); location.hash = '#/session';
 }
 const cache = new Map();
 const get = it => { if (it.q) return it.q; const k = JSON.stringify(pick(it)); if (!cache.has(k)) cache.set(k, rebuild(it)); return cache.get(k); };
@@ -57,6 +62,7 @@ async function moreSet(main, parent, k, set) {
 /** Back from a set to the exact question, or to the results page, that it was started from. */
 async function goBack(main) {
   if (session?.book) return toBook();
+  if (session?.method) return toMethod();
   if (!session?.back) return; // a second tap
   const s = session, open = !s.done && s.answers[s.i].open; if (!s.done) addTime(); if (open) record(s.i);
   leave(); const did = s.finished.filter(Boolean).length, n = right(s).filter(Boolean).length; await setSession(s.back);
@@ -68,6 +74,10 @@ async function goBack(main) {
 async function toBook(id = session.book) {
   const s = session; if (!s.done) addTime(); keepOpen({ ...s, back: null }); const did = s.finished.filter(Boolean).length, n = right(s).filter(Boolean).length;
   leave(); await setSession(s.back || null); if (did && !s.done) toast(s.more ? `${n} of ${did} right. Your marks are saved.` : 'Your marks are saved.'); location.hash = `#/mistake?id=${id}`;
+}
+/** Back to the "Pick the method" round that a full question was opened from. */
+async function toMethod() {
+  const s = session; if (!s.done) addTime(); keepOpen({ ...s, back: null }); const did = s.finished[0]; leave(); await setSession(s.back || null); if (did && !s.done) toast('Your marks are saved.'); location.hash = '#/method';
 }
 const show = main => { sessionPage(main); window.scrollTo(0, 0); const t = main.querySelector('h1'); document.title = `${t.textContent} – Revision`; t.focus({ preventScroll: true }); };
 const mmss = t => { t = Math.max(0, Math.ceil(t / 1000)); const m = Math.floor(t / 60); return `${Math.floor(m / 60) ? Math.floor(m / 60) + ':' + String(m % 60).padStart(2, '0') : m}:${String(t % 60).padStart(2, '0')}`; };
@@ -82,7 +92,7 @@ export function sessionPage(main) {
   const finish = () => { addTime(); if (s.mode === 'exam') return endExam(); record(s.i); s.done = true; s.endedAt = Date.now(); saveSession(); sessionPage(main); window.scrollTo(0, 0); };
   const endExam = late => { addTime(); clearInterval(clock); s.items.forEach((it, k) => { const qq = get(it); if (qq) { checkAll(qq, s.answers[k], true); s.answers[k].open = true; } }); s.mode = 'learn'; s.marking = true; s.examEnded = Date.now(); s.late = !!late; s.i = 0; saveSession(); sessionPage(main); window.scrollTo(0, 0); };
   const footer = () => { const ready = s.mode === 'exam' || a.open;
-    nav.replaceChildren(s.mode === 'exam' && s.i > 0 ? btn('Previous', () => go(s.i - 1)) : s.more || s.book ? btn('Stop and go back', () => goBack(main), 'link') : h('span'),
+    nav.replaceChildren(s.mode === 'exam' && s.i > 0 ? btn('Previous', () => go(s.i - 1)) : s.more || s.book || s.method ? btn('Stop and go back', () => goBack(main), 'link') : h('span'),
       s.mode === 'exam' ? (last ? btn('Finish paper', () => { const blank = s.items.filter((_, k) => s.answers[k].in.every(x => !String(x).trim())).length; dialog('Finish this paper?', h('p', {}, blank ? `${plural(blank, 'question')} with nothing typed. You can still award marks for written working.` : 'You will see the mark scheme next.'), [['Keep working'], ['Finish', () => endExam(), 'primary']]); }, 'primary') : btn('Next', () => go(s.i + 1), 'primary'))
         : ready ? btn(last ? 'Save marks and finish' : 'Save marks and continue', () => { if (last) return finish(); record(s.i); s.more?.goal === 'run' && runOf(right(s).slice(0, s.i + 1)) >= RUN ? finish() : go(s.i + 1); }, 'primary') : btn('Skip', () => (last ? (s.done = true, s.endedAt = Date.now(), saveSession(), sessionPage(main)) : go(s.i + 1)), 'link')); };
   const time = h('span', { class: 'timer', role: 'timer' });
@@ -97,14 +107,14 @@ export function sessionPage(main) {
     h('progress', { max: run === null ? n : RUN, value: run ?? s.i, 'aria-label': 'Progress through this set' }),
     s.mode === 'exam' ? h('nav', { class: 'qnav', 'aria-label': 'Questions' }, s.items.map((_, k) => btn(String(k + 1), () => go(k), `small ${s.answers[k].in.some(x => String(x).trim()) ? 'has' : ''}`, { 'aria-current': k === s.i ? 'true' : null }))) : '',
     h('div', { class: 'col' }, view, nav),
-    h('div', { class: 'row foot' }, s.more || s.book ? null : [h('a', { href: '#/print', class: 'btn link' }, 'Save as PDF for Goodnotes'), btn('End session', () => dialog('End this session?', h('p', {}, 'Questions you have finished are saved. The rest are dropped.'), [['Keep going'], ['End session', async () => { addTime(); keepOpen(session); await setSession(null); location.hash = '#/'; }, 'danger']]), 'link')])); footer();
+    h('div', { class: 'row foot' }, s.more || s.book || s.method ? null : [h('a', { href: '#/print', class: 'btn link' }, 'Save as PDF for Goodnotes'), btn('End session', () => dialog('End this session?', h('p', {}, 'Questions you have finished are saved. The rest are dropped.'), [['Keep going'], ['End session', async () => { addTime(); keepOpen(session); await setSession(null); location.hash = '#/'; }, 'danger']]), 'link')])); footer();
 }
 function results(main) {
   const s = session, rows = s.items.map((it, k) => ({ q: get(it), a: s.answers[k], done: s.finished[k], k })).filter(r => r.q), did = rows.filter(r => r.done), got = did.reduce((t, r) => t + score(r.q, r.a), 0), max = did.reduce((t, r) => t + r.q.marks, 0), lost = did.filter(r => lostMarks(r.q, r.a)).length, m = s.book && state.mistakes.find(x => x.id === s.book);
   main.replaceChildren(h('h1', { tabIndex: -1 }, s.title), h('p', { class: 'big' }, did.length ? `${got} out of ${max} marks` : 'No questions finished'), max ? h('p', {}, `${Math.round(got / max * 100)}%`, s.examEnded ? ` in ${plural(Math.max(1, Math.round((s.examEnded - s.startedAt) / 60000)), 'minute')}, with ${s.minutes} allowed.` : '.') : null,
     h('p', {}, lost ? `${plural(lost, 'question')} will come back tomorrow, then after 3, 7 and 21 days.` : did.length ? 'Nothing to come back to. Well done.' : ''), lost ? h('p', {}, `${lost === 1 ? 'It is' : 'They are'} in your `, h('a', { href: '#/mistakes' }, 'Mistake book'), ', with your answers and working.') : '',
     h('table', { class: 'data' }, h('thead', {}, h('tr', {}, ['Question', 'Topic', 'Marks'].map(x => h('th', {}, x)))), h('tbody', {}, rows.map((r, k) => h('tr', {}, h('td', {}, h('div', { class: 'qcell' }, h('span', {}, `${k + 1}. ${r.q.title}`), r.done ? moreButton(r.q, r.a, r.k, set => moreSet(main, s, r.k, set), true) : null)), h('td', {}, TOPICS[r.q.topic].name), h('td', { class: 'num' }, r.done ? `${score(r.q, r.a)}/${r.q.marks}` : 'Skipped'))))),
-    s.book ? h('div', { class: 'row' }, m && !m.fixed && did.length && !lost ? btn('Mark as fixed', async () => { await fixMistake(m, true); toBook(); }, 'primary') : null, btn('Back to the mistake', () => toBook(), m && !m.fixed && did.length && !lost ? '' : 'primary')) : h('div', { class: 'row' }, h('a', { class: 'btn primary', href: '#/', onclick: () => setSession(null) }, 'Done'), h('a', { class: 'btn', href: '#/progress' }, 'See progress')));
+    s.book ? h('div', { class: 'row' }, m && !m.fixed && did.length && !lost ? btn('Mark as fixed', async () => { await fixMistake(m, true); toBook(); }, 'primary') : null, btn('Back to the mistake', () => toBook(), m && !m.fixed && did.length && !lost ? '' : 'primary')) : s.method ? h('div', { class: 'row' }, btn('Back to the round', () => toMethod(), 'primary')) : h('div', { class: 'row' }, h('a', { class: 'btn primary', href: '#/', onclick: () => setSession(null) }, 'Done'), h('a', { class: 'btn', href: '#/progress' }, 'See progress')));
 }
 /** Print layout: "Save as PDF" gives pages with room to write in Goodnotes. */
 export function printPage(main) {

@@ -6,6 +6,7 @@ import { whatNow, realise, practice, matching, topicStats, PAPERS, mock, coverag
 import { randomSeed } from '../core/rng.js';
 import { pickMistakes } from '../core/mistakes.js';
 import { reasonsSection } from './book.js';
+import { methodSection } from './methods.js';
 import { start } from './session.js';
 import { solutionBlock, paperPart, report, tags } from './question.js';
 const head = (t, sub) => [h('h1', { tabIndex: -1 }, t), sub ? h('p', { class: 'lead' }, sub) : ''];
@@ -39,7 +40,7 @@ export function practicePage(main, query) {
   const go = btn('Start', async () => { const qs = realise(practice(state, F)); if (qs.length) start(F.topic ? TOPICS[F.topic].name : F.unit ? F.unit.replace(/^[\d.]+ /, '') : F.subject ? `${SUBJECTS[F.subject].name} practice` : 'Mixed practice', qs); }, 'primary');
   const pdf = btn('Save as PDF for Goodnotes', async () => { const qs = realise(practice(state, F)); if (qs.length) { await start(F.topic ? TOPICS[F.topic].name : 'Practice set', qs); location.hash = '#/print'; } });
   const upd = () => { const n = matching(state, F).length; count.textContent = n ? `${plural(n, 'different question')} match. Numbers change every time.` : 'Nothing matches. Try a different difficulty or a longer question length.'; go.disabled = pdf.disabled = !n; }, set = (k, v) => { F[k] = v; topics(); upd(); };
-  topics(); main.replaceChildren(...head('Practice'), h('form', { class: 'filters', onsubmit: e => e.preventDefault() },
+  topics(); main.replaceChildren(...head('Practice'), h('a', { class: 'card booklink', href: '#/method' }, h('b', {}, 'Pick the method'), h('span', { class: 'muted' }, state.methods.round && state.methods.round.i < state.methods.round.items.length ? `Carry on with your round, question ${state.methods.round.i + 1} of ${state.methods.round.items.length}` : 'Quick rounds of 10: see a question and choose how to start')), h('form', { class: 'filters', onsubmit: e => e.preventDefault() },
     sel('f-subject', 'Subject', [['', 'All subjects'], ...Object.entries(SUBJECTS).map(([k, x]) => [k, x.name])], F.subject, v => set('subject', v)), h('div', { class: 'field' }, h('label', { for: 'f-topic' }, 'Topic'), topicSel),
     sel('f-level', 'Difficulty', [[0, 'Any'], ...LEVELS.slice(1).map((l, i) => [i + 1, l])], F.level, v => set('level', +v)), sel('f-len', 'Question length', [[0, 'Any'], [3, 'Up to 3 minutes'], [6, 'Up to 6 minutes']], F.maxMinutes, v => set('maxMinutes', +v)),
     sel('f-min', 'Time you have', [10, 20, 30, 45, 60].map(m => [m, `${m} minutes`]), F.minutes, v => set('minutes', +v)), h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: F.theory, onchange: e => set('theory', e.target.checked) }), 'Include written and coding questions')), count, h('div', { class: 'row' }, go, pdf)); upd();
@@ -61,7 +62,7 @@ export function progress(main) {
   const rev = Object.values(state.reviews), now = day(Date.now()), when = [['Due now', r => r.due <= Date.now()], ['Tomorrow', r => r.due > Date.now() && r.due <= now + 26 * 36e5], ['Later', r => r.due > now + 26 * 36e5]];
   main.replaceChildren(...head('Progress'), tries ? '' : h('p', {}, 'Nothing here yet. Finish a session and your weakest topics will show up.'), h('a', { class: 'card booklink', href: '#/mistakes' }, h('b', {}, 'Mistake book'), h('span', { class: 'muted' }, state.mistakes.length ? `${plural(pickMistakes(state.mistakes).length, 'mistake')} to fix, ${pickMistakes(state.mistakes, { fixed: true }).length} fixed` : 'Your lost marks, with your answers and working')), seg,
     tried.length ? h('section', { class: 'card' }, h('div', { class: 'row between' }, h('h2', {}, 'Weakest topics first'), btn(table ? 'Show chart' : 'Show table', () => { table = !table; progress(main); }, 'small')), h('p', { class: 'muted' }, 'Share of marks won. Recent answers count more. Select a topic to practise it.'), table ? tbl : bars, tried.length > 12 ? btn(more ? 'Show the weakest 12' : `Show all ${tried.length}`, () => { more = !more; progress(main); }, 'small') : null) : '', tip,
-    reasonsSection(PS),
+    reasonsSection(PS), methodSection(PS),
     rest.length ? h('section', {}, h('h2', {}, 'Not tried yet'), h('p', {}, `${plural(rest.length, 'topic')} you have been taught but not practised here yet: ${rest.slice(0, 8).map(s => TOPICS[s.topic].name).join('; ')}${rest.length > 8 ? '; and more' : ''}.`)) : '',
     h('section', {}, h('h2', {}, 'Mistakes coming back'), rev.length ? h('ul', { class: 'plain' }, when.map(([l, f]) => h('li', {}, h('b', {}, String(rev.filter(f).length)), ` ${l.toLowerCase()}`))) : h('p', {}, 'None waiting.')));
 }

@@ -4,7 +4,8 @@ import { toast } from './ui/dom.js';
 import { today, practicePage, mocks, progress, topicsPage, review, settings, applyTheme } from './ui/pages.js';
 import { sessionPage, printPage, leave } from './ui/session.js';
 import { mistakesPage, mistakePage } from './ui/book.js';
-const main = document.getElementById('main'), routes = { '': today, practice: practicePage, session: sessionPage, mocks, progress, topics: topicsPage, review, settings, print: printPage, mistakes: mistakesPage, mistake: mistakePage }, inside = { mistakes: 'progress', mistake: 'progress' };
+import { methodPage } from './ui/methods.js';
+const main = document.getElementById('main'), routes = { '': today, practice: practicePage, session: sessionPage, mocks, progress, topics: topicsPage, review, settings, print: printPage, mistakes: mistakesPage, mistake: mistakePage, method: methodPage }, inside = { mistakes: 'progress', mistake: 'progress', method: 'practice' };
 function route(first) {
   leave(); const [path, q = ''] = location.hash.replace(/^#\/?/, '').split('?'), page = routes[path] ? path : '';
   document.body.dataset.page = page || 'today'; for (const a of document.querySelectorAll('nav.tabs a, .gear')) a.toggleAttribute('aria-current', a.getAttribute('href') === `#/${inside[page] || page}`) && a.setAttribute('aria-current', 'page');
