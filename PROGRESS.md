@@ -68,6 +68,9 @@ The earlier work on question depth is finished: every topic has at least 8 separ
 | 44 | Pure 4 to 6: products of expansions, unknown limits of a sum, squares inside squares, identities with an unknown number, waves, logarithmic scales, choosing the axes for a straight-line graph. Also fixed: about 1 in 500 Computer Science Paper 1 mocks came out without its last section | 3,788 |
 | 45 | Pure 7 and 8: the meaning of a derivative, common tangents, $x^x$, areas next to the y-axis, integrals that come back, choosing a method, growth like a square root | 3,825 |
 | 46 | Pure 9 and 10: counting roots with a sketch, how fast an iteration converges, Newton-Raphson for turning points, bounds for the length of a sum, diagonals of a cuboid | 3,851 |
+| 47 | Core Pure 1 to 3: induction for recurrence relations and inequalities, moving triangles with complex numbers, a cubic with cos 3θ, counting routes with a matrix, fixed points, planes through a line | 3,882 |
+| 48 | Core Pure 4 to 9: products that collapse, which powers a series has, volumes that never end, closest approach, inverse hyperbolic functions for large x, passing through zero, swings that get smaller | 3,915 |
+| 49 | Computer Science 4.6, 4.9 and 4.10 (taught topics): new part or new program, waiting processors, gate delays, two clocks, lost segments, edges of a network, JSON and XML, a query without its condition, locking a table or a record | 3,980 |
 
 ## Practise more like this
 Asked for by the owner after batch 23. No question was changed.
