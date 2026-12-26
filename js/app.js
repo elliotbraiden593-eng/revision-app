@@ -1,4 +1,5 @@
-import { load } from './ui/store.js';
+import { load, meetTopics } from './ui/store.js';
+import { TOPICS } from './core/registry.js';
 import { toast } from './ui/dom.js';
 import { today, practicePage, mocks, progress, topicsPage, review, settings, applyTheme } from './ui/pages.js';
 import { sessionPage, printPage, leave } from './ui/session.js';
@@ -9,7 +10,7 @@ function route(first) {
   document.querySelectorAll('dialog').forEach(d => d.close()); routes[page](main, new URLSearchParams(q)); window.scrollTo(0, 0);
   document.title = `${main.querySelector('h1')?.textContent || 'Today'} – Revision`; if (first !== true) main.querySelector('h1')?.focus({ preventScroll: true });
 }
-await load(); applyTheme(); route(true); addEventListener('hashchange', route);
+await load(); await meetTopics(TOPICS); applyTheme(); route(true); addEventListener('hashchange', route);
 document.addEventListener('storage-failed', () => toast('Your progress could not be saved. Check that the device has free space.'));
 if ('serviceWorker' in navigator) {
   const had = !!navigator.serviceWorker.controller; let reloading = false;

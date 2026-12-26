@@ -1,5 +1,8 @@
 // Every question type, plus the code that builds and checks one question from it.
 import { RNG, hash } from './rng.js';
+import { ALL_TOPICS, UNITS } from './topics.js';
+import { MARKS } from './marks.js';
+import packs from '../topics/index.js';
 import friction from '../topics/friction.js';
 import loci from '../topics/loci.js';
 import binary from '../topics/binary.js';
@@ -12,22 +15,13 @@ export const SUBJECTS = {
   cs: { name: 'Computer Science', board: 'AQA 7517', minPerMark: 1.5 }
 };
 export const LEVELS = ['', 'Foundation', 'Standard', 'Exam-style', 'A* challenge'];
-/** Topic key -> details. Practice filters, taught switches and the dashboard all use these. */
-export const TOPICS = {
-  'maths:8.2': { subject: 'maths', ref: '8.2', group: "Mechanics: forces and Newton's laws", name: "Newton's second law on slopes" },
-  'maths:8.6': { subject: 'maths', ref: '8.6', group: "Mechanics: forces and Newton's laws", name: 'Friction' },
-  'further:2.7': { subject: 'further', ref: '2.7', group: 'Core Pure: complex numbers', name: 'Loci and regions' },
-  'cs:4.5.4.1': { subject: 'cs', ref: '4.5.4.1', group: 'Binary number system', name: 'Unsigned binary' },
-  'cs:4.5.4.2': { subject: 'cs', ref: '4.5.4.2', group: 'Binary number system', name: 'Binary arithmetic' },
-  'cs:4.5.4.3': { subject: 'cs', ref: '4.5.4.3', group: 'Binary number system', name: "Two's complement" },
-  'cs:4.5.4.4': { subject: 'cs', ref: '4.5.4.4', group: 'Binary number system', name: 'Fixed and floating point' },
-  'cs:4.5.4.5': { subject: 'cs', ref: '4.5.4.5', group: 'Binary number system', name: 'Rounding errors' },
-  'cs:4.5.4.6': { subject: 'cs', ref: '4.5.4.6', group: 'Binary number system', name: 'Absolute and relative errors' },
-  'cs:4.5.4.7': { subject: 'cs', ref: '4.5.4.7', group: 'Binary number system', name: 'Range and precision' },
-  'cs:4.5.4.8': { subject: 'cs', ref: '4.5.4.8', group: 'Binary number system', name: 'Normalisation' },
-  'cs:4.5.4.9': { subject: 'cs', ref: '4.5.4.9', group: 'Binary number system', name: 'Underflow and overflow' }
-};
-export const TYPES = [...friction, ...loci, ...binary, ...binaryTheory, ...csharp];
+export const TYPES = [...friction, ...loci, ...binary, ...binaryTheory, ...csharp, ...packs];
+// Marks come from each question's own mark scheme. "npm run build" records them in marks.js.
+for (const t of TYPES) for (const v of t.variants) v.marks ??= MARKS[`${t.id}|${v.id}`] ?? 1;
+const used = new Set(TYPES.flatMap(t => t.variants.map(v => v.topic || t.topic)));
+/** Topic key -> details, for every specification point that has questions. */
+export const TOPICS = Object.fromEntries(Object.entries(ALL_TOPICS).filter(([k]) => used.has(k)));
+export { ALL_TOPICS, UNITS };
 export const BY_ID = Object.fromEntries(TYPES.map(t => [t.id, t]));
 
 /** Flat list of every distinct question: type x structural variant x context. */
@@ -35,10 +29,11 @@ export const CATALOGUE = TYPES.flatMap(t => t.variants.flatMap(v => (v.contexts 
   typeId: t.id, variantId: v.id, contextId: c, topic: v.topic || t.topic, subject: t.subject, level: v.level, marks: v.marks, theory: !!(v.theory ?? t.theory)
 }))));
 
-const BAD = /(?<!is )undefined|NaN|Infinity|\[object|null|--|\+ -|- -|-0(?![.\d])/;
+const BAD = /(?<!is )undefined|NaN|Infinity|\[object|(?<![Aa] )null(?! (hypothes|value|pointer))|--|\+ -|- -|-0(?![.\d])/;
 /** Text problems that must never reach the screen. */
 export function textProblems(q) {
   const texts = [q.stem, ...q.parts.flatMap(p => [p.prompt, ...(p.answer.options || [])]), ...q.hints, ...q.solution, ...q.markScheme.map(m => m.text), q.mistake];
+  if (/NaN|undefined|\[object|Infinity/.test(`${q.diagram || ''}${q.solutionDiagram || ''}`)) return ['diagram'];
   return texts.filter(t => typeof t !== 'string' || !t || (!q.rawText && BAD.test(t.replace(/<svg[\s\S]*?<\/svg>/g, '').replace(/<pre[\s\S]*?<\/pre>/g, ''))));
 }
 /** Build one question. Tries again until its second-method check passes; returns null if it never does. */

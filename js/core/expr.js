@@ -24,14 +24,18 @@ const real = f => a => { if (Math.abs(a.im) > 1e-12) throw new Error('needs a re
 const FN = {
   sqrt: a => cx.pow(a, C(0.5)), sin: real(Math.sin), cos: real(Math.cos), tan: real(Math.tan),
   arcsin: real(Math.asin), arccos: real(Math.acos), arctan: real(Math.atan),
-  ln: a => cx.log(a), log: a => C(Math.log10(a.re)), exp: cx.exp, abs: a => C(cx.abs(a))
+  ln: a => cx.log(a), log: a => C(Math.log10(a.re)), exp: cx.exp, abs: a => C(cx.abs(a)),
+  sec: real(x => 1 / Math.cos(x)), cosec: real(x => 1 / Math.sin(x)), csc: real(x => 1 / Math.sin(x)), cot: real(x => 1 / Math.tan(x)),
+  sinh: real(Math.sinh), cosh: real(Math.cosh), tanh: real(Math.tanh), sech: real(x => 1 / Math.cosh(x)), cosech: real(x => 1 / Math.sinh(x)), coth: real(x => 1 / Math.tanh(x)),
+  arsinh: real(Math.asinh), arcosh: real(Math.acosh), artanh: real(Math.atanh), arcsinh: real(Math.asinh), arccosh: real(Math.acosh), arctanh: real(Math.atanh)
 };
+const TEXFN = { cosec: '\\operatorname{cosec}', csc: '\\operatorname{cosec}', sech: '\\operatorname{sech}', cosech: '\\operatorname{cosech}', arsinh: '\\operatorname{arsinh}', arcosh: '\\operatorname{arcosh}', artanh: '\\operatorname{artanh}', arcsinh: '\\operatorname{arsinh}', arccosh: '\\operatorname{arcosh}', arctanh: '\\operatorname{artanh}' };
 const NAMES = [...Object.keys(FN), 'pi'].sort((a, b) => b.length - a.length);
 const SUP = { '⁰': 0, '¹': 1, '²': 2, '³': 3, '⁴': 4, '⁵': 5, '⁶': 6, '⁷': 7, '⁸': 8, '⁹': 9 };
 
 export function normalise(s) {
   return String(s).trim()
-    .replace(/[−–—]/g, '-').replace(/[×·⋅∙]/g, '*').replace(/÷/g, '/').replace(/π/g, 'pi')
+    .replace(/[−–—]/g, '-').replace(/[×·⋅∙]/g, '*').replace(/÷/g, '/').replace(/π/g, 'pi').replace(/θ/g, 't').replace(/λ/g, 'k')
     .replace(/√/g, 'sqrt').replace(/≤/g, '<=').replace(/≥/g, '>=')
     .replace(/½/g, '(1/2)').replace(/¼/g, '(1/4)').replace(/¾/g, '(3/4)')
     .replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹]+/g, m => '^' + [...m].map(c => SUP[c]).join(''));
@@ -88,8 +92,14 @@ export function parse(src) {
     if (t.t === 'num') return { op: 'num', v: t.v, raw: t.raw };
     if (t.t === 'id') return { op: 'id', v: t.v };
     if (t.t === 'fn') {
-      if (peek('(')) { p++; const a = sum(); need(')'); return { op: 'fn', v: t.v, a }; }
-      return { op: 'fn', v: t.v, a: t.v === 'sqrt' ? atom() : power() };
+      let up = null; if (peek('^') && t.v !== 'sqrt') { p++; up = peek('-') ? (p++, { op: 'neg', a: atom() }) : atom(); }
+      const wrap = f => (up ? { op: '^', a: f, b: up, fnpow: true } : f);
+      if (peek('(')) { p++; const a = sum(); need(')'); return wrap({ op: 'fn', v: t.v, a }); }
+      if (t.v === 'sqrt') return { op: 'fn', v: t.v, a: atom() };
+      // "sin 2x" means sin(2x): take the numbers and letters that follow, up to the next function or sign.
+      let a = power(); while (k[p] && (k[p].t === 'num' || k[p].t === 'id')) a = { op: '*', a, b: power(), implicit: true };
+      if (peek('/') && k[p + 1]?.t === 'num' && a.op !== 'num') { p++; a = { op: '/', a, b: atom() }; }
+      return wrap({ op: 'fn', v: t.v, a });
     }
     if (t.v === '(') { const save = bars; bars = 0; const a = sum(); need(')'); bars = save; return { op: 'grp', a }; }
     if (t.v === '|') { bars++; const a = sum(); need('|'); bars--; return { op: 'fn', v: 'abs', a }; }
@@ -130,11 +140,11 @@ export function toLatex(n) {
     case '+': case '-': return `${toLatex(n.a)}${n.op}${toLatex(n.b)}`;
     case '*': return `${toLatex(n.a)}${n.implicit && n.b.op !== 'num' ? '' : '\\times '}${toLatex(n.b)}`;
     case '/': return `\\frac{${toLatex(strip(n.a))}}{${toLatex(strip(n.b))}}`;
-    case '^': return `{${toLatex(n.a)}}^{${toLatex(strip(n.b))}}`;
+    case '^': if (n.fnpow) return `${TEXFN[n.a.v] || `\\${n.a.v}`}^{${toLatex(strip(n.b))}}\\left(${toLatex(strip(n.a.a))}\\right)`; return `{${toLatex(n.a)}}^{${toLatex(strip(n.b))}}`;
     case 'fn':
       if (n.v === 'sqrt') return `\\sqrt{${toLatex(strip(n.a))}}`;
       if (n.v === 'abs') return `\\left|${toLatex(n.a)}\\right|`;
-      return `\\${n.v}\\left(${toLatex(strip(n.a))}\\right)`;
+      return `${TEXFN[n.v] || `\\${n.v}`}\\left(${toLatex(strip(n.a))}\\right)`;
   }
   return '';
 }

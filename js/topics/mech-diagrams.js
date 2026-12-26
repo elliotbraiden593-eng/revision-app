@@ -7,7 +7,8 @@ export function flat({ forces = [], angle, alt }) {
     if (q.into) b += arrow(sx - ux * 74 - (Math.sign(ux) * 64), sy - uy * 74, ux * 68, uy * 68, '') + text(sx - ux * 88 - Math.sign(ux) * 64, sy - uy * 92, q.label, 'd-label');
     else b += arrow(sx, sy, ux * 62, uy * 62, q.label); }
   if (angle) b += (angle.into ? line(bx - 100, by, bx - 32, by, 'd-dash') + text(bx - 76, by - 5, angle.label, 'd-text') : line(bx + 32, by, bx + 104, by, 'd-dash') + text(bx + 78, by - 6, angle.label, 'd-text'));
-  return svg(360, 238, b, alt);
+  const low = forces.every(q => Math.abs(q.dy) < .01);
+  return svg(360, low ? 100 : 238, low ? `<g transform="translate(0 -72)">${b}</g>` : b, alt);
 }
 /** Block on a slope rising to the right, drawn at a fixed 27 degrees (not to scale). */
 export function slope({ forces = [], label, pulley, second, alt, motion }) {

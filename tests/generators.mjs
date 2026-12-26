@@ -3,17 +3,22 @@ import { writeFileSync } from 'node:fs';
 import katex from '../vendor/katex/katex.mjs';
 import { TYPES, TOPICS, build } from '../js/core/registry.js';
 import { mark } from '../js/core/marking.js';
-const [shard = 0, shards = 1, out] = process.argv.slice(2), SEEDS = 200;
-const jobs = TYPES.flatMap(t => t.variants.map(v => [t, v])).filter((_, i) => i % shards === +shard), fails = [], cases = [], rows = [];
-const typed = a => ({ number: () => (a.exact ? (a.value < 0 ? '-' : '') + Math.abs(a.value).toPrecision(15) : String(Number(a.value.toPrecision(3)))), complex: () => a.values.map(z => `${z[0]}+(${z[1]})i`).join(', '), equation: () => a.value, ineq: () => `${a.variable} ${a.op} ${a.value}`, bits: () => a.value, choice: () => a.correct }[a.kind]?.());
-const wrong = a => ({ number: () => String(Number((a.value * 1.07 + 0.31).toPrecision(4))), complex: () => a.values.map(z => `${z[0] + 1}+(${z[1]})i`).join(','), equation: () => a.value.split('=')[0] + '=' + `(${a.value.split('=')[1]})+1`, ineq: () => `${a.variable} ${a.op === '>' ? '<' : '>'} ${a.value}`, bits: () => a.value.replace(/.$/, c => 1 - c), choice: () => (a.correct + 1) % a.options.length }[a.kind]?.());
+const [shard = 0, shards = 1, out, only = ''] = process.argv.slice(2), SEEDS = 200;
+const jobs = TYPES.filter(t => t.id.startsWith(only)).flatMap(t => t.variants.map(v => [t, v])).filter((_, i) => i % shards === +shard), fails = [], cases = [], rows = [];
+const one = (a, v) => (a.exact ? v.toPrecision(15) : String(Number(v.toPrecision(Math.max(3, a.sf?.[0] || 3))))).replace(/e([-+]\d+)/, '*10^($1)').replace('^(+', '^(');
+const typed = a => ({ number: () => (a.exact ? (a.value < 0 ? '-' : '') + Math.abs(a.value).toPrecision(15) : String(Number(a.value.toPrecision(Math.max(3, a.sf?.[0] || 3))))), complex: () => a.values.map(z => `${z[0]}+(${z[1]})i`).join(', '), equation: () => a.value, ineq: () => `${a.variable} ${a.op} ${a.value}`, bits: () => a.value, choice: () => a.correct, expr: () => a.value + (a.plusC ? ' + c' : ''), set: () => a.values.map(v => one(a, v)).join(', '), list: () => a.values.map(v => one(a, v)).join(', '), region: () => a.value, text: () => a.value }[a.kind]?.());
+const wrong = a => ({ number: () => String(Number((a.value * 1.07 + 0.31).toPrecision(4))), complex: () => a.values.map(z => `${z[0] + 1}+(${z[1]})i`).join(','), equation: () => a.value.split('=')[0] + '=' + `(${a.value.split('=')[1]})+1`, ineq: () => `${a.variable} ${a.op === '>' ? '<' : '>'} ${a.value}`, bits: () => a.value.replace(/.$/, c => 1 - c), choice: () => (a.correct + 1) % a.options.length, expr: () => `(${a.value})*1.1+${a.vars[0]}/7` + (a.plusC ? ' + c' : ''), set: () => a.values.map(v => one(a, v * 1.13 + 0.37)).join(', '), list: () => a.values.map(v => one(a, v * 1.13 + 0.37)).join(', '), region: () => `${a.variable} > ${a.ends[0] + 0.5}`, text: () => a.value + 'Z' }[a.kind]?.());
+const corrupt = a => ({ number: () => ({ ...a, value: a.value * 1.07 + 0.31 }), complex: () => ({ ...a, values: a.values.map((z, i) => (i ? z : [z[0] + 1, z[1]])) }), equation: () => ({ ...a, value: `${a.value} + 1.7` }), expr: () => ({ ...a, value: `(${a.value})*1.1+${a.vars[0]}/7` }), set: () => ({ ...a, values: a.values.map((v, i) => (i ? v : v * 1.13 + 0.37)) }), list: () => ({ ...a, values: a.values.map((v, i) => (i === a.values.length - 1 ? v * 1.13 + 0.37 : v)) }), region: () => ({ ...a, value: `${a.variable} > ${a.ends[0] + 0.5}` }), text: () => ({ ...a, value: a.value + 'Z' }), bits: () => ({ ...a, value: a.value.replace(/.$/, c => 1 - c) }), choice: () => ({ ...a, correct: (a.correct + 1) % a.options.length }) }[a.kind]?.());
 for (const [t, v] of jobs) {
   const bad = m => fails.push(`${t.id}/${v.id}: ${m}`), texts = new Set(), fixed = t.theory && t.variants.length && (v.contexts || t.contexts).length === 1; let worst = 0;
-  for (let seed = 1; seed <= SEEDS; seed++) {
+  for (let seed = 1; seed <= (t.fixed ? 1 : SEEDS); seed++) {
     const ctxs = v.contexts || t.contexts, cx = ctxs[seed % ctxs.length], q = build(t.id, v.id, cx, seed);
     if (!q) { bad(`seed ${seed}: no question passed its check`); continue; }
-    worst = Math.max(worst, q.attempts); texts.add(q.stem + q.parts.map(p => p.prompt + (p.answer.options || []).slice().sort().join()).join() + (q.diagram || ''));
+    worst = Math.max(worst, q.attempts); texts.add(q.stem + JSON.stringify(q.parts.map(p => p.answer.value ?? p.answer.values ?? '')) + q.parts.map(p => p.prompt + (p.answer.options || []).slice().sort().join()).join() + (q.diagram || ''));
     if (JSON.stringify(q) !== JSON.stringify(build(t.id, v.id, cx, seed))) bad(`seed ${seed}: not repeatable`);
+    // Corrupt each answer in turn: the second method must notice every one.
+    if (q.check && !t.theory && seed <= 25) q.parts.forEach((p, i) => { const m = corrupt(p.answer); if (!m) return; const c = { ...q, parts: q.parts.map((x, j) => (j === i ? { ...x, answer: m } : x)) }; let ok; try { ok = t.verify(c); } catch { ok = false; } if (ok) bad(`part ${i}: the second method does not notice a wrong answer`); });
+    if (!t.theory && !t.verify) bad('has no second method'); if (t.theory && !q.parts.some(p => p.answer.kind === 'self')) bad('marked as written but has nothing to self-mark');
     if (q.marks !== v.marks) bad(`seed ${seed}: ${q.marks} marks but declared ${v.marks}`);
     if (q.hints.length !== 3) bad('needs 3 hints'); if (!q.mistake || !q.solution.length || !TOPICS[q.topic] || !q.minutes) bad('missing field');
     q.parts.forEach((p, i) => {
@@ -33,11 +38,11 @@ for (const [t, v] of jobs) {
       if (t.subject === 'cs' && !q.rawText && /\d\.\d{9,}/.test(s)) bad(`seed ${seed}: ugly number in "${s.slice(0, 110)}"`);
       if (/1\\pi|\b1[xyi]\b|\+ -|- -|\d e[-+]\d/.test(s.replace(/<[^>]+>/g, '')) && !/<pre/.test(s)) { const m = s.match(/(?<![\d}.])1\\pi|(?<![\d.])1[xyi]\b|\+ -|- -/); if (m) bad(`seed ${seed}: untidy "${m[0]}" in "${s.slice(0, 120)}"`); }
     }
-    if (!t.theory) cases.push({ type: t.id, variant: v.id, seed, params: q.params, answers: q.parts.map(p => { const a = p.answer; return { kind: a.kind, value: a.value, values: a.values, op: a.op, choice: a.kind === 'choice' ? a.options[a.correct] : undefined }; }) });
+    if (!t.theory && !q.check) cases.push({ type: t.id, variant: v.id, seed, params: q.params, answers: q.parts.map(p => { const a = p.answer; return { kind: a.kind, value: a.value, values: a.values, op: a.op, choice: a.kind === 'choice' ? a.options[a.correct] : undefined }; }) });
   }
-  if (!fixed && texts.size < 12) bad(`only ${texts.size} different questions from ${SEEDS} seeds`);
-  rows.push(`${(t.id + '/' + v.id).padEnd(26)} ${SEEDS} seeds  ${String(texts.size).padStart(3)} different`);
+  if (!fixed && !t.fixed && texts.size < (t.few || 12)) bad(`only ${texts.size} different questions from ${SEEDS} seeds`);
+  rows.push(`${(t.id + '/' + v.id).padEnd(26)} ${t.fixed ? 1 : SEEDS} seeds  ${String(texts.size).padStart(3)} different`);
 }
-if (out) writeFileSync(out, JSON.stringify({ cases, rows, fails, variants: jobs.length }));
+if (out) writeFileSync(out, JSON.stringify({ cases, rows, fails, variants: jobs.length, built: jobs.reduce((n, [t]) => n + (t.fixed ? 1 : SEEDS), 0) }));
 else { console.log(rows.join('\n')); console.log([...new Set(fails)].slice(0, 40).join('\n')); console.log(`${jobs.length} variants, ${fails.length} failures`); }
 process.exitCode = fails.length ? 1 : 0;

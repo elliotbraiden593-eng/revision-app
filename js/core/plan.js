@@ -1,5 +1,5 @@
 // Chooses questions: practice sets, the 20-minute "What should I do now?" session, and mocks.
-import { CATALOGUE, SUBJECTS, TOPICS, build } from './registry.js';
+import { CATALOGUE, SUBJECTS, TOPICS, ALL_TOPICS, build } from './registry.js';
 import { randomSeed } from './rng.js';
 import { dueReviews } from './schedule.js';
 
@@ -29,7 +29,7 @@ export function targetLevel(state, topic) {
   for (let l = 1; l <= 3; l++) if ((recent(l) ?? 0) >= 0.7) lvl = l + 1;
   return lvl;
 }
-export const matching = (state, f) => available(state).filter(c => (!f.subject || c.subject === f.subject) && (!f.topic || c.topic === f.topic) && (!f.level || c.level === f.level) && (!f.maxMinutes || minutes(c) <= f.maxMinutes) && (f.theory !== false || !c.theory));
+export const matching = (state, f) => available(state).filter(c => (!f.subject || c.subject === f.subject) && (!f.unit || TOPICS[c.topic].unit === f.unit) && (!f.topic || c.topic === f.topic) && (!f.level || c.level === f.level) && (!f.maxMinutes || minutes(c) <= f.maxMinutes) && (f.theory !== false || !c.theory));
 export function practice(state, f, rand = Math.random) {
   let pool = matching(state, f);
   const seen = {}; for (const a of state.attempts || []) seen[`${a.typeId}|${a.variantId}|${a.contextId}`] = (seen[`${a.typeId}|${a.variantId}|${a.contextId}`] || 0) + 1;
@@ -71,21 +71,25 @@ export function whatNow(state, now = Date.now(), budget = 20, rand = Math.random
 /** Turn catalogue entries into real questions. Anything that fails its check is dropped. */
 export const realise = items => items.map(c => build(c.typeId, c.variantId, c.contextId, c.seed ?? randomSeed())).filter(Boolean);
 
+const refs = (...pre) => Object.keys(ALL_TOPICS).filter(k => pre.some(p => k.startsWith(p)));
+const PURE = refs('pure:'), CORE = refs('further:'), CS1 = refs('cs:4.1.', 'cs:4.2.', 'cs:4.3.', 'cs:4.4.', 'cs:4.13'), CS2 = refs('cs:4.5.', 'cs:4.6.', 'cs:4.7.', 'cs:4.8', 'cs:4.9.', 'cs:4.10', 'cs:4.11', 'cs:4.12');
 export const PAPERS = [
-  { id: '9MA0/01', subject: 'maths', name: 'Maths Paper 1: Pure', minutes: 120, sections: [{ name: 'Pure Mathematics', marks: 100, topics: [] }] },
-  { id: '9MA0/02', subject: 'maths', name: 'Maths Paper 2: Pure', minutes: 120, sections: [{ name: 'Pure Mathematics', marks: 100, topics: [] }] },
-  { id: '9MA0/03', subject: 'maths', coverage: 'friction and Newton\'s second law on slopes', name: 'Maths Paper 3: Statistics and Mechanics', minutes: 120, sections: [{ name: 'Section A: Statistics', marks: 50, topics: [] }, { name: 'Section B: Mechanics', marks: 50, topics: ['maths:8.2', 'maths:8.6'] }] },
-  { id: '9FM0/01', subject: 'further', coverage: 'loci in the complex plane', name: 'Further Maths Paper 1: Core Pure 1', minutes: 90, sections: [{ name: 'Core Pure', marks: 75, topics: ['further:2.7'] }] },
-  { id: '9FM0/02', subject: 'further', coverage: 'loci in the complex plane', name: 'Further Maths Paper 2: Core Pure 2', minutes: 90, sections: [{ name: 'Core Pure', marks: 75, topics: ['further:2.7'] }] },
-  { id: '9FM0/3C', subject: 'further', name: 'Further Mechanics 1', minutes: 90, sections: [{ name: 'Further Mechanics 1', marks: 75, topics: [] }] },
-  { id: '9FM0/3D', subject: 'further', name: 'Decision Mathematics 1', minutes: 90, sections: [{ name: 'Decision Mathematics 1', marks: 75, topics: [] }] },
-  { id: '7517/1', subject: 'cs', name: 'Computer Science Paper 1 (on screen)', minutes: 150, sections: [{ name: 'Paper 1', marks: 100, topics: [] }] },
-  { id: '7517/2', subject: 'cs', coverage: 'the binary number system', name: 'Computer Science Paper 2', minutes: 150, sections: [{ name: 'Paper 2', marks: 100, topics: Object.keys(TOPICS).filter(k => k.startsWith('cs:')) }] }
+  { id: '9MA0/01', subject: 'maths', name: 'Maths Paper 1: Pure', minutes: 120, sections: [{ name: 'Pure Mathematics', marks: 100, topics: PURE }] },
+  { id: '9MA0/02', subject: 'maths', name: 'Maths Paper 2: Pure', minutes: 120, sections: [{ name: 'Pure Mathematics', marks: 100, topics: PURE }] },
+  { id: '9MA0/03', subject: 'maths', name: 'Maths Paper 3: Statistics and Mechanics', minutes: 120, sections: [{ name: 'Section A: Statistics', marks: 50, topics: refs('stats:') }, { name: 'Section B: Mechanics', marks: 50, topics: refs('maths:') }] },
+  { id: '9FM0/01', subject: 'further', name: 'Further Maths Paper 1: Core Pure 1', minutes: 90, sections: [{ name: 'Core Pure', marks: 75, topics: CORE }] },
+  { id: '9FM0/02', subject: 'further', name: 'Further Maths Paper 2: Core Pure 2', minutes: 90, sections: [{ name: 'Core Pure', marks: 75, topics: CORE }] },
+  { id: '9FM0/3C', subject: 'further', name: 'Further Mechanics 1', minutes: 90, sections: [{ name: 'Further Mechanics 1', marks: 75, topics: refs('fm1:') }] },
+  { id: '9FM0/3D', subject: 'further', name: 'Decision Mathematics 1', minutes: 90, sections: [{ name: 'Decision Mathematics 1', marks: 75, topics: refs('d1:') }] },
+  { id: '7517/1', subject: 'cs', name: 'Computer Science Paper 1 (on screen)', minutes: 150, sections: [{ name: 'Paper 1', marks: 100, topics: CS1 }], note: 'The real paper also uses a program released in advance, which this cannot copy.' },
+  { id: '7517/2', subject: 'cs', name: 'Computer Science Paper 2', minutes: 150, sections: [{ name: 'Paper 2', marks: 100, topics: CS2 }] }
 ];
+/** How many of a paper's specification points can appear, with the topics that are switched on. */
+export function coverage(state, paper, all) { const off = new Set(all ? [] : state.notTaught || []), t = paper.sections.flatMap(x => x.topics); return { on: t.filter(k => TOPICS[k] && !off.has(k)).length, total: t.length }; }
 /** Choose questions adding to exactly `target` marks, with as many different types as possible. */
 export function exactMarks(pool, target, rand = Math.random) {
   for (let go = 0; go < 60; go++) {
-    const order = pool.map(c => ({ c, r: rand() - (c.level >= 3 ? 0.25 : 0) })).sort((a, b) => a.r - b.r).map(x => x.c), out = [], types = {}, vars = new Set(); let left = target;
+    const order = pool.map(c => ({ c, r: rand() - (c.level >= 3 ? 0.25 : 0) + (c.theory ? 0.1 : 0) })).sort((a, b) => a.r - b.r).map(x => x.c), out = [], types = {}, vars = new Set(); let left = target;
     for (let cap = 1; cap <= 4 && left; cap++) for (const c of order) {
       const vk = `${c.typeId}|${c.variantId}`;
       if (c.marks > left || vars.has(vk) || (types[c.typeId] || 0) >= cap) continue;
@@ -98,8 +102,8 @@ export function exactMarks(pool, target, rand = Math.random) {
   return null;
 }
 /** Build a mock. Sections with no questions yet are left out and the time is cut to match. */
-export function mock(state, paperId, rand = Math.random) {
-  const paper = PAPERS.find(p => p.id === paperId), pool = available(state).filter(c => !c.typeId.startsWith('cs-code')), full = paper.sections.reduce((s, x) => s + x.marks, 0);
+export function mock(state, paperId, rand = Math.random, all = false) {
+  const paper = PAPERS.find(p => p.id === paperId), pool = available(all ? { ...state, notTaught: [] } : state).filter(c => paperId === '7517/1' || !c.typeId.startsWith('cs-code')), full = paper.sections.reduce((s, x) => s + x.marks, 0);
   const sections = [];
   for (const s of paper.sections) {
     const picked = exactMarks(pool.filter(c => s.topics.includes(c.topic)), s.marks, rand);
@@ -109,5 +113,5 @@ export function mock(state, paperId, rand = Math.random) {
   }
   if (!sections.length) return null;
   const marks = sections.reduce((n, s) => n + s.marks, 0);
-  return { paper, sections, marks, minutes: Math.round(paper.minutes * marks / full), complete: marks === full, coverage: paper.coverage || null, questions: sections.flatMap(s => s.questions) };
+  return { paper, sections, marks, minutes: Math.round(paper.minutes * marks / full), complete: marks === full, questions: sections.flatMap(s => s.questions) };
 }

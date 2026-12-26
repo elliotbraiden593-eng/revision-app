@@ -9,7 +9,7 @@ export class RNG {
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   }
   int(a, b) { return a + Math.floor(this.next() * (b - a + 1)); }
-  nz(a, b) { let v; do v = this.int(a, b); while (v === 0); return v; }
+  nz(a, b) { if (b === undefined) { b = a; a = -a; } let v; do v = this.int(a, b); while (v === 0); return v; }
   pick(arr) { return arr[Math.floor(this.next() * arr.length)]; }
   chance(p) { return this.next() < p; }
   shuffle(arr) {

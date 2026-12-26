@@ -1,5 +1,5 @@
 // Everything is kept on this device in IndexedDB. Nothing is sent anywhere.
-const fresh = () => ({ v: 1, attempts: [], reviews: {}, notTaught: [], reports: [], approved: {}, settings: { theme: 'auto' }, lastBackup: 0 });
+const fresh = () => ({ v: 1, attempts: [], reviews: {}, notTaught: [], known: [], reports: [], approved: {}, settings: { theme: 'auto' }, lastBackup: 0 });
 export let state = fresh();
 export let session = null;
 export let saved = true;
@@ -29,7 +29,9 @@ export function readBackup(text) {
   return { ...fresh(),
     attempts: arr(s.attempts).filter(a => a && typeof a.topic === 'string' && n(a.marks) && n(a.score) && n(a.at)),
     reviews: Object.fromEntries(Object.entries(obj(s.reviews)).filter(([, r]) => r && n(r.due) && n(r.stage) && typeof r.typeId === 'string')),
-    notTaught: arr(s.notTaught).filter(x => typeof x === 'string'), reports: arr(s.reports).filter(r => r && typeof r.typeId === 'string'),
+    notTaught: arr(s.notTaught).filter(x => typeof x === 'string'), known: arr(s.known).filter(x => typeof x === 'string'), reports: arr(s.reports).filter(r => r && typeof r.typeId === 'string'),
     approved: obj(s.approved), settings: { theme: ['auto', 'light', 'dark'].includes(s.settings?.theme) ? s.settings.theme : 'auto' }, lastBackup: n(s.lastBackup) ? s.lastBackup : 0 };
 }
 export const replaceState = s => { state = s; return save(); };
+/** Topics met for the first time take their starting position: off if not taught yet. */
+export function meetTopics(topics) { const known = new Set(state.known || []), fresh = Object.keys(topics).filter(k => !known.has(k)); if (!fresh.length) return; state.known = [...known, ...fresh]; for (const k of fresh) if (topics[k].off && !state.notTaught.includes(k)) state.notTaught.push(k); return save(); }
