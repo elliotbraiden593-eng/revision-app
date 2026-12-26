@@ -1,0 +1,18 @@
+import { load } from './ui/store.js';
+import { toast } from './ui/dom.js';
+import { today, practicePage, mocks, progress, topicsPage, review, settings, applyTheme } from './ui/pages.js';
+import { sessionPage, printPage, leave } from './ui/session.js';
+const main = document.getElementById('main'), routes = { '': today, practice: practicePage, session: sessionPage, mocks, progress, topics: topicsPage, review, settings, print: printPage };
+function route(first) {
+  leave(); const [path, q = ''] = location.hash.replace(/^#\/?/, '').split('?'), page = routes[path] ? path : '';
+  document.body.dataset.page = page || 'today'; for (const a of document.querySelectorAll('nav.tabs a, .gear')) a.toggleAttribute('aria-current', a.getAttribute('href') === `#/${page}`) && a.setAttribute('aria-current', 'page');
+  document.querySelectorAll('dialog').forEach(d => d.close()); routes[page](main, new URLSearchParams(q)); window.scrollTo(0, 0);
+  document.title = `${main.querySelector('h1')?.textContent || 'Today'} – Revision`; if (first !== true) main.querySelector('h1')?.focus({ preventScroll: true });
+}
+await load(); applyTheme(); route(true); addEventListener('hashchange', route);
+document.addEventListener('storage-failed', () => toast('Your progress could not be saved. Check that the device has free space.'));
+if ('serviceWorker' in navigator) {
+  const had = !!navigator.serviceWorker.controller; let reloading = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (had && !reloading) { reloading = true; location.reload(); } });
+  navigator.serviceWorker.register('sw.js').then(reg => { const offer = w => toast('A new version is ready.', ['Update', () => w.postMessage('activate')]); if (reg.waiting && had) offer(reg.waiting); reg.addEventListener('updatefound', () => { const w = reg.installing; w.addEventListener('statechange', () => { if (w.state === 'installed' && navigator.serviceWorker.controller) offer(w); }); }); }).catch(() => {});
+}

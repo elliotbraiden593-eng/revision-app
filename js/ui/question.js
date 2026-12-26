@@ -1,0 +1,82 @@
+// Shows one question: answers, hints, marking, solution and mark scheme.
+import { h, T, btn, tex, render, plural, dialog, toast } from './dom.js';
+import { mark, preview } from '../core/marking.js';
+import { LEVELS, SUBJECTS, TOPICS } from '../core/registry.js';
+import { state, save } from './store.js';
+
+export const newAnswer = q => ({ in: q.parts.map(() => ''), res: q.parts.map(() => null), missed: q.parts.map(() => false), hints: 0, open: false, award: {}, sec: 0 });
+const rowsOf = (q, i) => q.markScheme.map((m, k) => ({ ...m, k })).filter(m => m.part === i);
+/** Which mark-scheme rows the student may still tick: all for self-marked parts, all but the last for a wrong answer. */
+const tickable = (q, a, i) => { const r = rowsOf(q, i); return q.parts[i].answer.kind === 'self' ? r : a.res[i]?.ok ? [] : r.slice(0, -1); };
+export function partScore(q, a, i) {
+  if (q.parts[i].answer.kind !== 'self' && a.res[i]?.ok) return Math.max(0, q.parts[i].marks - (a.missed[i] ? 1 : 0));
+  return tickable(q, a, i).filter(r => a.award[r.k]).length;
+}
+export const score = (q, a) => q.parts.reduce((s, _, i) => s + partScore(q, a, i), 0);
+export const allRight = (q, a) => q.parts.every((p, i) => p.answer.kind !== 'self' && a.res[i]?.ok);
+
+export function checkAll(q, a, final) {
+  q.parts.forEach((p, i) => { if (p.answer.kind === 'self' || a.res[i]?.ok) return; const blank = String(a.in[i] ?? '').trim() === ''; const r = blank ? { ok: false, blank: true } : mark(p.answer, a.in[i]); a.res[i] = r; if (!r.ok && !r.error && !blank && !final) a.missed[i] = true; });
+}
+export const tags = q => h('div', { class: 'tags' },
+  h('span', {}, `${SUBJECTS[q.subject].board.split(' ')[0]} ${SUBJECTS[q.subject].name}, ${q.ref} ${TOPICS[q.topic].name}`), h('span', {}, LEVELS[q.level]), h('span', {}, `About ${q.minutes} min`), h('span', {}, q.calc ? 'Calculator allowed' : 'No calculator'),
+  q.theory && !state.approved[q.typeId] ? h('span', { class: 'warn' }, 'Unreviewed') : null);
+
+const KEYS = { number: [['√', '√('], ['π', 'π'], ['^', '^'], ['/', '/'], ['(', '('], [')', ')']], complex: [['i', 'i'], ['√', '√('], ['/', '/'], ['(', '('], [')', ')'], [',', ', ']], equation: [['x', 'x'], ['y', 'y'], ['²', '^2'], ['√', '√('], ['=', '='], ['(', '('], [')', ')']], ineq: [['<', '<'], ['>', '>'], ['≤', '≤'], ['≥', '≥'], ['/', '/']] };
+const LABEL = { number: 'Answer', complex: 'Answer, such as 3 − 4i', equation: 'Equation', ineq: 'Inequality', bits: 'Bits' };
+function field(q, a, i, changed) {
+  const p = q.parts[i], A = p.answer, lock = a.open || a.res[i]?.ok, id = `a${i}`;
+  if (A.kind === 'choice') return h('fieldset', { class: 'choices', disabled: lock }, h('legend', { class: 'sr' }, 'Choose one'), A.options.map((o, k) => h('label', { class: 'choice' }, h('input', { type: 'radio', name: id, value: String(k), checked: a.in[i] !== '' && +a.in[i] === k, onchange: () => { a.in[i] = String(k); changed(); } }), T(o, 'span'))));
+  if (A.kind === 'self') {
+    if (a.in[i] === '' && A.code && !a.open) a.in[i] = q.code;
+    const t = h('textarea', { id, rows: A.code ? 12 : 4, class: A.code ? 'codebox' : '', readOnly: lock, spellcheck: A.code ? 'false' : 'true', autocapitalize: A.code ? 'off' : 'sentences', oninput: e => { a.in[i] = e.target.value; changed(); } }); t.value = a.in[i];
+    if (A.code) t.addEventListener('keydown', e => { if (e.key === 'Tab' && !e.shiftKey && !lock) { e.preventDefault(); t.setRangeText('    ', t.selectionStart, t.selectionEnd, 'end'); a.in[i] = t.value; changed(); } });
+    return h('div', { class: 'field' }, h('label', { for: id }, A.code ? 'Your code' : 'Your answer (or write it in the working space)'), t);
+  }
+  const pre = h('output', { class: 'preview', for: id }), show = () => { const s = A.kind === 'bits' || !inp.value.trim() ? '' : preview(A, inp.value); pre.innerHTML = s ? tex(s) : ''; };
+  const inp = h('input', { id, type: 'text', class: A.kind === 'bits' ? 'mono' : '', inputmode: A.kind === 'bits' ? 'numeric' : 'text', autocomplete: 'off', autocapitalize: 'off', autocorrect: 'off', spellcheck: 'false', readOnly: lock, oninput: () => { a.in[i] = inp.value; if (a.res[i] && !a.res[i].ok) { a.res[i] = null; inp.closest('.part').querySelector('.verdict')?.remove(); } show(); changed(); } }); inp.value = a.in[i];
+  const keys = !lock && KEYS[A.kind] ? h('div', { class: 'keys', role: 'group', 'aria-label': 'Symbols' }, KEYS[A.kind].map(([l, v]) => btn(l, () => { inp.focus(); inp.setRangeText(v, inp.selectionStart, inp.selectionEnd, 'end'); inp.dispatchEvent(new Event('input')); }, 'key', { onpointerdown: e => e.preventDefault() }))) : null;
+  show(); return h('div', { class: 'field' }, h('label', { for: id }, LABEL[A.kind] + (A.unit ? ` in ${A.unit}` : '')), h('div', { class: 'inrow' }, inp, pre), keys);
+}
+function verdict(q, a, i) {
+  const r = a.res[i]; if (!r || q.parts[i].answer.kind === 'self') return null;
+  if (r.ok) return h('p', { class: 'verdict good' }, h('b', {}, '✓ Right. '), a.missed[i] ? 'You needed more than one try, so one mark is not counted.' : r.note || '');
+  if (r.error) return h('p', { class: 'verdict warn' }, h('b', {}, 'Can’t read that. '), r.error);
+  if (r.blank) return h('p', { class: 'verdict warn' }, a.open ? 'No answer given.' : 'Nothing entered for this part yet.');
+  return h('p', { class: 'verdict bad' }, h('b', {}, '✗ Not right. '), r.note || (a.open ? '' : 'Check your working, or use a hint.'));
+}
+export const letters = 'abcdefg';
+/** The printed-paper part of a question. */
+export function paperPart(q, i, extra) {
+  const p = q.parts[i]; return h('div', { class: 'part' }, h('div', { class: 'ask' }, q.parts.length > 1 ? h('b', { class: 'letter' }, `(${letters[i]})`) : null, T(p.prompt, 'div', 'prompt'), h('span', { class: 'marks', 'aria-label': plural(p.marks, 'mark') }, `(${p.marks})`)), extra);
+}
+export function solutionBlock(q, a, ticked) {
+  return h('section', { class: 'solution', tabIndex: -1 }, h('h2', {}, 'Worked solution'), q.solutionDiagram ? T(q.solutionDiagram, 'div', 'figure') : null, h('div', { class: 'steps' }, q.solution.map(s => T(s))),
+    h('h2', {}, 'Mark scheme'), a && q.parts.some((_, i) => tickable(q, a, i).length) ? h('p', { class: 'muted' }, 'Compare your working and tick each mark you earned.') : null,
+    q.parts.map((p, i) => { const can = a ? tickable(q, a, i).map(r => r.k) : [], auto = a && a.res[i]?.ok;
+      return h('div', { class: 'ms' }, q.parts.length > 1 ? h('h3', {}, `Part (${letters[i]})`) : null, rowsOf(q, i).map((r, n, all) => h('label', { class: 'msrow' }, a ? h('input', { type: 'checkbox', disabled: !can.includes(r.k), checked: auto ? !(a.missed[i] && n === all.length - 1) : !!a.award[r.k], onchange: e => { a.award[r.k] = e.target.checked; ticked(); } }) : null, h('span', { class: 'code' }, r.code), T(r.text, 'span')))); }),
+    h('div', { class: 'mistake' }, h('h3', {}, 'Common mistake'), T(q.mistake)));
+}
+/** Interactive question. mode: 'learn' (hints and checking) or 'exam' (answers only). */
+export function questionView(q, a, number, mode, on) {
+  const box = h('article', { class: 'paper' });
+  const draw = focus => {
+    const hints = h('div', { class: 'hints', 'aria-live': 'polite' }, q.hints.slice(0, a.hints).map((t, k) => h('div', { class: 'hint' }, h('b', {}, `Hint ${k + 1}. `), T(t, 'span'))));
+    const selfOnly = q.parts.every(p => p.answer.kind === 'self'), done = allRight(q, a);
+    const controls = a.open || mode === 'exam' ? null : h('div', { class: 'row' },
+      selfOnly ? btn('Show mark scheme', reveal, 'primary') : done ? null : btn('Check', () => { checkAll(q, a); a.res.every((r, i) => r?.ok || q.parts[i].answer.kind === 'self') ? reveal() : (on.changed(), draw('.verdict.bad, .verdict.warn')); }, 'primary'),
+      a.hints < 3 ? btn(`Hint ${a.hints + 1} of 3`, () => { a.hints++; on.changed(); draw('.hint:last-child'); }) : null,
+      selfOnly ? null : btn('Show solution', reveal));
+    const total = h('p', { class: 'total' }, `(Total for Question ${number} is ${plural(q.marks, 'mark')})`), got = h('p', { class: 'got', 'aria-live': 'polite' }), tally = () => { got.replaceChildren(h('b', {}, `${score(q, a)} out of ${q.marks}`), ' marks for this question'); on.changed(); };
+    box.replaceChildren(tags(q), h('div', { class: 'qrow' }, h('b', { class: 'qnum' }, `${number}.`), h('div', { class: 'qbody' }, T(q.stem, 'div', 'stem'), q.diagram ? T(q.diagram, 'div', 'figure') : null, q.parts.map((_, i) => paperPart(q, i, h('div', {}, field(q, a, i, on.changed), verdict(q, a, i)))), total)), hints, controls || '', a.open ? solutionBlock(q, a, tally) : '', a.open ? got : '',
+      h('div', { class: 'foot' }, btn('Report this question', () => report(q), 'link'))); if (a.open) tally();
+    if (focus) { const f = box.querySelector(focus); if (f) { f.tabIndex = -1; f.focus({ preventScroll: true }); f.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); } }
+  };
+  function reveal() { checkAll(q, a, true); a.open = true; on.changed(); draw('.solution'); on.opened?.(); }
+  draw(); return box;
+}
+export function report(q, after) {
+  const why = h('select', { id: 'why' }, ['The answer is wrong', 'My right answer was not accepted', 'The wording is unclear', 'The diagram is wrong', 'Not on my specification', 'Something else'].map(x => h('option', {}, x))), note = h('textarea', { id: 'note', rows: 3 });
+  dialog('Report this question', h('div', {}, h('p', {}, 'This kind of question will not be shown again until the report is cleared in Settings.'), h('label', { for: 'why' }, 'What is wrong?'), why, h('label', { for: 'note' }, 'Details (optional)'), note), [['Cancel'], ['Report', async () => { state.reports.push({ typeId: q.typeId, variantId: q.variantId, contextId: q.contextId, seed: q.seed, title: q.title, why: why.value, note: note.value.slice(0, 1000), at: Date.now(), resolved: false }); await save(); toast('Reported. You can see it in Settings.'); after?.(); }, 'primary']]);
+}
+export { render };

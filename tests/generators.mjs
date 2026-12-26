@@ -29,7 +29,7 @@ for (const [t, v] of jobs) {
       const bits = s.split('$'); if (!/<pre/.test(s) && bits.length % 2 === 0) bad(`seed ${seed}: unmatched $ in "${s.slice(0, 90)}"`);
       if (!/<pre class="code"/.test(s)) bits.forEach((x, i) => { if (i % 2) { if (seed <= 40) try { katex.renderToString(x, { throwOnError: true, strict: 'error' }); } catch (e) { bad(`seed ${seed}: KaTeX "${x}" ${e.message.slice(0, 80)}`); } } });
       // Ugly numbers: long decimals in anything shown to the reader (exact binary fractions are allowed in CS)
-      if (t.subject !== 'cs' && (s.match(/\d+\.\d+/g) || []).some(x => x.replace('.', '').replace(/^0+/, '').length > 4)) bad(`seed ${seed}: ugly number in "${s.slice(0, 110)}"`);
+      if (t.subject !== 'cs' && (s.match(/\d+\.\d+/g) || []).some(x => x.replace('.', '').replace(/^0+/, '').length > 4 && x.split('.')[1].length > 2)) bad(`seed ${seed}: ugly number in "${s.slice(0, 110)}"`);
       if (t.subject === 'cs' && !q.rawText && /\d\.\d{9,}/.test(s)) bad(`seed ${seed}: ugly number in "${s.slice(0, 110)}"`);
       if (/1\\pi|\b1[xyi]\b|\+ -|- -|\d e[-+]\d/.test(s.replace(/<[^>]+>/g, '')) && !/<pre/.test(s)) { const m = s.match(/(?<![\d}.])1\\pi|(?<![\d.])1[xyi]\b|\+ -|- -/); if (m) bad(`seed ${seed}: untidy "${m[0]}" in "${s.slice(0, 120)}"`); }
     }

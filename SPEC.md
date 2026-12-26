@@ -246,7 +246,7 @@ Then stop for feedback.
 - [ ] 8.3 Weight, gravity and vertical motion
 - [ ] 8.4 Newton's third law, pulleys, connected particles, equilibrium
 - [ ] 8.5 Resultant forces and motion in a plane
-- [ ] 8.6 Friction, limiting friction, rough surfaces
+- [x] 8.6 Friction, limiting friction, rough surfaces
 
 **9 Moments**
 
@@ -268,7 +268,7 @@ Then stop for feedback.
 - [ ] 2.4 Argand diagrams
 - [ ] 2.5 Modulus-argument form
 - [ ] 2.6 Multiplying and dividing in modulus-argument form
-- [ ] 2.7 Loci and regions
+- [x] 2.7 Loci and regions
 - [ ] 2.8 De Moivre's theorem, multiple angles, sums of series
 - [ ] 2.9 Exponential form
 - [ ] 2.10 nth roots of a complex number
@@ -499,15 +499,15 @@ Then stop for feedback.
 - [ ] 4.5.2.1 Number bases: binary, decimal, hexadecimal
 - [ ] 4.5.3.1 Bits and bytes
 - [ ] 4.5.3.2 Units and prefixes
-- [ ] 4.5.4.1 Unsigned binary
-- [ ] 4.5.4.2 Unsigned binary addition and multiplication
-- [ ] 4.5.4.3 Two's complement
-- [ ] 4.5.4.4 Fixed point and floating point
-- [ ] 4.5.4.5 Rounding errors
-- [ ] 4.5.4.6 Absolute and relative errors
-- [ ] 4.5.4.7 Range and precision
-- [ ] 4.5.4.8 Normalisation
-- [ ] 4.5.4.9 Underflow and overflow
+- [x] 4.5.4.1 Unsigned binary
+- [x] 4.5.4.2 Unsigned binary addition and multiplication
+- [x] 4.5.4.3 Two's complement
+- [x] 4.5.4.4 Fixed point and floating point
+- [x] 4.5.4.5 Rounding errors
+- [x] 4.5.4.6 Absolute and relative errors
+- [x] 4.5.4.7 Range and precision
+- [x] 4.5.4.8 Normalisation
+- [x] 4.5.4.9 Underflow and overflow
 - [ ] 4.5.5.1 Character form of a digit
 - [ ] 4.5.5.2 ASCII and Unicode
 - [ ] 4.5.5.3 Error checking and correction

@@ -29,8 +29,9 @@ export function targetLevel(state, topic) {
   for (let l = 1; l <= 3; l++) if ((recent(l) ?? 0) >= 0.7) lvl = l + 1;
   return lvl;
 }
+export const matching = (state, f) => available(state).filter(c => (!f.subject || c.subject === f.subject) && (!f.topic || c.topic === f.topic) && (!f.level || c.level === f.level) && (!f.maxMinutes || minutes(c) <= f.maxMinutes) && (f.theory !== false || !c.theory));
 export function practice(state, f, rand = Math.random) {
-  let pool = available(state).filter(c => (!f.subject || c.subject === f.subject) && (!f.topic || c.topic === f.topic) && (!f.level || c.level === f.level) && (!f.maxMinutes || minutes(c) <= f.maxMinutes) && (f.theory !== false || !c.theory));
+  let pool = matching(state, f);
   const seen = {}; for (const a of state.attempts || []) seen[`${a.typeId}|${a.variantId}|${a.contextId}`] = (seen[`${a.typeId}|${a.variantId}|${a.contextId}`] || 0) + 1;
   pool = pool.map(c => ({ c, r: rand() + (seen[key(c)] || 0) })).sort((a, b) => a.r - b.r).map(x => x.c);
   const out = [], used = {}; let t = 0;

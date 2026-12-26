@@ -16,4 +16,4 @@ export function updateReviews(reviews, q, lostMarks, now) {
   }
   return reviews;
 }
-export const dueReviews = (reviews, now) => Object.values(reviews).filter(r => r.due <= now).sort((a, b) => a.due - b.due);
+export const dueReviews = (reviews, now = Date.now()) => Object.values(reviews).filter(r => r.due <= now).sort((a, b) => a.due - b.due);

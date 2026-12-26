@@ -51,6 +51,8 @@ export function build(typeId, variantId, contextId, seed) {
     const rng = new RNG(hash(`${typeId}|${variantId}|${ctx}|${seed}|${n}`));
     let q; q = t.make(rng, v, ctx);
     if (!q) continue;
+    // An exact 0 can come out as 1e-16 after sines and cosines.
+    for (const { answer: a } of q.parts) if (a.kind === 'complex') a.values = a.values.map(z => z.map(x => (Math.abs(x) < 1e-12 ? 0 : x)));
     const marks = q.parts.reduce((s, p) => s + p.marks, 0);
     Object.assign(q, { typeId, variantId, contextId: ctx, seed, attempts: n + 1, subject: t.subject, topic: v.topic || t.topic, title: t.title, level: v.level, marks, calc: q.calc ?? v.calc ?? t.calc ?? true, theory: !!(v.theory ?? t.theory) });
     q.ref = TOPICS[q.topic].ref;
