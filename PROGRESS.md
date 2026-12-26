@@ -53,6 +53,7 @@
 | 39 | Separate structures 6: Year 2 Statistics and Mechanics (log graphs, comparing models, setting a machine, p-values, sample size, vectors, projectiles that hit a target, hinges) | 3,580 |
 | 40 | Separate structures 7: Core Pure 2 and FM1 that are not taught yet (mean velocity, draining tanks, resonance, connected tanks, pendulum, springs on slopes, catapult) | 3,615 |
 | 41 | Separate structures 8: Computer Science topics that are not taught yet (robot paths, bridge puzzle, regular languages, test data at borders, assembly with shifts and masks, instruction sets, lists in C#) | 3,663 |
+| 42 | Separate structures 9: replacements in seven topics where two or three of the first 8 were nearly the same (halving an angle, two springs, a corner, wrong bit in a sum, all numbers of a small format, dependencies in a table) | 3,676 |
 
 ## Practise more like this
 Asked for by the owner after batch 23. No question was changed.
