@@ -60,14 +60,14 @@ export function sideDiff(eq) {
   return (x, y, z = 0.37 * x - 1.9 * y + 0.613) => cx.sub(evaluate(l, { x, y, z }), evaluate(r, { x, y, z }));
 }
 export function sameEquation(e1, e2) {
-  const f = sideDiff(e1), g = sideDiff(e2); let k = null;
+  const f = sideDiff(e1), g = sideDiff(e2); let k = null, n = 0;
   for (const [x, y] of PTS) {
     const a = f(x, y), b = g(x, y);
-    if (cx.abs(b) < 1e-9 || cx.abs(a) < 1e-12) return cx.abs(b) < 1e-9 && cx.abs(a) < 1e-9 ? k !== null : false;
+    if (cx.abs(b) < 1e-9 || cx.abs(a) < 1e-12) { if (cx.abs(b) < 1e-9 && cx.abs(a) < 1e-9) continue; return false; } // the point is on the curve
     const q = cx.div(a, b);
-    if (k === null) k = q; else if (cx.abs(cx.sub(q, k)) > 1e-7 * Math.max(1, cx.abs(k))) return false;
+    if (k === null) k = q; else if (cx.abs(cx.sub(q, k)) > 1e-7 * Math.max(1, cx.abs(k))) return false; n++;
   }
-  return true;
+  return n >= 4;
 }
 function markIneq(input, a) {
   const m = /^(.+?)(<=|>=|<|>)(.+)$/.exec(normalise(input).replace(/\s/g, ''));
@@ -88,7 +88,7 @@ function markBits(input, a) {
   if (g.replace('.', '').length !== a.value.replace('.', '').length) return { ok: false, note: `The answer needs ${a.value.replace('.', '').length} bits.` };
   return { ok: false };
 }
-const SAMPLES = [0.37, 0.71, 1.13, 1.59, 2.23, 0.083, 3.07, 4.41, -0.53, -1.27, 7.3, 0.021, 0.047, -0.036, 0.152];
+const SAMPLES = [0.37, 0.71, 1.13, 1.59, 2.23, 0.083, 3.07, 4.41, -0.53, -1.27, 7.3, 0.021, 0.047, -0.036, 0.152, 9.6, 13.7, -6.2, -11.4];
 const tryAt = (n, env) => { try { const v = evaluate(n, env); return Number.isFinite(v.re) && Number.isFinite(v.im) ? v : null; } catch (e) { if (/letter/.test(e.message)) throw e; return null; } };
 /** Same function? With plusC the two may differ by a constant, but the "+ c" must be there. */
 export function sameExpr(input, a) {

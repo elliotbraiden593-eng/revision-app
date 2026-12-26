@@ -14,4 +14,6 @@ import csTheory from './cs-theory.js';
 import csData from './cs-data.js';
 import csMachine from './cs-machine.js';
 import csTasks from './cs-tasks.js';
-export default [...stats, ...mechanics, ...csSystems, ...csNetwork, ...csDatabase, ...corePure1, ...corePure2, ...corePure3, ...decision, ...furtherMechanics, ...csProgramming, ...csStructures, ...csTheory, ...csData, ...csMachine, ...csTasks];
+import pure1 from './pure-1.js';
+import pure2 from './pure-2.js';
+export default [...stats, ...mechanics, ...csSystems, ...csNetwork, ...csDatabase, ...corePure1, ...corePure2, ...corePure3, ...decision, ...furtherMechanics, ...csProgramming, ...csStructures, ...csTheory, ...csData, ...csMachine, ...csTasks, ...pure1, ...pure2];
