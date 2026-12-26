@@ -26,7 +26,7 @@ export const BY_ID = Object.fromEntries(TYPES.map(t => [t.id, t]));
 
 /** Flat list of every distinct question: type x structural variant x context. */
 export const CATALOGUE = TYPES.flatMap(t => t.variants.flatMap(v => (v.contexts || t.contexts || ['plain']).map(c => ({
-  typeId: t.id, variantId: v.id, contextId: c, topic: v.topic || t.topic, subject: t.subject, level: v.level, marks: v.marks, theory: !!(v.theory ?? t.theory)
+  typeId: t.id, variantId: v.id, contextId: c, topic: v.topic || t.topic, subject: t.subject, level: v.level, marks: v.marks, theory: !!(v.theory ?? t.theory), ...(t.also ? { also: t.also } : {})
 }))));
 
 const BAD = /(?<!is )undefined|NaN|Infinity|\[object|(?<![Aa] )null(?! (hypothes|value|pointer|means)|\.)|--|\+ -|- -|-0(?![.\d])/;
@@ -50,7 +50,7 @@ export function build(typeId, variantId, contextId, seed) {
     for (const { answer: a } of q.parts) if (a.kind === 'complex') a.values = a.values.map(z => z.map(x => (Math.abs(x) < 1e-12 ? 0 : x)));
     const marks = q.parts.reduce((s, p) => s + p.marks, 0);
     Object.assign(q, { typeId, variantId, contextId: ctx, seed, attempts: n + 1, subject: t.subject, topic: v.topic || t.topic, title: t.title, level: v.level, marks, calc: q.calc ?? v.calc ?? t.calc ?? true, theory: !!(v.theory ?? t.theory) });
-    q.ref = TOPICS[q.topic].ref;
+    q.ref = TOPICS[q.topic].ref; if (t.also) q.also = t.also;
     q.minutes = Math.max(1, Math.round(marks * SUBJECTS[t.subject].minPerMark * (v.slow || 1)));
     if (!q.theory && !(t.verify && t.verify(q))) continue;
     if (textProblems(q).length) continue;

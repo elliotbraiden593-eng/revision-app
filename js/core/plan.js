@@ -7,7 +7,8 @@ const key = c => `${c.typeId}|${c.variantId}|${c.contextId}`;
 const minutes = c => Math.max(1, Math.round(c.marks * SUBJECTS[c.subject].minPerMark));
 export function available(state) {
   const off = new Set(state.notTaught || []), hidden = new Set((state.reports || []).filter(r => !r.resolved).map(r => `${r.typeId}|${r.variantId}`));
-  return CATALOGUE.filter(c => !off.has(c.topic) && !hidden.has(`${c.typeId}|${c.variantId}`));
+  // A question that mixes topics needs all of them to be switched on.
+  return CATALOGUE.filter(c => !off.has(c.topic) && !c.also?.some(k => off.has(k)) && !hidden.has(`${c.typeId}|${c.variantId}`));
 }
 /** Score per topic: marks won / marks tried, most recent attempts counting more. */
 export function topicStats(state) {
@@ -76,22 +77,25 @@ export const realise = items => items.map(c => build(c.typeId, c.variantId, c.co
 const refs = (...pre) => Object.keys(ALL_TOPICS).filter(k => pre.some(p => k.startsWith(p)));
 const PURE = refs('pure:'), CORE = refs('further:'), CS1 = refs('cs:4.1.', 'cs:4.2.', 'cs:4.3.', 'cs:4.4.', 'cs:4.13'), CS2 = refs('cs:4.5.', 'cs:4.6.', 'cs:4.7.', 'cs:4.8', 'cs:4.9.', 'cs:4.10', 'cs:4.11', 'cs:4.12');
 export const PAPERS = [
-  { id: '9MA0/01', subject: 'maths', name: 'Maths Paper 1: Pure', minutes: 120, sections: [{ name: 'Pure Mathematics', marks: 100, topics: PURE }] },
-  { id: '9MA0/02', subject: 'maths', name: 'Maths Paper 2: Pure', minutes: 120, sections: [{ name: 'Pure Mathematics', marks: 100, topics: PURE }] },
-  { id: '9MA0/03', subject: 'maths', name: 'Maths Paper 3: Statistics and Mechanics', minutes: 120, sections: [{ name: 'Section A: Statistics', marks: 50, topics: refs('stats:') }, { name: 'Section B: Mechanics', marks: 50, topics: refs('maths:') }] },
-  { id: '9FM0/01', subject: 'further', name: 'Further Maths Paper 1: Core Pure 1', minutes: 90, sections: [{ name: 'Core Pure', marks: 75, topics: CORE }] },
-  { id: '9FM0/02', subject: 'further', name: 'Further Maths Paper 2: Core Pure 2', minutes: 90, sections: [{ name: 'Core Pure', marks: 75, topics: CORE }] },
-  { id: '9FM0/3C', subject: 'further', name: 'Further Mechanics 1', minutes: 90, sections: [{ name: 'Further Mechanics 1', marks: 75, topics: refs('fm1:') }] },
-  { id: '9FM0/3D', subject: 'further', name: 'Decision Mathematics 1', minutes: 90, sections: [{ name: 'Decision Mathematics 1', marks: 75, topics: refs('d1:') }] },
-  { id: '7517/1', subject: 'cs', name: 'Computer Science Paper 1 (on screen)', minutes: 150, sections: [{ name: 'Paper 1', marks: 100, topics: CS1 }], note: 'The real paper also uses a program released in advance, which this cannot copy.' },
-  { id: '7517/2', subject: 'cs', name: 'Computer Science Paper 2', minutes: 150, sections: [{ name: 'Paper 2', marks: 100, topics: CS2 }] }
+  { id: '9MA0/01', subject: 'maths', name: 'Maths Paper 1: Pure', minutes: 120, sections: [{ name: 'Pure Mathematics', marks: 100, long: 4, topics: PURE }] },
+  { id: '9MA0/02', subject: 'maths', name: 'Maths Paper 2: Pure', minutes: 120, sections: [{ name: 'Pure Mathematics', marks: 100, long: 4, topics: PURE }] },
+  { id: '9MA0/03', subject: 'maths', name: 'Maths Paper 3: Statistics and Mechanics', minutes: 120, sections: [{ name: 'Section A: Statistics', marks: 50, long: 2, topics: refs('stats:') }, { name: 'Section B: Mechanics', marks: 50, long: 2, topics: refs('maths:') }] },
+  { id: '9FM0/01', subject: 'further', name: 'Further Maths Paper 1: Core Pure 1', minutes: 90, sections: [{ name: 'Core Pure', marks: 75, long: 4, topics: CORE }] },
+  { id: '9FM0/02', subject: 'further', name: 'Further Maths Paper 2: Core Pure 2', minutes: 90, sections: [{ name: 'Core Pure', marks: 75, long: 4, topics: CORE }] },
+  { id: '9FM0/3C', subject: 'further', name: 'Further Mechanics 1', minutes: 90, sections: [{ name: 'Further Mechanics 1', marks: 75, long: 4, topics: refs('fm1:') }] },
+  { id: '9FM0/3D', subject: 'further', name: 'Decision Mathematics 1', minutes: 90, sections: [{ name: 'Decision Mathematics 1', marks: 75, long: 4, topics: refs('d1:') }] },
+  { id: '7517/1', subject: 'cs', name: 'Computer Science Paper 1 (on screen)', minutes: 150, sections: [{ name: 'Paper 1', marks: 100, long: 4, topics: CS1 }], note: 'The real paper also uses a program released in advance, which this cannot copy.' },
+  { id: '7517/2', subject: 'cs', name: 'Computer Science Paper 2', minutes: 150, sections: [{ name: 'Paper 2', marks: 100, long: 4, topics: CS2 }] }
 ];
 /** How many of a paper's specification points can appear, with the topics that are switched on. */
 export function coverage(state, paper, all) { const off = new Set(all ? [] : state.notTaught || []), t = paper.sections.flatMap(x => x.topics); return { on: t.filter(k => TOPICS[k] && !off.has(k)).length, total: t.length }; }
-/** Choose questions adding to exactly `target` marks, with as many different types as possible. */
-export function exactMarks(pool, target, rand = Math.random) {
+/** A long question, like the ones that carry most of the marks in the real papers. */
+export const LONG = 8;
+/** Choose questions adding to exactly `target` marks, with as many different types as possible. The first `long` of them are long questions on different topics, if there are enough. */
+export function exactMarks(pool, target, rand = Math.random, long = 0) {
   for (let go = 0; go < 60; go++) {
-    const order = pool.map(c => ({ c, r: rand() - (c.level >= 3 ? 0.25 : 0) + (c.theory ? 0.1 : 0) })).sort((a, b) => a.r - b.r).map(x => x.c), out = [], types = {}, vars = new Set(); let left = target;
+    const order = pool.map(c => ({ c, r: rand() - (c.level >= 3 ? 0.25 : 0) + (c.theory ? 0.1 : 0) })).sort((a, b) => a.r - b.r).map(x => x.c), out = [], types = {}, vars = new Set(), first = new Set(); let left = target;
+    for (const c of order) { if (out.length >= long) break; if (c.marks < LONG || c.marks > left * .6 || types[c.typeId] || first.has(c.topic)) continue; out.push(c); first.add(c.topic); vars.add(`${c.typeId}|${c.variantId}`); types[c.typeId] = 1; left -= c.marks; }
     for (let cap = 1; cap <= 4 && left; cap++) for (const c of order) {
       const vk = `${c.typeId}|${c.variantId}`;
       if (c.marks > left || vars.has(vk) || (types[c.typeId] || 0) >= cap) continue;
@@ -108,7 +112,7 @@ export function mock(state, paperId, rand = Math.random, all = false) {
   const paper = PAPERS.find(p => p.id === paperId), pool = available(all ? { ...state, notTaught: [] } : state).filter(c => paperId === '7517/1' || !c.typeId.startsWith('cs-code')), full = paper.sections.reduce((s, x) => s + x.marks, 0);
   const sections = [];
   for (const s of paper.sections) {
-    const picked = exactMarks(pool.filter(c => s.topics.includes(c.topic)), s.marks, rand);
+    const picked = exactMarks(pool.filter(c => s.topics.includes(c.topic)), s.marks, rand, s.long);
     if (!picked) continue;
     const qs = realise(picked).sort((a, b) => a.level - b.level || a.marks - b.marks);
     if (qs.reduce((n, q) => n + q.marks, 0) === s.marks) sections.push({ name: s.name, marks: s.marks, questions: qs });

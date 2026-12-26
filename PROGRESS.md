@@ -1,6 +1,6 @@
 # Progress
 
-**Now:** every topic in the three specifications is built, with at least three question types each. The next job is more variety, because the count is still below the 5,000 target (run `npm run count`).
+**Now:** stage 3, depth. No new features. The order is the owner's: (1) long exam questions, (2) three C# skeleton programs for Computer Science Paper 1, (3) at least two A* challenge questions in every topic where that level makes sense, starting with Statistics, Mechanics and Core Pure, (4) every topic with only 3 distinct questions up to at least 8, with new structures. After each batch: run all tests, show the owner the new count and 3 sample questions, update this file, commit.
 
 ## Done
 - Interview, official specs, topic checklist (SPEC.md)
@@ -8,11 +8,21 @@
 - Stage 2: all other topics: Statistics, Mechanics, Core Pure, FM1, D1, Computer Science 4.1 to 4.13 (with C# tasks) and Pure
 - Topics that the owner has not been taught are switched off at first (third element `1` in `js/core/topics.js`). They can be switched on in Topics.
 
+## Stage 3 batches
+| Batch | What was added | Distinct questions after it |
+|---|---|---|
+| Before | | 1,809 |
+| 1 | 29 long Maths questions of 10 to 14 marks (15 Pure, 6 Statistics, 8 Mechanics). Mocks now start with several long questions | 1,865 |
+
 ## Next
-1. Put the app on GitHub Pages if it is not there yet: public repository, Settings, Pages, deploy from branch `main`, folder `/ (root)`.
-2. Feedback: does the PDF and the stylus work well on the Galaxy tablet with Goodnotes? Which questions are wrong or unclear (use "Report this question")?
-3. More distinct questions towards 5,000. Add structures and contexts, not only new numbers. Start with Exam-style and A* challenge in Computer Science, then Core Pure, Statistics and Mechanics.
-4. The owner approves the written questions in the app (Topics, Review questions).
+1. The rest of stage 3, in the order above.
+2. Feedback from the owner on the stylus, on PDFs in Goodnotes, and on any wrong or unclear questions.
+3. The owner approves the written questions in the app (Topics, Review questions).
+
+## Long questions and mocks
+- Long means 8 marks or more (`LONG` in `js/core/plan.js`). `long` in each paper section says how many a mock tries to use, on different topics.
+- `also: ['pure:7.3']` lists the other topics that a question needs. It stays hidden until all of them are switched on, so include long questions that need only taught topics.
+- They are in `js/topics/long-*.js`.
 
 ## Adding question types
 Most topics use the short form in `js/core/kit.js`. Look at any file in `js/topics/` for examples.
