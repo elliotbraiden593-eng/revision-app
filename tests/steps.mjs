@@ -38,8 +38,9 @@ const simpson = (f, a, b, n = 60) => { let s = f(a) + f(b); for (let i = 1; i < 
 function value(src, env, x, x0) {
   if (!env.P$) { const e0 = env; env = t => { const e = e0(t); return e.P || !(e.ev || e.rv || /P\s*\(/.test(src)) ? e : { ...e, P: z => prob(z, e) }; }; env.P$ = true; }
   // Functions in env are functions of x. The ones in fn are used with a bracket: F(60) needs fn: { F }.
-  const at = t => ({ ...Object.fromEntries(Object.entries({ a: 1.3, b: .7, ...env(t) }).map(([k, v]) => [k, typeof v === 'function' && k !== 'P' ? v(t) : v])), ...env(t).fn });
-  const raw = env(x), extra = {}; let n = 0, s = src;
+  // fP is for a quantity with the name P that changes, such as a population. P itself is kept for probabilities.
+  const at = t => ({ ...Object.fromEntries(Object.entries({ a: 1.3, b: .7, ...env(t) }).map(([k, v]) => [k, typeof v === 'function' && k !== 'P' ? v(t) : v])), ...(env(t).fP ? { P: env(t).fP(t) } : {}), ...env(t).fn });
+  const raw = env(x), extra = {}; if (raw.fP) raw.P = raw.fP; let n = 0, s = src;
   const put = v => { const k = `qq${'abcdefghij'[n++]}`; extra[k] = v; return `{\\${k}}`; };
   // Determinants: \det\mathbf{A} from env.mat, or \begin{vmatrix} ... \end{vmatrix}.
   s = s.replace(/\\det\s*(\\mathbf\{\w+\}|\\begin\{pmatrix\}[\s\S]*?\\end\{pmatrix\}|\((?:[^()]|\([^()]*\))*\))|\\begin\{vmatrix\}([\s\S]*?)\\end\{vmatrix\}/g, (_, M, body) => put(matrix(M ? `\\det(${M})` : `\\det(\\begin{pmatrix}${body}\\end{pmatrix})`, raw.mat || {}, z => evz(z, env, x, x0)).s[0]));
@@ -52,7 +53,7 @@ function value(src, env, x, x0) {
     s = s.slice(0, m.index) + put(simpson(t => value(body, env, t, x0) * (v === 'x' ? 1 : deriv(g, t)), x0, x)) + s.slice(i + 1 + nm[0].length);
   }
   // dv/dx, or dv/dt if env gives t as a function: t: t => t. A vector is written as \text{vecr} here.
-  s = s.replace(/\\frac\{d(?:([a-zA-Z])|\\text\{(\w+)\})\}\{d\\?([a-z]+)\}/g, (_, v, w, u) => { const f = raw[v || w]; return put(w && f === 0 ? 0 : typeof f === 'function' && (u === 'x' || typeof raw[u] === 'function') ? deriv(f, x) / (u === 'x' ? 1 : deriv(raw[u], x)) : NaN); });
+  s = s.replace(/\\frac\{d(?:(?:\\(?=theta|phi))?([a-zA-Z]|theta|phi)|\\text\{(\w+)\})\}\{d\\?([a-z]+)\}/g, (_, v, w, u) => { const f = raw[v || w]; return put(w && f === 0 ? 0 : typeof f === 'function' && (u === 'x' || typeof raw[u] === 'function') ? deriv(f, x) / (u === 'x' ? 1 : deriv(raw[u], x)) : NaN); });
   // d2y/dx2 and d3y/dx3: env has the functions d2y and d3y.
   // Any other letters: the function in env is differentiated twice.
   s = s.replace(/\\frac\{d\^(\d)([a-zA-Z])\}\{d([a-z])\^\1\}/g, (_, n, v, u) => { if (raw[`d${n}${v}`]) return put(raw[`d${n}${v}`](x)); let f = raw[v]; if (typeof f !== 'function' || (u !== 'x' && typeof raw[u] !== 'function')) return put(NaN); for (let k = 0; k < +n; k++) { const g = f; f = z => deriv(g, z, 2e-3) / (u === 'x' ? 1 : deriv(raw[u], z)); } return put(f(x)); });
