@@ -136,11 +136,14 @@ The owner's rules: one line for the method and why, every step on its own line, 
 
 - What the check can read is in `tests/steps.mjs`, `tests/latex.mjs` and `tests/prob.mjs`. For probability: `ev` (events, `P(A \cap B)`), `rv` (`X` binomial, normal or a table), `sumx`, `EX`, `VarX`, `p1`, `mu1`. `fn: { F }` is for a function with a bracket. `env` gets the number of the part as its second argument. Something that is only true under a condition must be written in words.
 - Helpers in `js/core/kit.js`: `r3` (adds "(3 s.f.)" if the value is rounded), `cut` (a fraction and its simplest form), `bpd`, `bcd`, `ncd`, `invn` (what to enter on the calculator). Diagrams in `js/core/draw.js`: `normal`, `ptree`, `venn`, `venn3`. Give the diagram as `sd` in the solution.
+- `js/core/working.js` also has: `full` (for topics that do not use `pack`), `S3` (adds "(3 s.f.)" after a value from `sf`), `S4` (a value in the middle of the working, 4 significant figures), `G2` (the note that 2 significant figures are accepted because of $g = 9.8$) and `BAL`.
+- The check can also read vectors (`env.vec`), derivatives in $t$ (`t: t => t` in `env`) and equations that are only true at certain values (`env.roots`). Well-known formulas such as $v^2 = u^2 + 2as$ may be quoted as they are. Where friction is called $F$, write "resultant force = $ma$".
 
 | Batch | Rewritten | Short ones left |
 |---|---|---|
 | Examples | `fr-angled` push and pull, `stats-ztest`, `pu8_5-parts`, `cp-ind-series`, `pu8_7-partial` | 1,662 |
 | Statistics | Every question type in the ten Statistics sections (theory questions have model answers and are left out) | 1,532 |
+| Mechanics, part 1 | Everything in `mechanics.js` and `friction.js` | 1,446 |
 
 ## Practise more like this
 Asked for by the owner after batch 23. No question was changed.

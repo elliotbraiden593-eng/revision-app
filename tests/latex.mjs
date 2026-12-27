@@ -27,6 +27,7 @@ export function ev(src, env = {}, bool = false) {
       const w = t[i++], name = w === '\\operatorname' ? raw().replace(/ /g, '') : w.slice(1); let p = null, base = null; if (!FN[name]) throw new Error(`function ${name}`);
       for (;;) { if (peek() === '^') { i++; p = group(); } else if (peek() === '_') { i++; base = C(ev(raw(), env)); } else break; }
       let a; if (peek() === '(') a = primary(); else if (peek() === '|') a = primary(); else { if (peek() === '-') throw new Error('minus after function'); a = post(primary()); while (starts() && !isFn(peek()) && !['\\cdot', '\\times', '\\div', '/', '(', '|', '\\mathbf'].includes(peek())) a = mul(a, post(primary())); }
+      if (p && p[0] === -1 && !p[1] && FN[`arc${name}`]) return FN[`arc${name}`](a); // sin^{-1} is the inverse, not 1/sin
       let v = FN[name](a); if (base) v = div(ln(a), ln(base)); return p ? pow(v, p) : v;
     }
     return post(primary());
@@ -45,7 +46,7 @@ export function ev(src, env = {}, bool = false) {
     if (x === '\\sum' || x === '\\int') return big(x === '\\int');
     if (x === '\\pi') return [Math.PI, 0]; if (isFn(x)) { i--; return factor(); }
     let k = x === '\\bar' ? `bar ${raw()}` : x === '\\mathbf' || x === '\\overrightarrow' || x === '\\ddot' || x === '\\dot' ? (y => (x === '\\ddot' ? `ddot ${y}` : x === '\\dot' ? `dot ${y}` : y))(raw()) : x.startsWith('\\text{') ? x.slice(6, -1) : x[0] === '\\' ? x.slice(1) : x;
-    if (k === 'P' && peek() === '(') { let d = 0, o = []; do { if (t[i] === '(') d++; if (t[i] === ')') d--; o.push(t[i++]); } while (d); return C(env.P(o.slice(1, -1).join(' '))); }
+    if (k === 'P' && peek() === '(' && typeof env.P === 'function') { let d = 0, o = []; do { if (t[i] === '(') d++; if (t[i] === ')') d--; o.push(t[i++]); } while (d); return C(env.P(o.slice(1, -1).join(' '))); }
     if (peek() === '_') { i++; const at = i; if (typeof env[k] === 'function') return C(env[k](ev(raw(), env)[0])); i = at; k += `_${raw().replace(/\\/g, '').replace(/ /g, '')}`; } while (peek() === "'") { i++; k += "'"; }
     if (peek() === '^' && t[i + 1] === '*') { i += 2; k += '*'; }
     if (!(k in env) && env.$fn && k in env.$fn) return C(env.$fn[k](env.$v));

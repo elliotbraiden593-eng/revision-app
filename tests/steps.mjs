@@ -24,7 +24,7 @@ const sides = s => {
   }
   return [o.map(x => x.trim()), ops];
 };
-const tidy = s => s.replace(/\\dfrac|\\tfrac/g, '\\frac').replace(/\\dbinom/g, '\\binom').replace(/\\displaystyle|\\limits/g, '').replace(/\\([gln]e)q(?![a-z])/g, '\\$1').replace(/\\mathrm\{P\}/g, 'P').replace(/(\d)\\%/g, '$1 \\cdot 0.01').replace(/\\(?=\s)/g, '').replace(/\\Big(?=[[\]])/g, '').trim();
+const tidy = s => s.replace(/\\dfrac|\\tfrac/g, '\\frac').replace(/\\frac(\d)(\d)/g, '\\frac{$1}{$2}').replace(/\\dbinom/g, '\\binom').replace(/\\displaystyle|\\limits/g, '').replace(/\\([gln]e)q(?![a-z])/g, '\\$1').replace(/\\mathrm\{P\}/g, 'P').replace(/(\d)\\%/g, '$1 \\cdot 0.01').replace(/\\(?=\s)/g, '').replace(/\\Big(?=[[\]])/g, '').trim();
 const deriv = (f, x, h = 1e-4) => (f(x - 2 * h) - 8 * f(x - h) + 8 * f(x + h) - f(x + 2 * h)) / 12 / h;
 const simpson = (f, a, b, n = 60) => { let s = f(a) + f(b); for (let i = 1; i < n; i++) s += f(a + (b - a) * i / n) * (i % 2 ? 4 : 2); return s * (b - a) / n / 3; };
 
@@ -43,7 +43,8 @@ function value(src, env, x, x0) {
     const body = s.slice(m.index + 4, i), v = s[i + 1], g = t => (v === 'x' ? t : env(t)[v](t));
     s = s.slice(0, m.index) + put(simpson(t => value(body, env, t, x0) * (v === 'x' ? 1 : deriv(g, t)), x0, x)) + s.slice(i + 2);
   }
-  s = s.replace(/\\frac\{d([a-z])\}\{dx\}/g, (_, v) => put(typeof raw[v] === 'function' ? deriv(raw[v], x) : NaN));
+  // dv/dx, or dv/dt if env gives t as a function: t: t => t. A vector is written as \text{vecr} here.
+  s = s.replace(/\\frac\{d(?:([a-z])|\\text\{(\w+)\})\}\{d([a-z])\}/g, (_, v, w, u) => { const f = raw[v || w]; return put(w && f === 0 ? 0 : typeof f === 'function' && (u === 'x' || typeof raw[u] === 'function') ? deriv(f, x) / (u === 'x' ? 1 : deriv(raw[u], x)) : NaN); });
   // Sums of data and expected values: env has sumx, sumx2 (squares), sumfx, sumf, EX, EX2, VarX. From a table of probabilities they are worked out.
   s = s.replace(/\\sum\s*([a-z]{1,2})(\^2|\^\{2\})?(?![_a-z])/g, (_, v, sq) => put(raw[`sum${v}${sq ? 2 : ''}`]));
   s = s.replace(/\\mathrm\{(E|Var)\}\(([^()]*)\)/g, (_, k, a) => { const n = k + a.replace(/[^A-Za-z0-9]/g, ''); if (n in raw) return put(raw[n]); const v = Object.keys(raw.rv || {}).find(z => new RegExp(`${z}(?![a-z])`).test(a)), t = v && support(raw.rv[v]); if (!t) throw new Error(`no value for ${n}`); const f = x1 => val(ev(a, { ...raw, [v]: x1 })), m = t.reduce((z, [y, p]) => z + p * f(y), 0); return put(k === 'E' ? m : t.reduce((z, [y, p]) => z + p * (f(y) - m) ** 2, 0)); });
@@ -65,10 +66,23 @@ const slack = (src, f) => {
 };
 const HOLDS = { '=': (a, b, t) => Math.abs(a - b) <= t, '\\equiv': (a, b, t) => Math.abs(a - b) <= t, '\\approx': (a, b, t) => Math.abs(a - b) <= 3 * t || (Number.isInteger(b) && Math.abs(a - b) <= .5 + t), '<': (a, b) => a < b, '\\lt': (a, b) => a < b, '>': (a, b) => a > b, '\\gt': (a, b) => a > b, '\\le': (a, b, t) => a <= b + t, '\\ge': (a, b, t) => a >= b - t, '\\ne': (a, b, t) => Math.abs(a - b) > t };
 
+// Vectors: env.vec gives them as lists, { a: [1, 2], AB: [3, 0, 1], r_1: [...] }. A line with vectors is checked one part at a time. |a| is worked out first.
+const COL = /\\begin\{pmatrix\}([^&]*?)\\end\{pmatrix\}/g;
+const isVec = (s, V) => s.search(COL) >= 0 || [...s.matchAll(/\\(?:mathbf|overrightarrow)\{(\w+)\}(?:_\{?(\w+)\}?)?/g)].some(m => 'ijk'.includes(m[1]) || (m[2] ? `${m[1]}_${m[2]}` : m[1]) in V);
+const axis = (s, n) => s.replace(COL, (_, b) => `(${b.split('\\\\')[n]?.trim() || 0})`).replace(/\\(?:mathbf|overrightarrow)\{(\w+)\}/g, '\\text{vec$1}');
+const axisEnv = (E, n) => ({ ...E, ...Object.fromEntries(Object.entries(E.vec || {}).map(([k, v]) => [`vec${k}`, v[n] ?? 0])), veci: +(n === 0), vecj: +(n === 1), veck: +(n === 2) });
+const sizes = (s, E, x) => s.replace(/\|([^|]+)\|/g, (m, X) => (isVec(X, E.vec || {}) ? `(${Math.hypot(...[0, 1, 2].map(n => value(tidy(axis(X, n)), () => axisEnv(E, n), x, x))).toFixed(9)})` : m));
+// The standard formulas are quoted as they are. What is put into them is checked.
+const LAWS = new Set(['F=ma', '\\mathbf{F}=m\\mathbf{a}', 'v=u+at', 'v^2=u^2+2as', 's=ut+\\frac{1}{2}at^2', 's=vt-\\frac{1}{2}at^2', 's=\\frac{1}{2}(u+v)t']);
+
 /** Checks A = B = C. A line that starts with "=" carries on from the line before. */
 function chain(s, q, part, prev, sf3) {
   // Plus or minus: one of the two signs must give a true line.
   if (s.includes('\\pm')) { try { return chain(s.replace(/\\pm/g, '+'), q, part, prev, sf3); } catch { return chain(s.replace(/\\pm/g, '-'), q, part, prev, sf3); } }
+  if (LAWS.has(tidy(s).replace(/\s/g, ''))) return prev;
+  const E0 = q.env((q.at || [1])[0], part); if (isVec(s, E0.vec || {})) {
+    s = sizes(s, E0, (q.at || [1])[0]); if (isVec(s, E0.vec || {})) { let r; const before = prev?.vec; for (const n of [0, 1, 2]) r = chain(axis(before && /^\s*=/.test(s) ? before + s : s, n), { ...q, env: (x, i) => axisEnv(q.env(x, i), n) }, part, null, sf3); return { ...r, vec: sides(s)[0].pop() }; }
+  }
   const [p, ops] = sides(tidy(s)); let on = false;
   if (!ops.length) return { last: p[0], diff: /\\int(?!\s*_)/.test(p[0]) };
   if (p[0] === '') { if (!prev) throw new Error('starts with = but nothing is before it'); p[0] = prev.last; on = prev.diff; }
@@ -79,6 +93,10 @@ function chain(s, q, part, prev, sf3) {
     ops.forEach((o, i) => { const [a, e] = r[i], [b, g] = r[i + 1]; if (!HOLDS[o](a, b, e + g + 2e-6 * Math.max(1, Math.abs(a)))) throw new Error(`${p[i]} is ${a}, but ${p[i + 1]} is ${b}`); });
   }
   checked++; return { last: p[p.length - 1], diff };
+}
+/** env.roots: values of t (or x) that a question asks for. A line such as 2t - 6 = 0 only has to be true for one of them. */
+function atRoots(s, q, part, prev, sf3) {
+  try { return chain(s, q, part, prev, sf3); } catch (e) { for (const at of q.env((q.at || [1])[0], part).roots || []) try { return chain(s, { ...q, at: [at] }, part, prev, sf3); } catch { /* try the next one */ } throw e; }
 }
 // “Let y = 0” is a choice, not a fact, so it does not have to be true for the values in env.
 const SET = /^\\?[a-zA-Z]+(_\w|_\{\w+\})?\s*=\s*[^=]+$/, WHEN = /\b([Ll]et|[Ww]hen|[Ff]or|[Aa]t|[Pp]ut|[Ii]f|with|[Uu]ses?|limit,|assume that)\s*$/i;
@@ -103,7 +121,7 @@ function read(text, q, part, prev) {
       const t = s.trim().slice(1); try { value(sides(tidy(t))[0][0], x => q.env(x, part), (q.at || [1])[0], 0); prev = chain(t, q, part, null); } catch (e) { throw new Error(`$${s}$: ${e.message}`); }
       continue;
     }
-    try { prev = chain(s, q, part, prev, /^-?[\d.]+$/.test(sides(tidy(s))[0].pop()) && Number(/^[^$]{0,12}\(([234]) s\.f\.\)/.exec(b[i + 1] || '')?.[1])); } catch (e) { if (!cond) throw new Error(`$${s}$: ${e.message}`); }
+    try { prev = atRoots(s, q, part, prev, /^-?[\d.]+$/.test(sides(tidy(s))[0].pop()) && Number(/^[^$]{0,12}\(([234]) s\.f\.\)/.exec(b[i + 1] || '')?.[1])); } catch (e) { if (!cond) throw new Error(`$${s}$: ${e.message}`); }
   }
   return prev;
 }

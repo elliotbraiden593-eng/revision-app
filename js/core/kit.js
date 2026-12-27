@@ -11,7 +11,7 @@ const split = (ms, cs) => { if (cs) return ['1 mark', ms]; const m = /^([MABE]\d
 const plain = a => (a.kind === 'choice' ? a.options[a.correct] : a.kind === 'self' ? null : a.values ?? a.value);
 function conv(o, cs) {
   if (!o) return null; const d = tidy;
-  const scheme = o.p.flatMap(([, , ...ms], part) => ms.map(x => { const [code, all] = split(x, cs), [text, note] = all.split(' || '); return { part, code, text: d(text), ...(note ? { note: d(note) } : {}) }; })); // 'M1 working || what is also accepted'
+  const scheme = o.p.flatMap(([, , ...ms], part) => ms.map(x => { const [code, all] = split(x, cs), [text, note] = all.split(/ \|\|(?: |$)/); return { part, code, text: d(text), ...(note ? { note: d(note) } : {}) }; })); // 'M1 working || what is also accepted'
   return { params: {}, stem: d(o.q), diagram: o.d, solutionDiagram: o.s.sd ?? o.sd, hints: o.h.map(d), ...(Array.isArray(o.s) ? { solution: o.s.map(d) } : working(o.s, scheme, o.p.length)), mistake: d(o.m), calc: o.calc, code: o.code,
     parts: o.p.map(([prompt, answer, ...ms]) => ({ prompt: d(prompt), marks: ms.length, answer: answer.kind === 'choice' ? { ...answer, options: answer.options.map(d) } : answer.model ? { ...answer, model: d(answer.model) } : answer })),
     markScheme: scheme, check: o.ok, ...(o.sql ? { sql: o.sql } : {}), ...(o.run ? { run: o.run } : {}) };
