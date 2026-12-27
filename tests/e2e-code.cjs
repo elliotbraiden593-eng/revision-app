@@ -1,8 +1,8 @@
 // The C# practice pages in real Chromium, with the real compiler. Each check uses its own browser context. Run: node tests/e2e-code.cjs "part of a name|another part"
-const { chromium } = require('playwright'), assert = require('node:assert/strict'), { overflow, contrast } = require('./look.cjs');
+const { chromium } = require('playwright'), assert = require('node:assert/strict'), { overflow, contrast, patient } = require('./look.cjs');
 (async () => {
   const { serve } = await import('./serve.mjs'), K = await import('../js/core/code.js'), { CACHE, FILES } = await import('../js/run/files.js');
-  const srv = await serve(0), url = `http://127.0.0.1:${srv.address().port}/`, b = await chromium.launch(), errors = []; let hits = []; srv.on('request', q => hits.push(q.url));
+  const srv = await serve(0), url = `http://127.0.0.1:${srv.address().port}/`, b = await chromium.launch(), errors = []; let hits = []; await patient(b); srv.on('request', q => hits.push(q.url));
   const open = async (hash = '', o = {}) => { const c = await b.newContext({ viewport: { width: 1280, height: 860 }, ...o }), p = await c.newPage(); p.setDefaultTimeout(20000); p.on('pageerror', e => errors.push(e.message)); p.on('console', m => m.type() === 'error' && !/Failed to load resource|ERR_INTERNET/.test(m.text()) && errors.push(m.text())); await p.goto(url + hash); await p.waitForSelector('main h1'); return p; };
   const but = (p, name) => p.getByRole('button', { name, exact: true }), state = p => p.evaluate(async () => JSON.parse(JSON.stringify((await import('/js/ui/store.js')).state)));
   const ex = async (id, o) => { const p = await open(`#/exercise?id=${id}`, o); await p.waitForSelector('.cm-content'); return p; };
