@@ -13,7 +13,7 @@ export const lenw = v => `\\sqrt{${v.map(x => `${fb(x)}^2`).join(' + ')}}`;
 /** a + 3\lambda, the row of a line. */
 export const row1 = (a, d, s = '\\lambda') => (!d ? num4(a) : a ? `${num4(a)} ${sg(d, s)}` : lin([d], [s]));
 
-const times = (k, v) => (k === 1 ? fq(v) : k === -1 ? `-${fb(v)}` : `${num4(k)} \\times ${fb(v)}`);
+const times = (k, v) => (k === 1 ? fq(v) : k === -1 && v ? `-${fb(v)}` : `${num4(k)} \\times ${fb(v)}`);
 const only = (k, name, rhs, v) => `$${lin([k], [name])} = ${fq(rhs)}$${k === 1 ? '' : `, so $${name} = ${fq(v)}$`}`;
 /** Solves p0 X + p1 Y = p2 and q0 X + q1 Y = q2. n: the names, v: the values, l: how the equations are called. */
 export function sim2(p, q, n, v, l = ['(1)', '(2)']) {

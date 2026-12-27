@@ -151,6 +151,7 @@ The owner's rules: one line for the method and why, every step on its own line, 
 | Further Mechanics 1 | Every FM1 question type: `further-mechanics.js`, `fm-plus-1.js`, and the FM1 types in `astar-further.js`, `long-further.js`, `more-core-5.js`, `more-core-6.js`, `more-extra.js` and `more-applied-1.js` | 1,281 |
 | Core Pure, part 1 | Everything in `core-pure-1.js`: proof by induction, complex numbers, matrices, roots of polynomials, series (2.7 is in `loci.js`, still to do) | 1,200 |
 | Core Pure, part 2 | Everything in `core-pure-2.js`: volumes, improper integrals, mean values, inverse trig functions, vectors, polar coordinates | 1,148 |
+| Core Pure, part 3 | Everything in `core-pure-3.js`: hyperbolic functions, first and second order differential equations, simple harmonic motion, damping, pairs of equations. Four new graphs in solutions | 1,103 |
 
 ## Practise more like this
 Asked for by the owner after batch 23. No question was changed.

@@ -52,9 +52,15 @@ function value(src, env, x, x0) {
     s = s.slice(0, m.index) + put(simpson(t => value(body, env, t, x0) * (v === 'x' ? 1 : deriv(g, t)), x0, x)) + s.slice(i + 1 + nm[0].length);
   }
   // dv/dx, or dv/dt if env gives t as a function: t: t => t. A vector is written as \text{vecr} here.
-  s = s.replace(/\\frac\{d(?:([a-z])|\\text\{(\w+)\})\}\{d\\?([a-z]+)\}/g, (_, v, w, u) => { const f = raw[v || w]; return put(w && f === 0 ? 0 : typeof f === 'function' && (u === 'x' || typeof raw[u] === 'function') ? deriv(f, x) / (u === 'x' ? 1 : deriv(raw[u], x)) : NaN); });
+  s = s.replace(/\\frac\{d(?:([a-zA-Z])|\\text\{(\w+)\})\}\{d\\?([a-z]+)\}/g, (_, v, w, u) => { const f = raw[v || w]; return put(w && f === 0 ? 0 : typeof f === 'function' && (u === 'x' || typeof raw[u] === 'function') ? deriv(f, x) / (u === 'x' ? 1 : deriv(raw[u], x)) : NaN); });
   // d2y/dx2 and d3y/dx3: env has the functions d2y and d3y.
-  s = s.replace(/\\frac\{d\^(\d)y\}\{dx\^\1\}/g, (_, n) => put(raw[`d${n}y`](x)));
+  // Any other letters: the function in env is differentiated twice.
+  s = s.replace(/\\frac\{d\^(\d)([a-zA-Z])\}\{d([a-z])\^\1\}/g, (_, n, v, u) => { if (raw[`d${n}${v}`]) return put(raw[`d${n}${v}`](x)); let f = raw[v]; if (typeof f !== 'function' || (u !== 'x' && typeof raw[u] !== 'function')) return put(NaN); for (let k = 0; k < +n; k++) { const g = f; f = z => deriv(g, z, 2e-3) / (u === 'x' ? 1 : deriv(raw[u], z)); } return put(f(x)); });
+  // d/dx of what is in the bracket.
+  for (let m; (m = /\\frac\{d\}\{d\\?([a-z]+)\}\s*(?:\\left)?\(/.exec(s));) {
+    let d = 1, i = m.index + m[0].length; const j = i; for (; d && i < s.length; i++) d += s[i] === '(' ? 1 : s[i] === ')' ? -1 : 0;
+    const body = s.slice(j, i - 1).replace(/\\right$/, ''), u = m[1]; s = s.slice(0, m.index) + put(deriv(z => value(body, env, z, x0), x) / (u === 'x' ? 1 : deriv(raw[u], x))) + s.slice(i);
+  }
   // Sums of data and expected values: env has sumx, sumx2 (squares), sumfx, sumf, EX, EX2, VarX. From a table of probabilities they are worked out.
   s = s.replace(/\\sum\s*([a-z]{1,2})(\^2|\^\{2\})?(?![_a-z])/g, (_, v, sq) => put(raw[`sum${v}${sq ? 2 : ''}`]));
   s = s.replace(/\\mathrm\{(E|Var)\}\(([^()]*)\)/g, (_, k, a) => { const n = k + a.replace(/[^A-Za-z0-9]/g, ''); if (n in raw) return put(raw[n]); const v = Object.keys(raw.rv || {}).find(z => new RegExp(`${z}(?![a-z])`).test(a)), t = v && support(raw.rv[v]); if (!t) throw new Error(`no value for ${n}`); const f = x1 => val(ev(a, { ...raw, [v]: x1 })), m = t.reduce((z, [y, p]) => z + p * f(y), 0); return put(k === 'E' ? m : t.reduce((z, [y, p]) => z + p * (f(y) - m) ** 2, 0)); });

@@ -209,6 +209,7 @@ test('full working: marks go to the steps in order, and damaged copies are left 
 test('shared steps: equations with two letters, scalar products and a normal', async () => {
   const { lin, dotw, row1, sim2, normal2 } = await import('../js/core/solve.js');
   assert.equal(lin([3, -1, 0], ['x', 'y', 'z']), '3x - y'); assert.equal(lin([0, 0], ['x', 'y']), '0'); assert.equal(dotw([1, -2], [0, -3]), '1 \\times 0 + (-2) \\times (-3)'); assert.equal(row1(4, -1), '4 - \\lambda'); assert.equal(row1(0, 2), '2\\lambda');
+  for (const st of sim2([-1, 8, 16], [-8, -1, -2], ['P', 'Q'], [0, 2])) assert.doesNotMatch(st[0], /-0/); // a value of 0 with -1 in front of it
   const two = sim2([2, 3, 12], [4, -1, 10], ['x', 'y'], [3, 2]).map(s => s[0]); assert.equal(two[0], '2 × (1) − (2): $7y = 14$, so $y = 2$'); assert.match(two[1], /and \$x = 3\$$/); assert.match(sim2([2, 0, 6], [1, 1, 4], ['x', 'y'], [3, 1])[0][0], /^Equation \(1\): \$2x = 6\$, so \$x = 3\$/);
   const n = normal2([1, 0, 2], [0, 1, -1], [2, -1, -1]).map(s => s[0]); assert.equal(n.length, 3); assert.equal(n[0], '$a + 2c = 0$ (1) and $b - c = 0$ (2)'); assert.match(n[2], /A normal is/);
 });
