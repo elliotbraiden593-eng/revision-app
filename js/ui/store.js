@@ -4,11 +4,12 @@
 // The database version stays 1, so that an update never has to wait for another open tab.
 import { cleanLog } from '../core/methods.js';
 import { cleanCards } from '../core/cards.js';
+import { cleanPlanner, freshPlanner } from '../core/planner.js';
 import { SIZES } from '../core/eraser.js';
 import { countOf, MINUTES } from '../core/sets.js';
 import { packInk, unpackInk, toText, cleanEntry, cleanBody, cleanPen } from '../core/mistakes.js';
 import { cleanSaved, cleanWork, cleanMock, cleanMockBody, MOCKS } from '../core/saved.js';
-const fresh = () => ({ v: 1, attempts: [], reviews: {}, notTaught: [], known: [], reports: [], approved: {}, mistakes: [], saved: [], mocks: [], methods: { log: [], round: null }, cards: { seen: {}, own: [], round: null }, settings: { theme: 'auto' }, lastBackup: 0 });
+const fresh = () => ({ v: 1, attempts: [], reviews: {}, notTaught: [], known: [], reports: [], approved: {}, mistakes: [], saved: [], mocks: [], methods: { log: [], round: null }, cards: { seen: {}, own: [], round: null }, planner: freshPlanner(), settings: { theme: 'auto' }, lastBackup: 0 });
 export let state = fresh();
 export let session = null;
 export let saved = true;
@@ -91,11 +92,11 @@ export function readBackup(text) {
     attempts: arr(s.attempts).filter(a => a && typeof a.topic === 'string' && n(a.marks) && n(a.score) && n(a.at)),
     reviews: Object.fromEntries(Object.entries(obj(s.reviews)).filter(([, r]) => r && n(r.due) && n(r.stage) && typeof r.typeId === 'string')),
     notTaught: arr(s.notTaught).filter(x => typeof x === 'string'), known: arr(s.known).filter(x => typeof x === 'string'), reports: arr(s.reports).filter(r => r && typeof r.typeId === 'string'),
-    approved: obj(s.approved), methods: s.methods ? { log: cleanLog(s.methods.log), round: null } : null, cards: s.cards ? cleanCards(s.cards) : null, settings: cleanSettings(s.settings), lastBackup: n(s.lastBackup) ? s.lastBackup : 0 } };
+    approved: obj(s.approved), methods: s.methods ? { log: cleanLog(s.methods.log), round: null } : null, cards: s.cards ? cleanCards(s.cards) : null, planner: s.planner ? cleanPlanner(s.planner) : null, settings: cleanSettings(s.settings), lastBackup: n(s.lastBackup) ? s.lastBackup : 0 } };
 }
-/** Puts an imported backup in place, all in one step. A backup from before the Mistake book, "Pick the method", the flashcards, saved questions or past mocks leaves those parts on this device as they are. Returns false, with nothing changed, if there is not enough space. */
+/** Puts an imported backup in place, all in one step. A backup from before the Mistake book, "Pick the method", the flashcards, saved questions, past mocks or the planner leaves those parts on this device as they are. Returns false, with nothing changed, if there is not enough space. */
 export async function replaceAll({ state: s, book, works = new Map() }) {
-  const before = state; state = { ...s, settings: { ...before.settings, ...s.settings }, methods: s.methods || before.methods, cards: s.cards || before.cards, saved: s.saved || before.saved, mocks: s.mocks || before.mocks, ...(book ? {} : { mistakes: before.mistakes }) };
+  const before = state; state = { ...s, settings: { ...before.settings, ...s.settings }, methods: s.methods || before.methods, cards: s.cards || before.cards, planner: s.planner || before.planner, saved: s.saved || before.saved, mocks: s.mocks || before.mocks, ...(book ? {} : { mistakes: before.mistakes }) };
   try { await tx('kv', 'readwrite', kv => { if (book) { kv.delete(BOOK()); for (const [id, x] of book) { kv.put(x.body, `m:${id}`); if (x.pen) kv.put(x.pen, `p:${id}`); } } for (const k of [...(s.saved ? ['s', 't'] : []), ...(s.mocks ? ['x', 'y'] : [])]) kv.delete(IDBKeyRange.bound(`${k}:`, `${k};`, false, true)); for (const [k, v] of works) kv.put(v, k); kv.put(state, 'state'); }); return true; } catch { state = before; return false; }
 }
 /** Topics met for the first time take their starting position: off if not taught yet. */

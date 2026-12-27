@@ -11,6 +11,7 @@ import { ink } from './ink.js';
 import { saveButton, follow, answered, askSaved, isSaved, readSaved } from './saved.js';
 import { keepPast, openedLine, modeTag } from './mocks.js';
 import { workOf, findSaved } from '../core/saved.js';
+import { report } from '../core/planner.js';
 import { fixMistake } from './book.js';
 import { moreButton, moreSummary } from './more.js';
 const cache = new Map();
@@ -66,11 +67,16 @@ const addTime = () => { const a = session?.answers[session.i]; if (a && shownAt)
 function record(k, s = session) {
   const q = get(s.items[k]), a = s.answers[k]; if (s.finished[k] || !q) return; s.finished[k] = true; const got = score(q, a), lost = lostMarks(q, a), mode = s.more ? 'more' : s.book ? 'retry' : s.exam ? (s.practice ? 'mockp' : 'mock') : 'practice', now = Date.now(), key = `${s.id}:${k}`;
   if (isSaved(q)) { if (s === session) inkEl?.flush(); answered(q, a, got, getInk(key).then(d => !!d?.strokes?.length)); }
-  state.attempts.push({ at: now, topic: q.topic, typeId: q.typeId, variantId: q.variantId, contextId: q.contextId, level: q.level, marks: q.marks, score: got, hints: a.hints, sec: Math.round(a.sec), mode });
+  state.attempts.push({ at: now, topic: q.topic, typeId: q.typeId, variantId: q.variantId, contextId: q.contextId, level: q.level, marks: q.marks, score: got, hints: a.hints, sec: Math.round(a.sec), mode }); toPlan(s);
   if (s.more) reviewsAfterMore(state.reviews, q, lost, now, s.more.from); else if (!s.book || lost || state.reviews[reviewKey(q)]?.seed === q.seed) updateReviews(state.reviews, q, lost, now); // a right answer from the Mistake book only counts for the repeat of this exact question
   if (!lost) return save();
   const m = entry(q, a, got, mode, now), { reason, note, inkOpen, ...mine } = a; state.mistakes.push(m); if (s === session) inkEl?.flush();
   return saveMistake(m, JSON.parse(JSON.stringify({ q: freeze(q), a: mine })), `${s.id}:${k}`).then(warnLow);
+}
+/** Tells the planner about the questions that are done, and with `end` that the planned session is over. */
+function toPlan(s, end) {
+  if (!s.plan) return; const did = s.items.map((it, k) => [s.finished[k] && get(it), s.answers[k]]).filter(x => x[0]), sum = f => did.reduce((n, x) => n + f(...x), 0);
+  report(state.planner, s.plan, { n: did.length, marks: sum(q => q.marks), score: sum(score), sec: sum((q, a) => a.sec) }, end); if (end) save();
 }
 let warned = false;
 /** Says once each time the app is opened that the space on the device is nearly used up. */
@@ -123,12 +129,12 @@ function page(main) {
   const streak = to => runOf(right(s).slice(0, to).filter((_, k) => s.finished[k] || !isSaved(get(s.items[k])))), run = s.more?.goal === 'run' ? streak(s.i) : null; // a question that was saved for later does not break the row
   shownAt = Date.now();
   const last = s.i === n - 1, nav = h('div', { class: 'row between next' });
-  const finish = () => { addTime(); if (s.mode === 'exam') return endExam(); record(s.i); s.done = true; s.endedAt = Date.now(); if (s.exam) keepPast(s, get, inkEl); saveSession(); sessionPage(main); window.scrollTo(0, 0); };
+  const finish = () => { addTime(); if (s.mode === 'exam') return endExam(); record(s.i); s.done = true; s.endedAt = Date.now(); toPlan(s, true); if (s.exam) keepPast(s, get, inkEl); saveSession(); sessionPage(main); window.scrollTo(0, 0); };
   const endExam = late => { addTime(); resume(s); clearInterval(clock); s.items.forEach((it, k) => { const qq = get(it); if (qq) { checkAll(qq, s.answers[k], true); s.answers[k].open = true; } }); s.mode = 'learn'; s.marking = true; s.examEnded = Date.now(); s.late = !!late; s.i = 0; saveSession(); sessionPage(main); window.scrollTo(0, 0); };
   const footer = () => { const ready = s.mode === 'exam' || a.open;
     nav.replaceChildren(s.mode === 'exam' && s.i > 0 ? btn('Previous', () => go(s.i - 1)) : inner ? btn('Stop and go back', () => goBack(main), 'link') : h('span'),
       s.mode === 'exam' ? (last ? btn('Finish paper', () => { const blank = s.items.filter((_, k) => s.answers[k].in.every(x => !String(x).trim())).length, later = s.items.filter(it => { const qq = get(it); return qq && isSaved(qq); }).length; dialog('Finish this paper?', h('div', {}, h('p', {}, blank ? `${plural(blank, 'question')} with nothing typed. You can still award marks for written working.` : 'You will see the mark scheme next.'), later ? h('p', {}, `${plural(later, 'question')} here ${later === 1 ? 'is' : 'are'} saved for later. If you have not answered ${later === 1 ? 'it' : 'them'}, that still counts as unanswered in this mock.`) : null), [['Keep working'], ['Finish', () => endExam(), 'primary']]); }, 'primary') : btn('Next', () => go(s.i + 1), 'primary'))
-        : ready ? btn(last ? 'Save marks and finish' : 'Save marks and continue', () => { if (last) return finish(); record(s.i); s.more?.goal === 'run' && streak(s.i + 1) >= RUN ? finish() : go(s.i + 1); }, 'primary') : btn('Skip', () => (last ? (s.done = true, s.endedAt = Date.now(), saveSession(), sessionPage(main)) : go(s.i + 1)), 'link')); };
+        : ready ? btn(last ? 'Save marks and finish' : 'Save marks and continue', () => { if (last) return finish(); record(s.i); s.more?.goal === 'run' && streak(s.i + 1) >= RUN ? finish() : go(s.i + 1); }, 'primary') : btn('Skip', () => (last ? (s.done = true, s.endedAt = Date.now(), toPlan(s, true), saveSession(), sessionPage(main)) : go(s.i + 1)), 'link')); };
   const time = h('span', { class: 'timer', role: 'timer' });
   let tick = null; if (s.mode === 'exam') { if (a.shown) pause(s); tick = () => { const left = s.endsAt - (s.pausedAt || Date.now()); time.textContent = `${s.pausedAt ? 'Paused, ' : ''}${mmss(left)} left`; time.classList.toggle('warn', left < 300000); if (left <= 0) endExam(true); }; if (s.endsAt <= (s.pausedAt || Date.now())) return endExam(true); clock = setInterval(tick, 1000); tick(); }
   // Open under every question on a tablet or laptop; folded away on a phone until tapped.
@@ -160,7 +166,7 @@ function results(main) {
   main.replaceChildren(...[h('h1', { tabIndex: -1 }, s.title), s.exam ? h('p', {}, modeTag(s.practice)) : null, h('p', { class: 'big' }, did.length ? `${got} out of ${max} marks` : 'No questions finished'), max ? h('p', {}, `${Math.round(got / max * 100)}%`, s.examEnded ? ` in ${plural(used, 'minute')}, with ${s.minutes} allowed.${s.paused ? ' The time with a solution open is not counted.' : ''}` : '.') : null, s.practice ? h('p', { class: 'opened' }, openedLine(rows.filter(r => r.a.seen).map(r => r.k))) : null,
     h('p', {}, lost ? `${plural(lost, 'question')} will come back tomorrow, then after 3, 7 and 21 days.` : did.length ? 'Nothing to come back to. Well done.' : ''), lost ? h('p', {}, `${lost === 1 ? 'It is' : 'They are'} in your `, h('a', { href: '#/mistakes' }, 'Mistake book'), ', with your answers and working.') : '',
     h('table', { class: 'data' }, h('thead', {}, h('tr', {}, ['Question', 'Topic', 'Marks'].map(x => h('th', {}, x)))), h('tbody', {}, rows.map((r, k) => h('tr', {}, h('td', {}, h('div', { class: 'qcell' }, h('span', {}, `${s.exam ? r.k + 1 : k + 1}. ${r.q.title}`, r.a.seen ? h('span', { class: 'muted' }, ' (solution opened)') : null), h('div', { class: 'row' }, r.done && s.exam ? h('a', { class: 'btn small', href: `#/pastmock?id=${s.id}&q=${r.k + 1}`, 'aria-label': `Solution and working: question ${r.k + 1}` }, 'Solution and working') : null, r.done ? moreButton(r.q, r.a, r.k, set => moreSet(main, s, r.k, set), true) : null))), h('td', {}, TOPICS[r.q.topic].name), h('td', { class: 'num' }, r.done ? `${score(r.q, r.a)}/${r.q.marks}` : isSaved(r.q) ? 'Saved for later' : 'Skipped'))))),
-    s.saved ? h('div', { class: 'row' }, btn('Back to saved questions', () => toSaved(), 'primary')) : s.book ? h('div', { class: 'row' }, m && !m.fixed && did.length && !lost ? btn('Mark as fixed', async () => { await fixMistake(m, true); toBook(); }, 'primary') : null, btn('Back to the mistake', () => toBook(), m && !m.fixed && did.length && !lost ? '' : 'primary')) : s.method ? h('div', { class: 'row' }, btn('Back to the round', () => toMethod(), 'primary')) : [note, h('div', { class: 'row' }, s.set ? more : null, s.back ? btn(`Carry on with ${s.back.title}`, async () => { await setSession(s.back); show(main); }, s.set ? '' : 'primary') : null, h('a', { class: s.set || s.back ? 'btn' : 'btn primary', href: '#/', onclick: () => setSession(s.back || null) }, 'Done'), h('a', { class: 'btn', href: '#/progress' }, 'See progress'))]].flat().filter(x => x != null));
+    s.saved ? h('div', { class: 'row' }, btn('Back to saved questions', () => toSaved(), 'primary')) : s.book ? h('div', { class: 'row' }, m && !m.fixed && did.length && !lost ? btn('Mark as fixed', async () => { await fixMistake(m, true); toBook(); }, 'primary') : null, btn('Back to the mistake', () => toBook(), m && !m.fixed && did.length && !lost ? '' : 'primary')) : s.method ? h('div', { class: 'row' }, btn('Back to the round', () => toMethod(), 'primary')) : [note, h('div', { class: 'row' }, s.set ? more : null, s.plan ? h('a', { class: 'btn', href: '#/planner' }, 'Back to the planner') : null, s.back ? btn(`Carry on with ${s.back.title}`, async () => { await setSession(s.back); show(main); }, s.set ? '' : 'primary') : null, h('a', { class: s.set || s.back ? 'btn' : 'btn primary', href: '#/', onclick: () => setSession(s.back || null) }, 'Done'), h('a', { class: 'btn', href: '#/progress' }, 'See progress'))]].flat().filter(x => x != null));
 }
 /** Print layout: "Save as PDF" gives pages with room to write in Goodnotes. */
 export function printPage(main) {

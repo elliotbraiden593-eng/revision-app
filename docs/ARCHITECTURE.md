@@ -1,0 +1,56 @@
+# How the app is built
+
+Written before the platform upgrade (December 2026), and updated after each stage. The version from before the upgrade is on the branch `backup/before-upgrade-2026-12-27`.
+
+## In short
+- A static website: plain JavaScript modules, no framework and no build step apart from `npm run build`. GitHub Pages serves the branch `main`.
+- Everything runs on the device. Nothing is sent anywhere.
+- `index.html` loads `js/app.js`, which reads the saved progress and shows the page for the part of the address after `#/`.
+
+## Folders
+| Folder | What it has |
+|---|---|
+| `js/core/` | Logic without a page: question types, choosing questions, marking, repeats, mistakes, flashcards, the planner |
+| `js/topics/` | The question bank: 4,424 questions in 3,022 types, made from code with new numbers each time |
+| `js/cards/`, `js/methods/` | Flashcards, and the data for "Pick the method" |
+| `js/ui/` | The pages |
+| `vendor/` | KaTeX and the fonts, stored here so that they work offline |
+| `tests/` | All checks. `npm test` runs them |
+
+## Questions
+- `js/core/registry.js` collects every type. A question is known by `typeId | variantId | contextId`, and by a `seed` for its numbers. `build()` makes it, and checks the answer by a second method before it is shown.
+- `js/core/topics.js` has the specification points of 9MA0, 9FM0 and 7517. `js/core/plan.js` chooses questions and builds mocks.
+- **Protection:** `tests/bank.json` holds every id with a fingerprint of its wording, numbers, answers and marks. `node tests/bank.mjs` fails if one is missing or has changed. New questions are added with `--add`, which never changes an old entry.
+
+## Storage
+IndexedDB, database `revision`, version 1, with two stores: `kv` and `ink` (pen working of open sessions).
+
+| Key in `kv` | What it is |
+|---|---|
+| `state` | All progress, as one object (below) |
+| `session` | The open session. A session that waits is in its `back` |
+| `m:<id>`, `p:<id>` | A mistake: the question with its answers, and the pen working |
+| `s:<id>`, `t:<id>` | A saved question, and its pen working |
+| `x:<id>`, `y:<id>:<k>` | A past mock, and the pen working of question k |
+
+`state` has: `attempts` (one entry for each answered question), `reviews` (the repeats after 1, 3, 7 and 21 days), `notTaught` and `known` (topics), `mistakes`, `saved`, `mocks`, `cards`, `methods`, `planner`, `reports`, `approved`, `settings`, `lastBackup`. A part that is missing in older progress gets an empty start value in `fresh()` in `js/ui/store.js`, so old progress always loads.
+
+## How progress moves
+1. `record()` in `js/ui/session.js` runs once for each finished question. It adds the attempt, updates the repeats, and adds a mistake if marks were lost.
+2. Everything else is worked out from that: weakest topics, the level of the next question, the 20-minute session and the planner. There is no second set of statistics.
+
+## Offline
+`sw.js` is made by `npm run build`. It stores every file of the app when it is installed, and answers all requests from that store. Its name has a hash of all files, so each change makes a new version. The app shows "A new version is ready" and changes only when that is accepted.
+
+## Pages
+`js/app.js` has the list. Main tabs: Today, Plan, Practice, Mocks, Progress, Topics. The others are inside one of these.
+
+## Backup file
+`backup()` and `readBackup()` in `js/ui/store.js`. Version 2. Every part is checked when it is read, and a part that an older file does not have leaves the one on the device alone.
+
+## Planner (upgrade stage 1)
+- **Code:** `js/core/planner.js` (rules), `js/ui/planner.js` (pages), `tests/planner.test.mjs` and `tests/e2e-plan.cjs` (checks).
+- **Data:** `state.planner` has `prefs`, `tasks`, `off` and `made`. The parts are explained at the top of the core file. Every session has an `id` that never changes and an `at` with the time of its last change, and a deleted session keeps a record for 60 days. This is for the synchronisation in stage 3.
+- **Choosing topics:** `needs()` gives each topic a score from the real results: share of marks (recent ones count more, and a few marks count little), days since the last question, mistakes that are not fixed, marks lost in mocks, the level compared with the target grade, and the next exam. The reasons that the page shows are the largest parts of that score.
+- **Updating:** `refresh()` runs once a day, for today up to the end of next week. It only replaces sessions that the app chose and nobody touched.
+- **Doing a session:** it is a normal session with `plan: <id>`. `record()` counts it like any other, and `toPlan()` tells the planner. A finished round of flashcards and a finished mock tick off their session for today too. A session that is ticked off by hand adds no results.

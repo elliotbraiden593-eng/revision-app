@@ -4,6 +4,7 @@ import { state, keepMock, getMock, getMockPen, deleteMock, getInk } from './stor
 import { SUBJECTS, TOPICS } from '../core/registry.js';
 import { PAPERS, mock, coverage } from '../core/plan.js';
 import { questionOf, freeze } from '../core/mistakes.js';
+import { plannedMock } from '../core/planner.js';
 import { mockEntry, MOCKS } from '../core/saved.js';
 import { newAnswer, doneView, score } from './question.js';
 import { inkView } from './ink.js';
@@ -21,6 +22,8 @@ export async function keepPast(s, get, area) {
   if (!(await keepMock(m, items))) toast('Your marks are saved, but there was not enough space to keep this mock under Past mocks.', ['Make space', () => (location.hash = '#/settings')]);
 }
 
+/** The mock that is planned for today, so that finishing the paper also finishes it in the planner. */
+const planOf = paper => { const t = plannedMock(state.planner, paper); return t ? { plan: t.id } : {}; };
 let everything = false, mode = 'exam', all = false;
 export function mocks(main) {
   const begin = p => {
@@ -28,7 +31,7 @@ export function mocks(main) {
     const choice = (v, name, text) => h('label', { class: 'choice mode' }, h('input', { type: 'radio', name: 'mode', value: v, checked: v === 'exam', onchange: () => (mode = v) }), h('span', {}, h('b', {}, name), h('span', { class: 'muted' }, text)));
     dialog(p.name, h('div', {}, h('p', {}, `${m.marks} marks in ${m.minutes} minutes. The clock starts straight away and hints are off.`), m.complete ? null : h('p', {}, `This is a shorter paper with only ${m.sections.map(x => x.name).join(' and ')}, because too few topics are switched on for the rest.`),
       h('fieldset', { class: 'choices' }, h('legend', {}, 'How do you want to do it?'), choice('exam', 'Exam mode', 'No solutions until you finish, like the real exam.'), choice('practice', 'Practice mode', 'Every question has a “Show solution” button. The clock stops while a solution is open.'))),
-      [['Not now'], ['Start the clock', () => start(p.name, m.questions, { session: { mode: 'exam', exam: true, ...(mode === 'practice' ? { practice: true } : {}), minutes: m.minutes, endsAt: Date.now() + m.minutes * 60000 } }), 'primary']]);
+      [['Not now'], ['Start the clock', () => start(p.name, m.questions, { session: { mode: 'exam', exam: true, ...(mode === 'practice' ? { practice: true } : {}), ...planOf(p.id), minutes: m.minutes, endsAt: Date.now() + m.minutes * 60000 } }), 'primary']]);
   };
   main.replaceChildren(h('h1', { tabIndex: -1 }, 'Mock papers'), h('p', { class: 'lead' }, 'Each paper matches the real length and marks.'),
     state.mocks.length ? h('section', { class: 'pastmocks' }, h('h2', {}, 'Past mocks'), pastList(all ? state.mocks : state.mocks.slice(0, 3)), state.mocks.length > 3 ? btn(all ? 'Show the last 3' : `Show all ${state.mocks.length}`, () => { all = !all; mocks(main); }, 'small') : null, h('p', { class: 'muted' }, `The last ${MOCKS} are kept.`)) : '',

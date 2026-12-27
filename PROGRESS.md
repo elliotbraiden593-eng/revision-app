@@ -1,9 +1,24 @@
 # Progress
 
-**Now:** the owner asked for three things, in this order:
+**Now:** the owner asked for a large upgrade in five stages (27 December 2026). Work on the branch `platform-upgrade`, never on `main`, because `main` is the live app. Finish and test each stage before the next one.
+
+| Stage | What | State |
+|---|---|---|
+| Before | Backup branch `backup/before-upgrade-2026-12-27`, record of the question bank (`tests/bank.json`), `docs/ARCHITECTURE.md` | Done |
+| 1 | Revision planner | Done, see `docs/ARCHITECTURE.md` |
+| 2 | Progress dashboard: statistics, mastery, charts, readiness | Not started |
+| 3 | Accounts, database, synchronisation (Supabase). Needs a Supabase project from the owner | Not started |
+| 4 | C# programming practice in the browser | Not started |
+| 5 | Final checks and report | Not started |
+
+Rules for all stages: no question may be lost or changed (`node tests/bank.mjs`), everything that works offline must keep working offline, an account is never needed, progress is never reset, and no made-up statistics.
+
+**Paused by this:** full working in the solutions (see "Full working" for what is done; next is the rest of `astar-core-1.js`, sections 3.1 to 4.6), and adding questions.
+
+The three things from before the upgrade:
 1. Save a question for later: done (see "Saved questions").
 2. Solutions in mocks, and past mocks: done (see "Mock modes and past mocks").
-3. Full working in the Maths and Further Maths solutions: the owner said OK to the style after five examples. **Now working through it** (the table under "Full working" shows what is done): small batches in the order Statistics, Mechanics, Further Maths, Pure, each one tested, committed and pushed. Questions, numbers, answers, marks and difficulty must not change.
+3. Full working in the Maths and Further Maths solutions: partly done, in small batches in the order Statistics, Mechanics, Further Maths, Pure. Questions, numbers, answers, marks and difficulty must not change.
 
 Adding questions is paused at 4,424 of 5,000, after batch 56.
 - **Waiting for the owner:** the result of "Test my pen button" in Settings, from the real tablet. The pen button has not been confirmed on a real S Pen yet. Do not say that it works before that.
@@ -153,6 +168,7 @@ The owner's rules: one line for the method and why, every step on its own line, 
 | Core Pure, part 2 | Everything in `core-pure-2.js`: volumes, improper integrals, mean values, inverse trig functions, vectors, polar coordinates | 1,148 |
 | Core Pure, part 3 | Everything in `core-pure-3.js`: hyperbolic functions, first and second order differential equations, simple harmonic motion, damping, pairs of equations. Four new graphs in solutions | 1,103 |
 | Core Pure, part 4 | The Argand loci in `loci.js` (2.7). The four written proofs there were already complete | 1,079 |
+| Core Pure, part 5 | Sections 1.1 to 2.11 of `astar-core-1.js`: 18 kinds, with new Argand diagrams | 1,063 |
 
 ## Practise more like this
 Asked for by the owner after batch 23. No question was changed.

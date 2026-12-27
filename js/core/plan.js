@@ -52,15 +52,20 @@ export function ordered(state, f, rand = Math.random) {
   const list = matching(state, f).map(c => ({ c, r: rand() + (seen[key(c)] || 0) })).sort((a, b) => a.r - b.r); for (const x of list) x.t = turn[x.c.typeId] = (turn[x.c.typeId] ?? -1) + 1;
   return list.sort((a, b) => a.t - b.t || a.r - b.r).map(x => x.c);
 }
-/** 20 minutes: mistakes that are due, then the weakest and least-tried topics at the right level. */
-export function whatNow(state, now = Date.now(), budget = 20, rand = Math.random) {
-  const pool = available(state), ok = new Set(pool.map(c => `${c.typeId}|${c.variantId}`)), items = [], why = []; let t = 0;
+/** Mistakes that are due, as catalogue entries, as many as fit in the time. */
+export function dueItems(state, now, limit, pool = available(state)) {
+  const items = []; let t = 0;
   for (const r of dueReviews(state.reviews || {}, now)) {
     const c = pool.find(c => c.typeId === r.typeId && c.variantId === r.variantId);
-    if (!c || !ok.has(`${r.typeId}|${r.variantId}`) || t + minutes(c) > budget * 0.7) continue;
+    if (!c || t + minutes(c) > limit) continue;
     // First return is the same question; later ones use new numbers.
     items.push({ ...c, contextId: r.stage === 0 ? r.contextId : c.contextId, seed: r.stage === 0 ? r.seed : undefined, review: true }); t += minutes(c);
   }
+  return items;
+}
+/** 20 minutes: mistakes that are due, then the weakest and least-tried topics at the right level. */
+export function whatNow(state, now = Date.now(), budget = 20, rand = Math.random) {
+  const pool = available(state), items = dueItems(state, now, budget * 0.7, pool), why = []; let t = items.reduce((n, c) => n + minutes(c), 0);
   if (items.length) why.push(`${items.length} mistake${items.length > 1 ? 's' : ''} due for another go`);
   const stats = topicStats(state), names = [];
   const topics = [...new Set(pool.map(c => c.topic))].map(k => ({ k, p: (stats[k].strength ?? 0.45) + Math.min(stats[k].tries, 6) * 0.02 + rand() * 0.12 })).sort((a, b) => a.p - b.p);

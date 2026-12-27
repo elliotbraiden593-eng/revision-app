@@ -3,6 +3,7 @@ import katex from '../../vendor/katex/katex.js';
 import { h, T, btn, plural, dialog, toast } from './dom.js';
 import { state, save, askToKeep, dropCardInk } from './store.js';
 import { SUBJECTS, TOPICS, UNITS } from '../core/registry.js';
+import { cardsDone } from '../core/planner.js';
 import { CARDS, SIZES, LIMIT, LEARNED, findCard, isOpen, cardPool, cardStats, dueCards, newRound, answerCard, tidyRound, makeOwn, pieces } from '../core/cards.js';
 import { ink } from './ink.js';
 import { report } from './question.js';
@@ -53,7 +54,7 @@ function setup(main) {
 function card(main, r) {
   const c = findCard(state, r.queue[0]), first = !(c.id in r.first), done = r.ids.length - r.queue.length; wide ??= matchMedia('(min-width: 600px)').matches;
   const answer = h('div', { class: 'back', tabIndex: -1, 'aria-label': 'Answer' }), acts = h('div', { class: 'flipacts' }), foot = h('div', { class: 'row foot' }); inkEl = ink(`cards:${c.id}`, 300);
-  const reply = async got => { inkEl?.stop(); inkEl = null; dropCardInk(); answerCard(state, got); await save(); go(main); };
+  const reply = async got => { inkEl?.stop(); inkEl = null; dropCardInk(); answerCard(state, got); if (!state.cards.round.queue.length) cardsDone(state.planner); await save(); go(main); };
   const again = () => { if (active()?.queue[0] === c.id && findCard(state, c.id) && tidyRound(state)?.queue[0] === c.id) show(); else { dropCardInk(); save(); go(main); } };
   const show = () => {
     const up = r.flip; answer.hidden = !up; answer.replaceChildren(...(up ? [side(c, 'back', 'cardtext')] : [])); head.replaceWith(head = labels(c));
