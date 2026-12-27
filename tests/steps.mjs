@@ -142,6 +142,8 @@ function read(text, q, part, prev) {
     cond = SET.test(s.trim()) && (WHEN.test(before) || (/^r\s*=/.test(s) && /\b(from|to)\s*$/.test(before)) || (cond && /^(,| and)\s*$/.test(before)));
     // The sign alone, as in: a constraint with \ge. There is nothing to work out.
     if (/^\\[gl]eq?$/.test(s.trim())) continue;
+    // Two or three letters with one sign, as in: x, y \ge 0. Each letter is tested.
+    const LET = /^((?:[a-z], )+[a-z])\s*(\\[gl]eq?\s*-?\d+)$/.exec(s.trim()); if (LET && LET[1].split(', ').every(k => k in q.env(1, part))) { for (const k of LET[1].split(', ')) chain(`${k} ${LET[2]}`, q, part, null); continue; }
     // Hypotheses and distributions: H0 and H1 are tested with mu and mu1, and N(a, b) with dist: [a, b].
     const H = /^(?:\\mathrm\{H\}|H)_([01]):\s*(.*)$/.exec(s), dist = /\\sim\s*\\mathrm\{N\}(?:\\left)?\((.*),(.*?)(?:\\right)?\)$/.exec(s), bin = /^(.*?)\\sim\s*\\mathrm\{B\}(?:\\left)?\((.*),(.*?)(?:\\right)?\)$/.exec(s);
     if (H) { const e = q.env(1, part); chain(H[2], { ...q, at: [1], env: () => Object.fromEntries(Object.entries(e).map(([k, v]) => [k, +H[1] && `${k}1` in e ? e[`${k}1`] : v])) }, part, null); continue; }
