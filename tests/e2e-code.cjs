@@ -1,5 +1,5 @@
 // The C# practice pages in real Chromium, with the real compiler. Each check uses its own browser context. Run: node tests/e2e-code.cjs "part of a name|another part"
-const { chromium } = require('playwright'), assert = require('node:assert/strict'), { overflow, contrast, patient } = require('./look.cjs');
+const { chromium } = require('playwright'), assert = require('node:assert/strict'), { overflow, contrast, patient, closing } = require('./look.cjs');
 (async () => {
   const { serve } = await import('./serve.mjs'), K = await import('../js/core/code.js'), { CACHE, FILES } = await import('../js/run/files.js');
   const srv = await serve(0), url = `http://127.0.0.1:${srv.address().port}/`, b = await chromium.launch(), errors = []; let hits = []; await patient(b); srv.on('request', q => hits.push(q.url));
@@ -77,7 +77,7 @@ const { chromium } = require('playwright'), assert = require('node:assert/strict
   // All exercises once, without checking them: every page opens, nothing is too wide on a phone.
   checks['every exercise opens on a phone and fits'] = async () => { const p = await open('#/code', { viewport: { width: 360, height: 760 }, hasTouch: true }); for (const x of K.EXERCISES) { await p.goto(`${url}#/exercise?id=${x.id}`); await p.waitForFunction(t => document.querySelector('main h1')?.textContent === t && document.querySelector('.cm-content, .code.numbered'), x.title); const o = await overflow(p); assert.ok(o.over <= 0 && !o.small.length && !o.cut.length, `${x.id}: ${JSON.stringify(o)}`); assert.ok(!/undefined|\bnull\b(?! )|NaN|\[object/.test(await p.locator('.extask').innerText()), x.id); } };
   const list = Object.entries(checks).filter(([k]) => !process.argv[2] || process.argv[2].split('|').some(x => k.includes(x))); let at = 0, bad = 0; const t0 = Date.now();
-  await Promise.all(Array.from({ length: 3 }, async () => { while (at < list.length) { const [n, f] = list[at++], t = Date.now(); try { await f(); console.log(`✔ ${n} (${((Date.now() - t) / 1000).toFixed(0)} s)`); } catch (e) { bad++; console.log(`✖ ${n}\n    ${String(e.message).split('\n').slice(0, 12).join('\n    ')}`); } } }));
+  await Promise.all(Array.from({ length: 3 }, async () => { while (at < list.length) { const [n, f] = list[at++], t = Date.now(); try { await closing(b, f); console.log(`✔ ${n} (${((Date.now() - t) / 1000).toFixed(0)} s)`); } catch (e) { bad++; console.log(`✖ ${n}\n    ${String(e.message).split('\n').slice(0, 12).join('\n    ')}`); } } }));
   if (errors.length) { bad++; console.log('✖ browser errors: ' + [...new Set(errors)].slice(0, 5).join(' | ')); }
   console.log(`C# in browser: ${list.length} checks, ${bad} failed (${((Date.now() - t0) / 1000).toFixed(0)} s)`); await b.close(); srv.closeAllConnections(); srv.close(); process.exitCode = bad ? 1 : 0;
 })();

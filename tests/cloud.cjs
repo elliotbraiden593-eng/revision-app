@@ -1,6 +1,6 @@
 // Accounts and sync in the real app, against a real Supabase on this computer: npx supabase start -x studio,realtime,storage-api,imgproxy,edge-runtime,logflare,vector,postgres-meta,supavisor
 // Without it, this says so and checks nothing. Run: node tests/cloud.cjs "part of a name|another part"
-const { chromium } = require('playwright'), assert = require('node:assert/strict'), { createServer } = require('node:http'), { readFile } = require('node:fs/promises'), { extname, join } = require('node:path'), { existsSync } = require('node:fs'), { patient } = require('./look.cjs');
+const { chromium } = require('playwright'), assert = require('node:assert/strict'), { createServer } = require('node:http'), { readFile } = require('node:fs/promises'), { extname, join } = require('node:path'), { existsSync } = require('node:fs'), { patient, closing } = require('./look.cjs');
 const CLOUD = 'http://127.0.0.1:54321', KEY = 'sb_publishable_ACJWlzQHlZjBrEguHvfOxg_3BJgxAaH', MAIL = 'http://127.0.0.1:54324'; // the fixed test key of every local Supabase
 const SHOTS = process.env.SHOTS, root = join(__dirname, '..'), types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json' }, wait = ms => new Promise(r => setTimeout(r, ms));
 // The app as it is, but with the address of the local account server.
@@ -70,7 +70,7 @@ const serve = () => new Promise(res => { const s = createServer(async (q, r) => 
       const email = await account(); await put(p, '(s, l) => { s.attempts.push(...l); }', many(30)); await p.goto(`${url}#/account`); await look('sign-in'); await but(p, 'Create account').first().click(); await look('create'); await signIn(p, email); await p.getByText('What should happen').waitFor(); await look('choose'); await but(p, 'Add it to my account').click(); await chip(p, 'Synced'); await look('account'); await but(p, 'Delete my account').click(); await look('delete'); }]))
   };
   const list = Object.entries(checks).filter(([k]) => !process.argv[2] || process.argv[2].split('|').some(x => k.includes(x))); let at = 0, bad = 0; const t0 = Date.now();
-  await Promise.all(Array.from({ length: 4 }, async () => { while (at < list.length) { const [name, f] = list[at++]; try { await f(); console.log(`✔ ${name}`); } catch (e) { bad++; console.log(`✖ ${name}\n    ${String(e.message).split('\n').slice(0, 12).join('\n    ')}`); } } }));
+  await Promise.all(Array.from({ length: 4 }, async () => { while (at < list.length) { const [name, f] = list[at++]; try { await closing(b, f); console.log(`✔ ${name}`); } catch (e) { bad++; console.log(`✖ ${name}\n    ${String(e.message).split('\n').slice(0, 12).join('\n    ')}`); } } }));
   if (errors.length) { bad++; console.log('Errors in the page:', [...new Set(errors)].slice(0, 8)); }
   console.log(`Accounts and sync: ${list.length} checks, ${bad} failed (${((Date.now() - t0) / 1000).toFixed(0)} s)`); await b.close(); srv.closeAllConnections(); srv.close(); process.exitCode = bad ? 1 : 0;
 })();
