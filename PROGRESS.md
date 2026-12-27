@@ -7,7 +7,7 @@
 | Before | Backup branch `backup/before-upgrade-2026-12-27`, record of the question bank (`tests/bank.json`), `docs/ARCHITECTURE.md` | Done |
 | 1 | Revision planner | Done, see `docs/ARCHITECTURE.md` |
 | 2 | Progress dashboard: statistics, mastery, charts, readiness | Done, see `docs/ARCHITECTURE.md` |
-| 3 | Accounts, database, synchronisation (Supabase). | Built, and tested on a local Supabase and on the real project. See `docs/ACCOUNTS.md`. Not live yet |
+| 3 | Accounts, database, synchronisation (Supabase). | Built, and tested on a local Supabase and on the real project. See `docs/ACCOUNTS.md`. Live since 27 December 2026. Still to be confirmed by the owner: signing up with a real email |
 | 4 | C# programming practice in the browser | Not started |
 | 5 | Final checks and report | Not started |
 
