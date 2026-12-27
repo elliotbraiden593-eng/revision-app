@@ -4,7 +4,7 @@
 //        alt: { a: 'another method that also gets the marks' }, fig: { b: svg }, // fig a is above the first step
 //        env: x => ({ x, y: ... }), at: [.3, .7] }                               // true values for the letters, for tests/steps.mjs
 // marks: how many rows of the mark scheme this step earns, in their order. Leave out what is not needed: ['step', 1] also works.
-import { tidy as tidyText } from './kit.js';
+import { tidy as tidyText, num4, D, r3 } from './kit.js';
 import { sf } from './fmt.js';
 const L = 'abcdefghij';
 export function working(w, markScheme, parts, tidy = tidyText) {
@@ -31,5 +31,14 @@ export function full(w, ...parts) {
 export const S3 = v => (Math.abs(+sf(v) - v) < 1e-9 * Math.max(1, Math.abs(v)) ? '' : ' (3 s.f.)');
 /** A value in the middle of the working: exact if it is short, or else 4 figures (large values keep one decimal place). */
 export const S4 = v => (Math.abs(+sf(v, 4) - v) < 1e-9 * Math.max(1, Math.abs(v)) ? String(+sf(v, 4)) : Math.abs(v) >= 1000 ? v.toFixed(1) : sf(v, 4));
-export const G2 = v => (sf(v, 2) === sf(v) ? '||' : `|| Also accept $${sf(v, 2)}$, because $g = 9.8$ is given to 2 significant figures.`);
+export const G2 = v => (+sf(v, 2) === +sf(v) ? '||' : `|| Also accept $${sf(v, 2)}$, because $g = 9.8$ is given to 2 significant figures.`);
 export const BAL = 'Nothing moves in this direction, so the forces balance.';
+/** A negative number in brackets. */
+export const br = v => (v < 0 ? `(${num4(v)})` : num4(v));
+/** The value of a polynomial at t = T, written out: 2 \times 3^2 - 5 \times 3 + 1 */
+export const sub = (c, T) => c.map((k, i) => { const n = c.length - 1 - i; return !k ? '' : n ? `${Math.abs(k) === 1 ? (k < 0 ? '-' : '') : `${num4(k)} \\times `}${T}${n > 1 ? `^${n}` : ''}` : num4(k); }).filter(Boolean).join(' + ');
+/** An answer with its name, its unit and how it was rounded: an for sf(v), dn for D(v), ag for the mark of an answer that uses g. */
+export const an = (n, v, u = '') => `$${n}${sf(v)}$${u}${S3(v)}`, dn = (n, v, u = '') => `$${n}${D(v)}$${u}${r3(v)}`, ag = (n, v, u, more = '') => `A1 ${an(n, v, u)} ${G2(v)}${more}`;
+/** A coefficient in front of a letter, without 1. */
+export const cf = (c, x) => (c === 1 ? '' : c === -1 ? '-' : num4(c)) + x;
+export const MOVE = 'Resultant force = mass × acceleration.', SWAP = 'The mark allows $\\sin$ and $\\cos$ the wrong way round.';

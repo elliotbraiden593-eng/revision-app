@@ -1,6 +1,6 @@
 // Edexcel 9MA0 Mechanics, sections 6 to 9. Friction (8.6) is in friction.js. g = 9.8.
 import { pack, N, EX, LIST, SET, PICK, ME, X, XC, TXT, D, fr, num4, sf, round, ij, vec, pol, polx, pv, cap, r3, cut } from '../core/kit.js';
-import { S3, S4, G2, BAL } from '../core/working.js';
+import { S3, S4, G2, BAL, br, sub, an, dn, ag, cf, MOVE, SWAP } from '../core/working.js';
 import { near, F, nd, ni, isD, isI, roots, rk } from '../core/numeric.js';
 import { plot, tbl } from '../core/draw.js';
 import { svg, line, text, poly, circle, arrow, path } from '../core/svg.js';
@@ -11,12 +11,6 @@ const g3 = { ex: false, sf: [2, 3] }, ng = (v, u) => ({ kind: 'number', value: r
 /** Second method for straight-line motion: step through small time intervals. */
 const run = (u, a, T) => { const [s, v] = rk((x, [, w]) => [w, a], 0, [0, u], T, 50); return { s, v }; };
 const vt = (P, o = {}) => plot({ x: [0, P.at(-1)[0] * 1.08], y: [Math.min(0, ...P.map(p => p[1])) * 1.2, Math.max(...P.map(p => p[1])) * 1.2], segs: P.slice(1).map((p, i) => [...P[i], ...p, 'd-locus']), lx: 't (s)', ly: 'v (m s⁻¹)', alt: 'Velocity-time graph through ' + P.map(p => `(${num4(p[0])}, ${num4(p[1])})`).join(', '), ...o });
-const br = v => (v < 0 ? `(${num4(v)})` : num4(v)), E2 = ' || Follow through on their values.';
-/** The value of a polynomial at t = T, written out: 2 \\times 3^2 - 5 \\times 3 + 1 */
-const sub = (c, T) => c.map((k, i) => { const n = c.length - 1 - i; return !k ? '' : n ? `${Math.abs(k) === 1 ? (k < 0 ? '-' : '') : `${num4(k)} \\times `}${T}${n > 1 ? `^${n}` : ''}` : num4(k); }).filter(Boolean).join(' + ');
-/** An answer with its name, its unit and how it was rounded: an for answers that use g, dn for the others, ag for the mark of an answer that uses g. */
-const an = (n, v, u = '') => `$${n}${sf(v)}$${u}${S3(v)}`, dn = (n, v, u = '') => `$${n}${D(v)}$${u}${r3(v)}`, ag = (n, v, u, more = '') => `A1 ${an(n, v, u)} ${G2(v)}${more}`;
-const cf = (c, x) => (c === 1 ? '' : c === -1 ? '-' : num4(c)) + x, dg = th => th + '^\\circ', MOVE = 'Resultant force = mass × acceleration.', SWAP = 'The mark allows $\\sin$ and $\\cos$ the wrong way round.', TWO = 'The size is found from the two parts with Pythagoras.';
 const CAR = { cyclist: 'A cyclist', train: 'A tram', runner: 'A runner', sledge: 'A robot' };
 
 // 6.1

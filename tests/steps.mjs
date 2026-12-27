@@ -101,7 +101,7 @@ function atRoots(s, q, part, prev, sf3) {
 // “Let y = 0” is a choice, not a fact, so it does not have to be true for the values in env.
 const SET = /^\\?[a-zA-Z]+(_\w|_\{\w+\})?\s*=\s*[^=]+$/, WHEN = /\b([Ll]et|[Ww]hen|[Ff]or|[Aa]t|[Pp]ut|[Ii]f|with|[Uu]ses?|limit,|assume that)\s*$/i;
 function read(text, q, part, prev) {
-  const b = text.split('$'); let cond = false;
+  const b = text.replace(/\$\^\{?-?\d\}?\$/g, '').split('$'); let cond = false; // without the powers of units, as in m s$^{-1}$
   for (let i = 1; i < b.length; i += 2) {
     const s = b[i], before = b[i - 1];
     cond = SET.test(s.trim()) && (WHEN.test(before) || (cond && /^(,| and)\s*$/.test(before)));
