@@ -30,7 +30,7 @@ const sides = s => {
   }
   return [o.map(x => x.trim()), ops];
 };
-const tidy = s => (/\\times 100(?!\d)/.test(s) ? s.replace(/\\%/g, '') : s).replace(/\\dfrac|\\tfrac/g, '\\frac').replace(/\\frac(\d)(\d)/g, '\\frac{$1}{$2}').replace(/\\dbinom/g, '\\binom').replace(/\\displaystyle|\\limits/g, '').replace(/\\([gln]e)q(?![a-z])/g, '\\$1').replace(/\\mathrm\{P\}/g, 'P').replace(/(\d)\\%/g, '$1 \\cdot 0.01').replace(/(?<!\\)\\(?=\s)/g, '').replace(/\\Big(?=[[\]])/g, '').replace(/(\\(?:sin|cos|tan))\(([^()]*)\)(?:°|\^\\circ)/g, '$1(($2)^\\circ)').replace(/°/g, '^\\circ ').trim();
+const tidy = s => (/\\times 100(?!\d)/.test(s) ? s.replace(/\\%/g, '') : s).replace(/\\dfrac|\\tfrac/g, '\\frac').replace(/\\frac(\d)(\d)/g, '\\frac{$1}{$2}').replace(/\\dbinom/g, '\\binom').replace(/\\displaystyle|\\limits/g, '').replace(/\\([gln]e)q(?![a-z])/g, '\\$1').replace(/\\mathrm\{P\}/g, 'P').replace(/(\d)\\%/g, '$1 \\cdot 0.01').replace(/(?<!\\)\\(?=\s)/g, '').replace(/\\[bB]ig(?=[[\]()])/g, '').replace(/(\\(?:sin|cos|tan))\(([^()]*)\)(?:°|\^\\circ)/g, '$1(($2)^\\circ)').replace(/°/g, '^\\circ ').trim();
 const deriv = (f, x, h = 1e-4) => (f(x - 2 * h) - 8 * f(x - h) + 8 * f(x + h) - f(x + 2 * h)) / 12 / h;
 const simpson = (f, a, b, n = 60) => { let s = f(a) + f(b); for (let i = 1; i < n; i++) s += f(a + (b - a) * i / n) * (i % 2 ? 4 : 2); return s * (b - a) / n / 3; };
 
@@ -136,7 +136,7 @@ function atRoots(s, q, part, prev, sf3) {
 // “Let y = 0” is a choice (and “from r = 1” is a range), not a fact, so it does not have to be true for the values in env.
 const SET = /^\d*\\?[a-zA-Z]+(_\w|_\{\w+\})?\s*=\s*[^=]+$/, WHEN = /\b([Ll]et|[Ww]hen|[Ff]or|[Aa]t|[Pp]ut|[Ii]f|with|[Uu]ses?|limit,|assume that|reflection in the (line|plane))\s*$/i;
 function read(text, q, part, prev) {
-  const b = text.replace(/\$\^\{?-?\d\}?\$/g, '').split('$'); let cond = false; // without the powers of units, as in m s$^{-1}$
+  const b = text.replace(/\$\^\{?-?\d\}?\$/g, '').replace(/\\\\\[\dpt\]/g, '\\\\').split('$'); let cond = false; // without the powers of units, as in m s$^{-1}$
   for (let i = 1; i < b.length; i += 2) {
     const s = b[i], before = b[i - 1];
     cond = SET.test(s.trim()) && (WHEN.test(before) || (/^r\s*=/.test(s) && /\b(from|to)\s*$/.test(before)) || (cond && /^(,| and)\s*$/.test(before)));
@@ -155,6 +155,9 @@ function read(text, q, part, prev) {
     if (bin) { const e = q.env(1, part).rv[bin[1].trim()].bin; chain(`${bin[2]} = ${e[0]}`, q, part, null); chain(`${bin[3]} = ${e[1]}`, q, part, null); continue; }
     if (dist) { const E = q.env(1, part), n = s.split('\\sim')[0].trim(), v = E.rv?.[n.replace(/\\bar\{?\s*(\w)\}?/, 'bar $1')]?.nor, e = v ? [v[0], v[1] ** 2] : n === 'Z' ? [0, 1] : E.dist; chain(`${dist[1]} = ${e[0]}`, q, part, null); chain(`${dist[2]} = ${e[1].toFixed(9)}`, q, part, null); continue; }
     if (/\\sim|^\\mathrm\{H\}_[01]$/.test(s)) { if (/\\sim/.test(s)) throw new Error(`cannot check $${s}$`); continue; }
+    // A value that is called rounded must not have more figures than that. Wrong: 7.625 (3 s.f.).
+    const RD = /(?:^|[^\d.])(\d+(?:\.\d+)?)(?:°|\^\\circ|\\%)?$/.exec(s.trim())?.[1], said = Number(/^[^$.]{0,12}\(([2-4]) s\.f\.\)/.exec(b[i + 1] || '')?.[1]);
+    if (RD && said && RD.replace('.', '').replace(/^0+/, '').length > said && (RD.includes('.') || RD.replace(/0+$/, '').length > said)) throw new Error(`$${s}$ has more than ${said} significant figures`);
     // An event such as X > 3 is not a statement about a number. It only has to be readable.
     const rounded = z => /^-?[\d.]+(\^\\circ)?$/.test(sides(tidy(z))[0].pop()) && Number(/^[^$]{0,12}\(([234]) s\.f\.\)/.exec(b[i + 1] || '')?.[1]);
     const E = q.env(1, part), rv = Object.keys(E.rv || {}).find(k => new RegExp(`(^|[^a-zA-Z{])${k.startsWith('bar ') ? `\\\\bar\\{${k.slice(4)}\\}` : k}(?![a-zA-Z(_])`).test(s));

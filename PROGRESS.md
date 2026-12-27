@@ -187,6 +187,7 @@ The owner's rules: one line for the method and why, every step on its own line, 
 | Pure, more questions part 3 | differentiation and integration: `pure-plus-3.js` (26 kinds) | 308 |
 | Pure, more questions part 4 | numerical methods and vectors: `pure-plus-4.js` (19 kinds) | 290 |
 | Pure, more questions part 5 | questions from everyday life: `pure-plus-5.js` (16 kinds) | 274 |
+| Pure, thin topics parts 1 and 2 | Sections 4 to 10 of `more-pure-1.js` and `more-pure-2.js`, with new pictures. "(3 s.f.)" is no longer written after exact values such as 7.625, and the checker looks for this in every solution | 210 |
 
 After each batch also run the generator test for the changed ids (`node tests/generators.mjs 0 1 out.json <id-start>`, then read `fails` in the results file: nothing is printed on the screen). It finds long decimals in the solutions, which `steps.mjs` does not.
 

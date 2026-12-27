@@ -27,7 +27,7 @@ export function ev(src, env = {}, bool = false) {
     if (isFn(peek())) {
       const w = t[i++], name = w === '\\operatorname' ? raw().replace(/ /g, '') : w.slice(1); let p = null, base = null; if (!FN[name]) throw new Error(`function ${name}`);
       for (;;) { if (peek() === '^') { i++; p = group(); } else if (peek() === '_') { i++; base = C(ev(raw(), env)); } else break; }
-      let a; if (peek() === '(') a = primary(); else if (peek() === '|') a = primary(); else { if (peek() === '-') throw new Error('minus after function'); a = post(primary()); while (starts() && !isFn(peek()) && !['\\cdot', '\\times', '\\div', '/', '(', '|', '\\mathbf'].includes(peek())) a = mul(a, post(primary())); }
+      let a; if (peek() === '(') { a = primary(); if (peek() === '^' && t[i + 1] === '\\circ') { i += 2; a = mul(a, [Math.PI / 180, 0]); } } else if (peek() === '|') a = primary(); else { if (peek() === '-') throw new Error('minus after function'); a = post(primary()); while (starts() && !isFn(peek()) && !['\\cdot', '\\times', '\\div', '/', '(', '|', '\\mathbf'].includes(peek())) a = mul(a, post(primary())); }
       if (p && p[0] === -1 && !p[1] && FN[`arc${name}`]) return FN[`arc${name}`](a); // sin^{-1} is the inverse, not 1/sin
       let v = FN[name](a); if (base) v = div(ln(a), ln(base)); return p ? pow(v, p) : v;
     }
