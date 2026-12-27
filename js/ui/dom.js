@@ -15,6 +15,7 @@ export const tex = (s, display) => katex.renderToString(s, { throwOnError: false
 export const render = s => s.split(/(<pre[\s\S]*?<\/pre>|<svg[\s\S]*?<\/svg>)/).map((x, i) => (i % 2 ? x : x.replace(/((?:[A-Za-z]+ )?[A-Za-z]+(?=\$\^))?\$([^$]+)\$([.,;:?!)%”]+)?/g, (_, u = '', m, e = '') => (u || (e && m.length < 22) ? `<span class="nb">${u}${tex(m)}${e}</span>` : tex(m) + e)))).join('');
 export const T = (s, tag = 'div', cls) => h(tag, { class: cls, html: render(s) });
 export const btn = (label, onclick, cls = '', props = {}) => h('button', { type: 'button', class: `btn ${cls}`, onclick, ...props }, label);
+export const mins = n => (n < 60 ? `${n} min` : `${Math.floor(n / 60)} h${n % 60 ? ` ${n % 60} min` : ''}`);
 export const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
 export function dialog(title, body, actions) {
   const d = h('dialog', { 'aria-label': title }, h('h2', {}, title), body, h('div', { class: 'row end' }, actions.map(([label, fn, cls]) => btn(label, async () => { if (!fn || (await fn()) !== false) d.close(); }, cls))));

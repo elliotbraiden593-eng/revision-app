@@ -1,5 +1,5 @@
 // The revision planner page, its settings, and the card with today's sessions on the Today page.
-import { h, btn, plural, dialog, toast } from './dom.js';
+import { h, btn, mins, plural, dialog, toast } from './dom.js';
 import { state, session, save } from './store.js';
 import { SUBJECTS, TOPICS, UNITS } from '../core/registry.js';
 import { PAPERS, realise } from '../core/plan.js';
@@ -10,7 +10,6 @@ import { start } from './session.js';
 const main = () => document.getElementById('main');
 const today = () => P.dateOf(Date.now());
 const said = (date, o = { weekday: 'long', day: 'numeric', month: 'long' }) => new Date(P.timeOf(date)).toLocaleDateString('en-GB', o);
-const mins = n => (n < 60 ? `${n} min` : `${Math.floor(n / 60)} h${n % 60 ? ` ${n % 60} min` : ''}`);
 const field = (id, label, control) => h('div', { class: 'field' }, h('label', { for: id }, label), control);
 const select = (id, opts, val, on) => h('select', { id, onchange: on ? e => on(e.target.value) : null }, opts.map(([v, l]) => h('option', { value: String(v), selected: String(v) === String(val) }, l)));
 const subjectOf = t => (t.subject ? SUBJECTS[t.subject].name : '');

@@ -6,7 +6,7 @@
 |---|---|---|
 | Before | Backup branch `backup/before-upgrade-2026-12-27`, record of the question bank (`tests/bank.json`), `docs/ARCHITECTURE.md` | Done |
 | 1 | Revision planner | Done, see `docs/ARCHITECTURE.md` |
-| 2 | Progress dashboard: statistics, mastery, charts, readiness | Not started |
+| 2 | Progress dashboard: statistics, mastery, charts, readiness | Done, see `docs/ARCHITECTURE.md` |
 | 3 | Accounts, database, synchronisation (Supabase). Needs a Supabase project from the owner | Not started |
 | 4 | C# programming practice in the browser | Not started |
 | 5 | Final checks and report | Not started |

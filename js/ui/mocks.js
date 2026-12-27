@@ -4,6 +4,8 @@ import { state, keepMock, getMock, getMockPen, deleteMock, getInk } from './stor
 import { SUBJECTS, TOPICS } from '../core/registry.js';
 import { PAPERS, mock, coverage } from '../core/plan.js';
 import { questionOf, freeze } from '../core/mistakes.js';
+import { mockScores } from '../core/stats.js';
+import { mockChart } from './dash.js';
 import { plannedMock } from '../core/planner.js';
 import { mockEntry, MOCKS } from '../core/saved.js';
 import { newAnswer, doneView, score } from './question.js';
@@ -42,12 +44,12 @@ export function mocks(main) {
 }
 const pct = m => (m.max ? `${Math.round(m.got / m.max * 100)}%` : '');
 const pastList = list => h('ul', { class: 'plain mistakes' }, list.map(m => h('li', {}, h('a', { href: `#/pastmock?id=${m.id}` }, h('span', { class: 'what' }, h('b', {}, m.title), h('span', { class: 'muted' }, `${date(m.at)}${m.marked < m.n ? `, ${m.marked} of ${m.n} questions marked` : ''}${m.practice ? `, ${plural(m.seen.length, 'solution')} opened` : ''}`)), h('span', { class: 'end' }, h('b', { class: 'num' }, `${m.got}/${m.max}`), modeTag(m.practice))))));
-const SUBJECT = m => PAPERS.find(p => p.name === m.title)?.subject || '';
 /** Progress page: the scores of real mocks, and apart from them the ones in Practice mode. */
-export function mockSection(subject) {
-  const list = state.mocks.filter(m => m.marked && (!subject || SUBJECT(m) === subject)); if (!list.length) return '';
-  const part = (on, title, text) => { const l = list.filter(m => m.practice === on); return l.length ? [h('h3', {}, title), text ? h('p', { class: 'muted' }, text) : null, h('ul', { class: 'plain mockscores' }, l.map(m => h('li', {}, h('a', { href: `#/pastmock?id=${m.id}` }, m.title), h('span', { class: 'muted' }, date(m.at)), h('b', { class: 'num' }, `${m.got}/${m.max} (${pct(m)})`))))] : null; };
-  return h('section', { class: 'card' }, h('h2', {}, 'Mock papers'), part(false, 'Exam mode'), part(true, 'Practice mode', 'With solutions to look at, so these are not real mock scores.'));
+export function mockSection(subject, days = 0) {
+  const has = mockScores(state, { subject }), kept = new Set(state.mocks.map(m => m.id)), list = mockScores(state, { subject, days }).reverse(); if (!has.length) return '';
+  if (!list.length) return h('section', { class: 'card' }, h('h2', {}, 'Mock papers'), h('p', {}, `No mocks in this time. Choose “All time” to see ${has.length === 1 ? 'the one' : `all ${has.length}`} from before.`));
+  const part = (on, title, text) => { const l = list.filter(m => m.practice === on); return l.length ? [h('h3', {}, title), text ? h('p', { class: 'muted' }, text) : null, h('ul', { class: 'plain mockscores' }, l.map(m => h('li', {}, kept.has(m.id) ? h('a', { href: `#/pastmock?id=${m.id}` }, m.title) : h('span', {}, m.title), h('span', { class: 'muted' }, date(m.at)), h('b', { class: 'num' }, `${m.got}/${m.max} (${pct(m)})`))))] : null; };
+  return h('section', { class: 'card' }, h('h2', {}, 'Mock papers'), mockChart([...list].reverse().slice(-12)), part(false, 'Exam mode'), part(true, 'Practice mode', 'With solutions to look at, so these are not real mock scores.'));
 }
 
 let turn = 0;

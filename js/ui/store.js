@@ -9,7 +9,7 @@ import { SIZES } from '../core/eraser.js';
 import { countOf, MINUTES } from '../core/sets.js';
 import { packInk, unpackInk, toText, cleanEntry, cleanBody, cleanPen } from '../core/mistakes.js';
 import { cleanSaved, cleanWork, cleanMock, cleanMockBody, MOCKS } from '../core/saved.js';
-const fresh = () => ({ v: 1, attempts: [], reviews: {}, notTaught: [], known: [], reports: [], approved: {}, mistakes: [], saved: [], mocks: [], methods: { log: [], round: null }, cards: { seen: {}, own: [], round: null }, planner: freshPlanner(), settings: { theme: 'auto' }, lastBackup: 0 });
+const fresh = () => ({ v: 1, attempts: [], reviews: {}, notTaught: [], known: [], reports: [], approved: {}, mistakes: [], saved: [], mocks: [], scores: [], methods: { log: [], round: null }, cards: { seen: {}, own: [], round: null }, planner: freshPlanner(), settings: { theme: 'auto' }, lastBackup: 0 });
 export let state = fresh();
 export let session = null;
 export let saved = true;
@@ -17,9 +17,11 @@ let db = null;
 const open = () => new Promise((res, rej) => { const r = indexedDB.open('revision', 1); r.onupgradeneeded = () => { r.result.createObjectStore('kv'); r.result.createObjectStore('ink'); }; r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); r.onblocked = () => rej(new Error('blocked')); });
 const tx = (store, mode, f) => new Promise((res, rej) => { if (!db) return res(undefined); const t = db.transaction(store, mode), r = f(...[store].flat().map(x => t.objectStore(x))); t.oncomplete = () => res(r && r.result); t.onerror = t.onabort = () => rej(t.error); });
 export async function load() {
-  try { db = await open(); const s = await tx('kv', 'readonly', o => o.get('state')); if (s) state = { ...fresh(), ...s }; session = (await tx('kv', 'readonly', o => o.get('session'))) || null; }
+  try { db = await open(); const s = await tx('kv', 'readonly', o => o.get('state')); if (s) state = { ...fresh(), ...s }; keepScores(); session = (await tx('kv', 'readonly', o => o.get('session'))) || null; }
   catch { db = null; saved = false; }
 }
+/** The scores of all finished mocks, for the history on the Progress page. The mocks themselves are only kept for the last few papers. */
+function keepScores() { const has = new Map(state.scores.map(m => [m.id, m])); for (const { size, ...m } of state.mocks) has.set(m.id, m); state.scores = [...has.values()].sort((a, b) => a.at - b.at); }
 const failed = () => { saved = false; document.dispatchEvent(new Event('storage-failed')); };
 export const save = () => tx('kv', 'readwrite', o => o.put(state, 'state')).catch(failed);
 export const saveSession = () => tx('kv', 'readwrite', o => o.put(session, 'session')).catch(failed);
@@ -55,13 +57,13 @@ const pack = k => tx('kv', 'readonly', kv => kv.get(k)).catch(() => null), drawi
 export const getSaved = async id => ({ body: await pack(`s:${id}`), pen: await drawing(`t:${id}`) });
 export function dropSaved(ids) { const gone = new Set(ids); state.saved = state.saved.filter(x => !gone.has(x.id)); return tx('kv', 'readwrite', kv => { for (const id of gone) { kv.delete(`s:${id}`); kv.delete(`t:${id}`); } kv.put(state, 'state'); }).catch(failed); }
 const mockKeys = (kv, id) => { kv.delete(`x:${id}`); kv.delete(IDBKeyRange.bound(`y:${id}:`, `y:${id};`, false, true)); };
-/** Keeps a finished mock with all its answers and pen working, and only the newest ones. items: [{ typeId, ..., done, q, a }]. If there is no space, the older mocks stay and this one is not kept. */
+/** Keeps a finished mock with all its answers and pen working, and only the newest ones. items: [{ typeId, ..., done, q, a }]. If there is no space, the older mocks stay, and only the score of this one is kept. */
 export function keepMock(m, items) {
-  const before = state.mocks, all = [m, ...before.filter(x => x.id !== m.id)].sort((a, b) => b.at - a.at); state.mocks = all.slice(0, MOCKS); const body = JSON.parse(JSON.stringify({ items })); m.size = JSON.stringify(body).length;
-  return tx(['kv', 'ink'], 'readwrite', (kv, ink) => { for (const x of all.slice(MOCKS)) mockKeys(kv, x.id); mockKeys(kv, m.id); kv.put(body, `x:${m.id}`); let left = items.length; items.forEach((_, k) => { const g = ink.get(`${m.id}:${k}`); g.onsuccess = () => { if (g.result?.strokes?.length) { const p = packInk(g.result); m.size += p.b.length; kv.put(p, `y:${m.id}:${k}`); } if (!--left) kv.put(state, 'state'); }; }); }).then(() => true, () => { state.mocks = before; return false; });
+  const before = state.mocks, all = [m, ...before.filter(x => x.id !== m.id)].sort((a, b) => b.at - a.at); state.mocks = all.slice(0, MOCKS); keepScores(); const body = JSON.parse(JSON.stringify({ items })); m.size = JSON.stringify(body).length;
+  return tx(['kv', 'ink'], 'readwrite', (kv, ink) => { for (const x of all.slice(MOCKS)) mockKeys(kv, x.id); mockKeys(kv, m.id); kv.put(body, `x:${m.id}`); let left = items.length; items.forEach((_, k) => { const g = ink.get(`${m.id}:${k}`); g.onsuccess = () => { if (g.result?.strokes?.length) { const p = packInk(g.result); m.size += p.b.length; kv.put(p, `y:${m.id}:${k}`); } if (!--left) kv.put(state, 'state'); }; }); }).then(() => true, () => { state.mocks = before; save(); return false; });
 }
 export const getMock = id => pack(`x:${id}`), getMockPen = (id, k) => drawing(`y:${id}:${k}`);
-export function deleteMock(id) { state.mocks = state.mocks.filter(m => m.id !== id); return tx('kv', 'readwrite', kv => { mockKeys(kv, id); kv.put(state, 'state'); }).catch(failed); }
+export function deleteMock(id) { state.mocks = state.mocks.filter(m => m.id !== id); state.scores = state.scores.filter(m => m.id !== id); return tx('kv', 'readwrite', kv => { mockKeys(kv, id); kv.put(state, 'state'); }).catch(failed); }
 
 /** How much space this website uses on the device. `low` is true when it is time to warn. */
 export async function space() { try { const { usage, quota } = await navigator.storage.estimate(); return Number.isFinite(usage) && quota ? { usage, quota, low: usage / quota > .8 || quota - usage < 30e6 } : null; } catch { return null; } }
@@ -88,7 +90,8 @@ export function readBackup(text) {
   const keep = obj(j.keep), at = k => (Object.hasOwn(keep, k) ? keep[k] : null), once = l => [...new Map(l.map(x => [x.id, x])).values()], works = new Map();
   const kept = Array.isArray(s.saved) ? once(s.saved.map(cleanSaved).filter(Boolean)) : null, mocks = Array.isArray(s.mocks) ? once(s.mocks.map(cleanMock).filter(Boolean)).filter(m => { const items = cleanMockBody(at(`x:${m.id}`), m.n); if (!items) return false; works.set(`x:${m.id}`, { items: items.map(({ body, pen, ...it }) => ({ ...it, ...body })) }); items.forEach((x, k) => { if (x.pen) works.set(`y:${m.id}:${k}`, x.pen); }); return true; }).sort((a, b) => b.at - a.at).slice(0, MOCKS) : null;
   for (const x of kept || []) { const w = cleanWork(at(`s:${x.id}`), false); x.pen = !!w.pen; works.set(`s:${x.id}`, w.body); if (w.pen) works.set(`t:${x.id}`, w.pen); }
-  return { book, works, state: { ...fresh(), mistakes, saved: kept, mocks,
+  const scores = Array.isArray(s.scores) ? once(s.scores.map(cleanMock).filter(Boolean)).map(({ size, ...m }) => m) : null;
+  return { book, works, state: { ...fresh(), mistakes, saved: kept, mocks, scores,
     attempts: arr(s.attempts).filter(a => a && typeof a.topic === 'string' && n(a.marks) && n(a.score) && n(a.at)),
     reviews: Object.fromEntries(Object.entries(obj(s.reviews)).filter(([, r]) => r && n(r.due) && n(r.stage) && typeof r.typeId === 'string')),
     notTaught: arr(s.notTaught).filter(x => typeof x === 'string'), known: arr(s.known).filter(x => typeof x === 'string'), reports: arr(s.reports).filter(r => r && typeof r.typeId === 'string'),
@@ -96,7 +99,7 @@ export function readBackup(text) {
 }
 /** Puts an imported backup in place, all in one step. A backup from before the Mistake book, "Pick the method", the flashcards, saved questions, past mocks or the planner leaves those parts on this device as they are. Returns false, with nothing changed, if there is not enough space. */
 export async function replaceAll({ state: s, book, works = new Map() }) {
-  const before = state; state = { ...s, settings: { ...before.settings, ...s.settings }, methods: s.methods || before.methods, cards: s.cards || before.cards, planner: s.planner || before.planner, saved: s.saved || before.saved, mocks: s.mocks || before.mocks, ...(book ? {} : { mistakes: before.mistakes }) };
+  const before = state; state = { ...s, settings: { ...before.settings, ...s.settings }, methods: s.methods || before.methods, cards: s.cards || before.cards, planner: s.planner || before.planner, saved: s.saved || before.saved, mocks: s.mocks || before.mocks, scores: s.scores || (s.mocks ? [] : before.scores), ...(book ? {} : { mistakes: before.mistakes }) }; keepScores();
   try { await tx('kv', 'readwrite', kv => { if (book) { kv.delete(BOOK()); for (const [id, x] of book) { kv.put(x.body, `m:${id}`); if (x.pen) kv.put(x.pen, `p:${id}`); } } for (const k of [...(s.saved ? ['s', 't'] : []), ...(s.mocks ? ['x', 'y'] : [])]) kv.delete(IDBKeyRange.bound(`${k}:`, `${k};`, false, true)); for (const [k, v] of works) kv.put(v, k); kv.put(state, 'state'); }); return true; } catch { state = before; return false; }
 }
 /** Topics met for the first time take their starting position: off if not taught yet. */

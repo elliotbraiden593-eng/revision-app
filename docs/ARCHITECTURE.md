@@ -33,7 +33,7 @@ IndexedDB, database `revision`, version 1, with two stores: `kv` and `ink` (pen 
 | `s:<id>`, `t:<id>` | A saved question, and its pen working |
 | `x:<id>`, `y:<id>:<k>` | A past mock, and the pen working of question k |
 
-`state` has: `attempts` (one entry for each answered question), `reviews` (the repeats after 1, 3, 7 and 21 days), `notTaught` and `known` (topics), `mistakes`, `saved`, `mocks`, `cards`, `methods`, `planner`, `reports`, `approved`, `settings`, `lastBackup`. A part that is missing in older progress gets an empty start value in `fresh()` in `js/ui/store.js`, so old progress always loads.
+`state` has: `attempts` (one entry for each answered question), `reviews` (the repeats after 1, 3, 7 and 21 days), `notTaught` and `known` (topics), `mistakes`, `saved`, `mocks`, `cards`, `methods`, `planner`, `scores`, `reports`, `approved`, `settings`, `lastBackup`. A part that is missing in older progress gets an empty start value in `fresh()` in `js/ui/store.js`, so old progress always loads.
 
 ## How progress moves
 1. `record()` in `js/ui/session.js` runs once for each finished question. It adds the attempt, updates the repeats, and adds a mistake if marks were lost.
@@ -54,3 +54,15 @@ IndexedDB, database `revision`, version 1, with two stores: `kv` and `ink` (pen 
 - **Choosing topics:** `needs()` gives each topic a score from the real results: share of marks (recent ones count more, and a few marks count little), days since the last question, mistakes that are not fixed, marks lost in mocks, the level compared with the target grade, and the next exam. The reasons that the page shows are the largest parts of that score.
 - **Updating:** `refresh()` runs once a day, for today up to the end of next week. It only replaces sessions that the app chose and nobody touched.
 - **Doing a session:** it is a normal session with `plan: <id>`. `record()` counts it like any other, and `toPlan()` tells the planner. A finished round of flashcards and a finished mock tick off their session for today too. A session that is ticked off by hand adds no results.
+
+## Progress dashboard (upgrade stage 2)
+- **Code:** `js/core/stats.js` (numbers), `js/ui/dash.js` (charts and cards), `tests/stats.test.mjs` and `tests/e2e-dash.cjs` (checks). The sections that were on the page before are still there, below the dashboard.
+- **Data:** everything is worked out from `state.attempts` each time the page opens. Nothing new is counted or stored, except `state.scores`: the short record of every finished mock. The mocks themselves are still only kept for the last 10. Older progress gets this list from the mocks that it still has.
+- **Time filter:** 7, 30 or 90 days with today included, or all time. It changes the totals, the charts, the comparison and the mocks. Mastery and readiness always use all results.
+- **Mastery (0 to 100) of a topic** = share of marks × enough marks tried × even results × recent.
+  - Share of marks: a level counts 0.6, 0.8, 1 or 1.2, and a result counts half after 90 days. Three hints take off a fifth, as in the rest of the app.
+  - Enough: `1 - e^(-marks/20)`. Even: 0.85 to 1, from the last six questions. Recent: full for 14 days, then down to 0.7 after 120 days.
+  - Foundation questions alone reach 55 at most, and Standard ones 75.
+  - Groups: Learning, Developing from 40, Strong from 65, Mastered from 85. Mastered also needs 8 questions, 3 of them Exam-style or harder, on 2 different days.
+- **Readiness (0 to 100) of a subject** = 60% average mastery of all its topics (0 if not started), 15% share of topics practised, 25% average of the last three mocks in Exam mode (0 if there are none). It appears after 20 questions. The page says that it is not a grade and not a prediction.
+- **Colours:** the three subject colours and the four steps of mastery were checked for colour blindness and contrast in both themes. Every chart also has a table.
