@@ -1,6 +1,7 @@
 // Edexcel 9MA0 Mechanics 8.2 and 8.6. All questions are original.
 import { frac, num, sf, lin } from '../core/fmt.js';
 import { flat, slope, table } from './mech-diagrams.js';
+import { working } from '../core/working.js';
 const g = 9.8, near = (a, b, t = 1e-6) => Math.abs(a - b) <= t * Math.max(1, Math.abs(b));
 
 const TRI = [[3, 4, 5], [5, 12, 13], [7, 24, 25], [8, 15, 17], [4, 3, 5]];
@@ -33,7 +34,7 @@ const muIn = (r, lo, hi) => { const a = Math.ceil(lo * 20), b = Math.floor(hi * 
 const round2 = v => Math.round(v * 100) / 100;
 const N = (value, unit, lo, hi, extra = {}) => ({ kind: 'number', value, unit, sf: [2, 3], range: [lo, hi], ...extra });
 const part = (prompt, marks, answer) => ({ prompt, marks, answer });
-const MS = (...rows) => rows.map(([p, code, text]) => ({ part: p, code, text }));
+const MS = (...rows) => rows.map(([p, code, text, note]) => ({ part: p, code, text, ...(note ? { note } : {}) })); // note: what is also accepted
 const oneDp = v => near(v * 10, Math.round(v * 10), 1e-9);
 
 // ---- Second method: resolve everything horizontally and vertically, then test for slipping. ----
@@ -127,13 +128,26 @@ T({ id: 'fr-angled', title: 'Pulling or pushing at an angle', contexts: ['plain'
     if (v.id === 'pull' || push) {
       const mu = muIn(r, ...c.mu), a0 = r.int(5, 25) / 10, den = th.c + (push ? -1 : 1) * mu * th.s; if (den < .3) return null;
       const P = Math.round(m * (a0 + mu * g) / den), R = m * g + (push ? 1 : -1) * P * th.s, a = (P * th.c - mu * R) / m; if (R < .15 * m * g || a < .3 || a > 4) return null;
-      const sg = push ? '+' : '-';
-      return { params: { m, mu, P, ang: th.p, push }, diagram: dia(`${P} N`), solutionDiagram: sd,
+      const sg = push ? '+' : '-', V = P * th.s, H = P * th.c, F = mu * R;
+      const scheme = MS([0, 'M1', `Resolves vertically, with the weight, $R$ and the vertical part of the force: $R = ${m}g ${sg} ${P}${th.S}$`, `The method mark allows a sign error, or $\\sin$ and $\\cos$ the wrong way round. Leaving the ${push ? 'push' : 'rope'} out of this equation scores 0.`], [0, 'A1', `$R = ${m}g ${sg} ${P}${th.S}$, which is $${sf(R, 4)}$ N`], [0, 'M1', `Uses $F = \\mu R$: $F = ${num(mu)} \\times ${sf(R, 4)} = ${sf(F, 4)}$ N`, 'Follow through on their $R$.'], [0, 'M1', `Uses $F = ma$ horizontally, with three terms: $${P}${th.C} - F = ${m}a$`, 'Follow through on their friction force.'], [0, 'A1', `Correct equation with only $a$ unknown: $${P}${th.C} - ${sf(F, 4)} = ${m}a$`], [0, 'A1', `$a = ${sf(a)}$ m s$^{-2}$`, `Also accept $${sf(a, 2)}$, because $g = 9.8$ is given to 2 significant figures.`]);
+      return { params: { m, mu, P, ang: th.p, push }, diagram: dia(`${P} N`), solutionDiagram: flat({ forces: [{ dx: Math.cos(.5), dy: push ? -Math.sin(.5) : Math.sin(.5), label: `${P} N`, into: push }, { dx: -1, dy: 0, label: 'F', low: true }, { dx: 0, dy: 1, label: 'R' }, { dx: 0, dy: -1, label: `${m}g` }], angle: { label: th.svg, into: push }, alt: 'All the forces: the applied force, the friction F, the reaction R and the weight' }),
         stem: push ? `${c.A} of mass $${m}$ kg is pushed across ${c.on} by a force of magnitude $${P}$ N. The force acts downwards at ${th.at} to the horizontal${th.where}. The coefficient of friction is $${num(mu)}$.${model(c)}` : `${c.A} of mass $${m}$ kg is pulled across ${c.on} by a light rope. The rope is inclined at ${th.at} above the horizontal${th.where}, and the tension in it is $${P}$ N. The coefficient of friction is $${num(mu)}$.${model(c)}`,
         parts: [part(`Find the acceleration of ${c.the}.`, 6, N(a, 'm s⁻²', .2, 5))],
         hints: ['Split the slanted force into horizontal and vertical components.', push ? 'The downward component presses it into the ground, so $R$ is more than $mg$.' : 'The upward component takes some of the weight, so $R$ is less than $mg$.', 'Use that $R$ in $F = \\mu R$, then apply $F = ma$ horizontally.'],
-        solution: [...intro, `Vertically: $R = ${m}g ${sg} ${P}${th.S} = ${sf(R, 4)}$ N.`, `Friction $= ${num(mu)} \\times ${sf(R, 4)} = ${sf(mu * R, 4)}$ N.`, `Horizontally: $${P}${th.C} - ${sf(mu * R, 4)} = ${m}a$.`, `$a = ${sf(a)}$ m s$^{-2}$.`],
-        markScheme: MS([0, 'M1', 'Resolves vertically with three terms'], [0, 'A1', `$R = ${m}g ${sg} ${P}${th.S}$`], [0, 'M1', 'Uses $F = \\mu R$ with their $R$'], [0, 'M1', 'Resolves horizontally and applies $F = ma$'], [0, 'A1', 'Correct equation in $a$ only'], [0, 'A1', `$a = ${sf(a)}$ (accept 2 s.f.)`]),
+        ...working({
+          use: `${Cap(c.the)} only accelerates horizontally, so the vertical forces balance. Resolve vertically to find $R$, use $F = \\mu R$ to find the friction, then use $F = ma$ horizontally.`,
+          a: [...intro.map(x => [x, 'Opposite and adjacent come from $\\tan$. Pythagoras gives the longest side.']),
+            [`Vertically: $R = ${m}g ${sg} ${P}${th.S}$`, push ? 'The push has a part that acts downwards, so $R$ is more than the weight.' : 'The rope lifts a little, so $R$ is less than the weight.', 2],
+            [`$R = ${m} \\times 9.8 ${sg} ${sf(V, 4)} = ${num(m * g)} ${sg} ${sf(V, 4)} = ${sf(R, 4)}$ N`, 'Keep the full value on your calculator for the next steps.'],
+            ['Friction: $F = \\mu R$', `${Cap(c.the)} is moving, so friction has its greatest value.`],
+            [`$F = ${num(mu)} \\times ${sf(R, 4)} = ${sf(F, 4)}$ N`, 1],
+            [`Horizontally: $${P}${th.C} - F = ${m}a$`, 'Resultant force = mass × acceleration. Friction acts against the motion.', 1],
+            [`$${P}${th.C} - ${sf(F, 4)} = ${m}a$`, 'Put in the value of $F$.', 1],
+            [`$${sf(H, 4)} - ${sf(F, 4)} = ${m}a$, so $${m}a = ${sf(H - F, 4)}$`, 'This uses the full values on the calculator. The rounded ones can give a slightly different last figure.'],
+            [`$a = \\dfrac{${sf(H - F, 4)}}{${m}} = ${sf(a, 4)}$`, `Divide both sides by $${m}$.`],
+            [`So $a = ${sf(a)}$ m s$^{-2}$, to 3 significant figures.`, 1]],
+          env: () => { const f = H - m * a; return { a, F: f, R: f / mu, m, g, mu, theta: ang(th.p) }; } // R and F worked back from the acceleration, which has its own check
+        }, scheme, 1), markScheme: scheme,
         mistake: push ? 'Writing $R = mg$. Pushing down at an angle increases the reaction, and so the friction.' : 'Writing $R = mg$. The rope lifts slightly, so the reaction, and the friction, are smaller.' };
     }
     if (v.id === 'steady') {

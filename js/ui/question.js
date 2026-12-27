@@ -62,11 +62,16 @@ export const letters = 'abcdefghij';
 export function paperPart(q, i, extra) {
   const p = q.parts[i]; return h('div', { class: 'part' }, h('div', { class: 'ask' }, q.parts.length > 1 ? h('b', { class: 'letter' }, `(${letters[i]})`) : null, T(p.prompt, 'div', 'prompt'), h('span', { class: 'marks', 'aria-label': plural(p.marks, 'mark') }, `(${p.marks})`)), extra);
 }
+/** Every step on its own line, with the reason, and beside it the mark that it earns. */
+function fullWorking(q) {
+  const w = q.work, fig = i => [i === 0 && q.solutionDiagram, ...(w.fig || []).filter(x => x.part === i).map(x => x.svg)].filter(Boolean).map(x => T(x, 'div', 'figure'));
+  return h('div', { class: 'full' }, h('p', { class: 'use' }, h('b', {}, 'Method: '), T(w.use, 'span')), q.parts.map((_, i) => { const l = w.steps.filter(x => x.part === i); return l.length ? h('div', { class: 'fpart' }, q.parts.length > 1 ? h('h3', {}, `(${letters[i]})`) : null, fig(i), h('ol', {}, l.map(x => h('li', {}, h('div', { class: 'say' }, T(x.text, 'div', 'what'), x.why ? T(x.why, 'div', 'why') : null), h('div', { class: 'earn' }, x.rows.map(k => h('b', { 'aria-label': `Earns ${q.markScheme[k].code}` }, q.markScheme[k].code))))))) : null; }));
+}
 export function solutionBlock(q, a, ticked, fixed) {
-  return h('section', { class: 'solution', tabIndex: -1 }, h('h2', {}, 'Worked solution'), q.solutionDiagram ? T(q.solutionDiagram, 'div', 'figure') : null, h('div', { class: 'steps' }, q.solution.map(s => T(s))),
+  return h('section', { class: 'solution', tabIndex: -1 }, h('h2', {}, 'Worked solution'), q.work ? fullWorking(q) : [q.solutionDiagram ? T(q.solutionDiagram, 'div', 'figure') : null, h('div', { class: 'steps' }, q.solution.map(s => T(s)))],
     h('h2', {}, 'Mark scheme'), a && !fixed && q.parts.some((_, i) => tickable(q, a, i).length) ? h('p', { class: 'muted' }, 'Compare your working and tick each mark you earned.') : null,
     q.parts.map((p, i) => { const can = a && !fixed ? tickable(q, a, i).map(r => r.k) : [], auto = a && a.res[i]?.ok;
-      return h('div', { class: 'ms' }, q.parts.length > 1 ? h('h3', {}, `Part (${letters[i]})`) : null, rowsOf(q, i).map((r, n, all) => h('label', { class: 'msrow' }, a ? h('input', { type: 'checkbox', disabled: !can.includes(r.k), checked: auto ? !(a.missed[i] && n === all.length - 1) : !!a.award[r.k], onchange: e => { a.award[r.k] = e.target.checked; ticked(); } }) : null, h('span', { class: 'code' }, r.code), T(r.text, 'span')))); }),
+      return h('div', { class: 'ms' }, q.parts.length > 1 ? h('h3', {}, `Part (${letters[i]})`) : null, rowsOf(q, i).map((r, n, all) => h('label', { class: 'msrow' }, a ? h('input', { type: 'checkbox', disabled: !can.includes(r.k), checked: auto ? !(a.missed[i] && n === all.length - 1) : !!a.award[r.k], onchange: e => { a.award[r.k] = e.target.checked; ticked(); } }) : null, h('span', { class: 'code' }, r.code), h('span', {}, T(r.text, 'span'), r.note ? T(r.note, 'span', 'mnote') : null))), q.work?.alt?.filter(x => x.part === i).map(x => h('p', { class: 'mnote' }, h('b', {}, 'Another way: '), T(x.text, 'span')))); }),
     h('div', { class: 'mistake' }, h('h3', {}, 'Common mistake'), T(q.mistake)));
 }
 /** Did this answer lose any marks? A second try costs one. */

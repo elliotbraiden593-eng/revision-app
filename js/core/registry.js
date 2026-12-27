@@ -32,8 +32,8 @@ export const CATALOGUE = TYPES.flatMap(t => t.variants.flatMap(v => (v.contexts 
 const BAD = /(?<!is )undefined|NaN|Infinity|\[object|(?<![Aa] )null(?! (hypothes|value|pointer|means)|\.)|--|\+ -|- -|-0(?![.\d])/;
 /** Text problems that must never reach the screen. */
 export function textProblems(q) {
-  const texts = [q.stem, ...q.parts.flatMap(p => [p.prompt, ...(p.answer.options || [])]), ...q.hints, ...q.solution, ...q.markScheme.map(m => m.text), q.mistake];
-  if (/NaN|undefined|\[object|Infinity/.test(`${q.diagram || ''}${q.solutionDiagram || ''}`)) return ['diagram'];
+  const texts = [q.stem, ...q.parts.flatMap(p => [p.prompt, ...(p.answer.options || [])]), ...q.hints, ...q.solution, ...q.markScheme.flatMap(m => (m.note ? [m.text, m.note] : [m.text])), q.mistake];
+  if (/NaN|undefined|\[object|Infinity/.test(`${q.diagram || ''}${q.solutionDiagram || ''}${JSON.stringify(q.work?.fig || '')}`)) return ['diagram'];
   return texts.filter(t => typeof t !== 'string' || !t || (!q.rawText && BAD.test(t.replace(/<svg[\s\S]*?<\/svg>/g, '').replace(/<pre[\s\S]*?<\/pre>/g, ''))));
 }
 /** Build one question. Tries again until its second-method check passes; returns null if it never does. */

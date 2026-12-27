@@ -3,6 +3,7 @@
 //   t('8.5', 'by-parts', 3, 'Integration by parts', r => ({ q, p: [[prompt, answer, 'M1 ...', 'A1 ...']], h: [3 hints], s: [solution], m: 'common mistake', ok: ([a]) => true }))
 // ok receives the answers and must work them out, or test them, in a different way.
 import { round, sf, frac, gcd } from './fmt.js';
+import { working } from './working.js';
 /** Tidies maths written with templates: 1x -> x, + -3 -> - 3, x^{1} -> x. */
 export const tidy = s => s.replace(/\$([^$]+)\$/g, (_, m) => `$${tidyMath(m)}$`);
 export const tidyMath = m => m.replace(/(?<![\d._^{a-zA-Z\\])1(?=[a-zA-Z](?![a-zA-Z])|\\(?:sin|cos|tan|ln|sqrt|pi|theta|lambda|mu|alpha|mathbf|sinh|cosh|sec|cot|left))/g, '').replace(/(?<!_\{(?:[^{}]|\{(?:[^{}]|\{[^{}]*\})*\})*\})(?<!_[^{])(?:\^\{1\}|\^1(?![\d}]))/g, '').replace(/\+\s*-\s*/g, '- ').replace(/-\s*-\s*/g, '+ ').replace(/([=(,{&]\s*)\+\s*/g, '$1');
@@ -10,9 +11,10 @@ const split = (ms, cs) => { if (cs) return ['1 mark', ms]; const m = /^([MABE]\d
 const plain = a => (a.kind === 'choice' ? a.options[a.correct] : a.kind === 'self' ? null : a.values ?? a.value);
 function conv(o, cs) {
   if (!o) return null; const d = tidy;
-  return { params: {}, stem: d(o.q), diagram: o.d, solutionDiagram: o.sd, hints: o.h.map(d), solution: o.s.map(d), mistake: d(o.m), calc: o.calc, code: o.code,
+  const scheme = o.p.flatMap(([, , ...ms], part) => ms.map(x => { const [code, all] = split(x, cs), [text, note] = all.split(' || '); return { part, code, text: d(text), ...(note ? { note: d(note) } : {}) }; })); // 'M1 working || what is also accepted'
+  return { params: {}, stem: d(o.q), diagram: o.d, solutionDiagram: o.sd, hints: o.h.map(d), ...(Array.isArray(o.s) ? { solution: o.s.map(d) } : working(o.s, scheme, o.p.length)), mistake: d(o.m), calc: o.calc, code: o.code,
     parts: o.p.map(([prompt, answer, ...ms]) => ({ prompt: d(prompt), marks: ms.length, answer: answer.kind === 'choice' ? { ...answer, options: answer.options.map(d) } : answer.model ? { ...answer, model: d(answer.model) } : answer })),
-    markScheme: o.p.flatMap(([, , ...ms], part) => ms.map(x => { const [code, text] = split(x, cs); return { part, code, text: d(text) }; })), check: o.ok, ...(o.sql ? { sql: o.sql } : {}), ...(o.run ? { run: o.run } : {}) };
+    markScheme: scheme, check: o.ok, ...(o.sql ? { sql: o.sql } : {}), ...(o.run ? { run: o.run } : {}) };
 }
 export function pack(subject, prefix, defaults = {}, idp = prefix) {
   const list = [], pre = ref => (idp.endsWith('*') ? idp.slice(0, -1) + ref.replace(/\./g, '_') : idp); // 'cs*' puts the topic in the id

@@ -1,11 +1,12 @@
 // The Mistake book: a copy of each question where marks were lost, the reason for it, and small pen drawings.
+import { cleanWorking } from './working.js';
 import { rebuild, SUBJECTS, TOPICS } from './registry.js';
 import { textOf } from './more.js';
 
 export const REASONS = [['method', 'Didn’t know the method'], ['slip', 'Silly slip'], ['misread', 'Misread it'], ['time', 'Ran out of time'], ['other', 'Other']];
 export const reasonName = k => REASONS.find(r => r[0] === k)?.[1] || 'No reason yet';
 export const NOTE = 300; // longest note, in characters
-const FIELDS = ['typeId', 'variantId', 'contextId', 'seed', 'subject', 'topic', 'title', 'level', 'marks', 'calc', 'theory', 'ref', 'also', 'minutes', 'stem', 'diagram', 'parts', 'hints', 'solution', 'solutionDiagram', 'markScheme', 'mistake', 'code', 'rawText'];
+const FIELDS = ['typeId', 'variantId', 'contextId', 'seed', 'subject', 'topic', 'title', 'level', 'marks', 'calc', 'theory', 'ref', 'also', 'minutes', 'stem', 'diagram', 'parts', 'hints', 'solution', 'work', 'solutionDiagram', 'markScheme', 'mistake', 'code', 'rawText'];
 /** A plain copy of a question. It stays the same even if the generator is changed later. */
 export const freeze = q => JSON.parse(JSON.stringify(Object.fromEntries(FIELDS.filter(k => q[k] !== undefined).map(k => [k, q[k]]))));
 const same = (a, b) => textOf(a) === textOf(b) && JSON.stringify(a.parts.map(p => p.answer.value ?? p.answer.values)) === JSON.stringify(b.parts.map(p => p.answer.value ?? p.answer.values));
@@ -56,7 +57,7 @@ export const ODD = /<\s*\/?\s*(script|iframe|object|embed|link|meta|style|form|b
 const texts = (x, out = []) => { if (str(x)) out.push(x); else if (x && typeof x === 'object') Object.values(x).forEach(v => texts(v, out)); return out; };
 export const cleanEntry = m => (m && str(m.id) && /^[\w-]{1,40}$/.test(m.id) && n(m.at) && n(m.marks) && n(m.score) && n(m.seed) && str(m.typeId) && str(m.variantId) && str(m.topic) && SUBJECTS[m.subject] ? { id: m.id, at: m.at, typeId: m.typeId, variantId: m.variantId, contextId: String(m.contextId), seed: m.seed, subject: m.subject, topic: m.topic, title: String(m.title || ''), level: n(m.level) ? m.level : 1, marks: m.marks, score: m.score, mode: String(m.mode || ''), reason: REASONS.some(r => r[0] === m.reason) ? m.reason : '', note: String(m.note || '').slice(0, NOTE), fixed: n(m.fixed) ? m.fixed : 0, size: n(m.size) ? m.size : 0, pen: false } : null);
 export function cleanBody(b) {
-  const q = b?.q, a = b?.a, okQ = q && str(q.stem) && str(q.topic) && TOPICS[q.topic] && SUBJECTS[q.subject] && n(q.marks) && n(q.level) && n(q.minutes) && str(q.mistake) && str(q.title) && list(q.hints) && list(q.solution) && list(q.markScheme) && list(q.parts) && q.parts.every(p => p && str(p.prompt) && n(p.marks) && str(p.answer?.kind)) && [...q.hints, ...q.solution].every(str) && q.markScheme.every(m => m && str(m.code) && str(m.text) && n(m.part)) && (!q.also || (list(q.also) && q.also.every(k => TOPICS[k]))) && !texts(q).some(t => ODD.test(t));
+  const raw = b?.q, q = raw && typeof raw === 'object' && raw.work !== undefined && !(list(raw.parts) && list(raw.markScheme) && cleanWorking(raw.work, raw.parts.length, raw.markScheme.length)) ? { ...raw, work: undefined } : raw, a = b?.a, okQ = q && str(q.stem) && str(q.topic) && TOPICS[q.topic] && SUBJECTS[q.subject] && n(q.marks) && n(q.level) && n(q.minutes) && str(q.mistake) && str(q.title) && list(q.hints) && list(q.solution) && list(q.markScheme) && list(q.parts) && q.parts.every(p => p && str(p.prompt) && n(p.marks) && str(p.answer?.kind)) && [...q.hints, ...q.solution].every(str) && q.markScheme.every(m => m && str(m.code) && str(m.text) && n(m.part)) && (!q.also || (list(q.also) && q.also.every(k => TOPICS[k]))) && !texts(q).some(t => ODD.test(t));
   const okA = a && ['in', 'res', 'missed'].every(k => list(a[k])) && a.award && typeof a.award === 'object';
   return { q: okQ ? q : null, a: okA ? { in: a.in.map(x => String(x ?? '')), res: a.res.map(r => (r && typeof r === 'object' ? { ok: !!r.ok, ...(r.blank ? { blank: true } : {}), ...(str(r.note) ? { note: r.note } : {}), ...(str(r.error) ? { error: r.error } : {}) } : null)), missed: a.missed.map(Boolean), hints: n(a.hints) ? a.hints : 0, open: true, award: Object.fromEntries(Object.entries(a.award).filter(([k, v]) => /^\d+$/.test(k) && v === true)), sec: n(a.sec) ? a.sec : 0 } : null };
 }

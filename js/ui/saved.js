@@ -1,6 +1,6 @@
 // "Save for later": the button on every question, the "Saved questions" page inside Practice, and the question that is asked after an answer.
 import { h, btn, plural, dialog, toast } from './dom.js';
-import { state, save, keepSaved, getSaved, dropSaved } from './store.js';
+import { state, session, save, keepSaved, getSaved, dropSaved } from './store.js';
 import { SUBJECTS, TOPICS } from '../core/registry.js';
 import { questionOf, freeze, NOTE } from '../core/mistakes.js';
 import { savedEntry, findSaved, pickSaved, typedIn, workOf } from '../core/saved.js';
@@ -34,7 +34,7 @@ export function follow(q, a, link, inked) {
 const asked = []; let busy = false;
 export function answered(q, a, score, inked) { const x = findSaved(state.saved, q); if (!x) return; asked.push(Promise.resolve(inked).then(ink => { if (!ink && !typedIn(q, a) && !Object.values(a.award).some(Boolean)) return null; x.tried = Date.now(); x.score = score; save(); return x; })); }
 export async function askSaved() {
-  if (busy) return; busy = true;
+  if (busy || (session?.exam && session.mode === 'exam' && location.hash === '#/session')) return; busy = true; // never on top of a running mock
   while (asked.length) { const x = await asked.shift(); if (!x || !state.saved.includes(x)) continue; await new Promise(next => { const d = dialog('Remove from saved?', h('p', {}, `You have answered “${x.title}”. Keep it if you want to do it again later.`), [['Keep it'], ['Remove', async () => { await dropSaved([x.id]); document.dispatchEvent(new Event('saved-changed')); toast('Removed from your saved questions.'); }, 'primary']]); d.addEventListener('close', next); }); }
   busy = false;
 }

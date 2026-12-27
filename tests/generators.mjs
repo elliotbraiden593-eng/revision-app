@@ -39,7 +39,7 @@ for (const [t, v] of jobs) {
       const r = mark(a, typed(a)); if (!r.ok) bad(`seed ${seed}: right answer "${typed(a)}" marked wrong ${JSON.stringify(a)} ${r.error || r.note || ''}`);
       if (mark(a, wrong(a)).ok) bad(`seed ${seed}: wrong answer "${wrong(a)}" marked right ${JSON.stringify(a)}`);
     });
-    const all = [q.stem, ...q.parts.flatMap(p => [p.prompt, ...(p.answer.options || []), p.answer.model || '']), ...q.hints, ...q.solution, ...q.markScheme.map(m => m.text), q.mistake].map(s => s.replace(/<svg[\s\S]*?<\/svg>/g, ''));
+    const all = [q.stem, ...q.parts.flatMap(p => [p.prompt, ...(p.answer.options || []), p.answer.model || '']), ...q.hints, ...q.solution, ...q.markScheme.flatMap(m => (m.note ? [m.text, m.note] : [m.text])), q.mistake].map(s => s.replace(/<svg[\s\S]*?<\/svg>/g, ''));
     for (const s of all) {
       const bits = s.split('$'); if (!/<pre/.test(s) && bits.length % 2 === 0) bad(`seed ${seed}: unmatched $ in "${s.slice(0, 90)}"`);
       if (!/<pre class="code"/.test(s)) bits.forEach((x, i) => { if (i % 2) { if (seed <= 40 && !drawn.has(x)) try { katex.renderToString(x, { throwOnError: true, strict: 'error' }); drawn.add(x); } catch (e) { bad(`seed ${seed}: KaTeX "${x}" ${e.message.slice(0, 80)}`); } } });

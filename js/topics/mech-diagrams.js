@@ -3,7 +3,7 @@ const hatch = (x1, y1, x2, y2, n = 14) => { let s = ''; const dx = (x2 - x1) / n
 /** Block on level ground. forces: [{dx,dy,label}] measured with y up. */
 export function flat({ forces = [], angle, alt }) {
   const gx = 40, gy = 150, bx = 170, by = 122; let b = hatch(gx, gy, 320, gy) + line(gx, gy, 320, gy) + poly([[bx - 32, by - 26], [bx + 32, by - 26], [bx + 32, gy], [bx - 32, gy]], 'd-block');
-  for (const q of forces) { const L = Math.hypot(q.dx, q.dy), ux = q.dx / L, uy = -q.dy / L; const sx = bx + (Math.abs(ux) > .3 ? Math.sign(ux) * 32 : 0), sy = by + (Math.abs(ux) > .3 ? 0 : uy * 27);
+  for (const q of forces) { const L = Math.hypot(q.dx, q.dy), ux = q.dx / L, uy = -q.dy / L; const sx = bx + (Math.abs(ux) > .3 ? Math.sign(ux) * 32 : 0), sy = q.low ? gy - 7 : by + (Math.abs(ux) > .3 ? 0 : uy * 27); // low: along the ground, for friction
     if (q.into) b += arrow(sx - ux * 74 - (Math.sign(ux) * 64), sy - uy * 74, ux * 68, uy * 68, '') + text(sx - ux * 88 - Math.sign(ux) * 64, sy - uy * 92, q.label, 'd-label');
     else b += arrow(sx, sy, ux * 62, uy * 62, q.label); }
   if (angle) b += (angle.into ? line(bx - 100, by, bx - 32, by, 'd-dash') + text(bx - 76, by - 5, angle.label, 'd-text') : line(bx + 32, by, bx + 104, by, 'd-dash') + text(bx + 78, by - 6, angle.label, 'd-text'));
