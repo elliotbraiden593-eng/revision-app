@@ -12,7 +12,7 @@ const plain = a => (a.kind === 'choice' ? a.options[a.correct] : a.kind === 'sel
 function conv(o, cs) {
   if (!o) return null; const d = tidy;
   const scheme = o.p.flatMap(([, , ...ms], part) => ms.map(x => { const [code, all] = split(x, cs), [text, note] = all.split(' || '); return { part, code, text: d(text), ...(note ? { note: d(note) } : {}) }; })); // 'M1 working || what is also accepted'
-  return { params: {}, stem: d(o.q), diagram: o.d, solutionDiagram: o.sd, hints: o.h.map(d), ...(Array.isArray(o.s) ? { solution: o.s.map(d) } : working(o.s, scheme, o.p.length)), mistake: d(o.m), calc: o.calc, code: o.code,
+  return { params: {}, stem: d(o.q), diagram: o.d, solutionDiagram: o.s.sd ?? o.sd, hints: o.h.map(d), ...(Array.isArray(o.s) ? { solution: o.s.map(d) } : working(o.s, scheme, o.p.length)), mistake: d(o.m), calc: o.calc, code: o.code,
     parts: o.p.map(([prompt, answer, ...ms]) => ({ prompt: d(prompt), marks: ms.length, answer: answer.kind === 'choice' ? { ...answer, options: answer.options.map(d) } : answer.model ? { ...answer, model: d(answer.model) } : answer })),
     markScheme: scheme, check: o.ok, ...(o.sql ? { sql: o.sql } : {}), ...(o.run ? { run: o.run } : {}) };
 }
@@ -54,6 +54,15 @@ export const ij = v => { const n = ['\\mathbf{i}', '\\mathbf{j}', '\\mathbf{k}']
 export const num4 = v => String(round(v, 6));
 /** Decimal as text: exact if short, otherwise 3 s.f. (or n). */
 export const D = (v, n = 3) => (short(v) ? num4(v) : sf(v, n));
+/** Added after a value from D, to say that it is rounded. */
+export const r3 = v => (short(v) ? '' : ' (3 s.f.)');
+/** a/b, then the simplest form if it is different. */
+export const cut = (a, b) => { const s = `\\dfrac{${a}}{${b}}`, f = fr(a, b); return f.replace('\\frac', '\\dfrac') === s ? s : `${s} = ${f}`; };
+/** What to enter on the calculator. A bound of null means no bound. */
+export const bpd = (x, n, p) => `Calculator: binomial PD with x $${x}$, numtrial $${n}$, p $${p}$.`;
+export const bcd = (lo, hi, n, p) => `Calculator: binomial CD with lower $${lo}$, upper $${hi}$, numtrial $${n}$, p $${p}$.`;
+export const ncd = (lo, hi, m, sd) => `Calculator: normal CD with lower $${lo ?? '-10^{99}'}$, upper $${hi ?? '10^{99}'}$, σ $${sd}$, μ $${m}$.`;
+export const invn = (area, m, sd) => `Calculator: inverse normal with the left tail, area $${area}$, σ $${sd}$, μ $${m}$.`;
 /** Polynomial from coefficients, highest power first. */
 export const pol = (c, x = 'x') => { let s = ''; const n = c.length - 1; c.forEach((k, i) => { if (!k) return; const p = n - i, m = Math.abs(k), b = p ? `${m === 1 ? '' : num4(m)}${x}${p > 1 ? `^{${p}}` : ''}` : num4(m); s += s ? ` ${k < 0 ? '-' : '+'} ${b}` : `${k < 0 ? '-' : ''}${b}`; }); return s || '0'; };
 /** The same polynomial in typed form, for answers. */

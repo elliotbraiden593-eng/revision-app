@@ -3,7 +3,7 @@
 **Now:** the owner asked for three things, in this order:
 1. Save a question for later: done (see "Saved questions").
 2. Solutions in mocks, and past mocks: done (see "Mock modes and past mocks").
-3. Full working in the Maths and Further Maths solutions: the five example questions are done (see "Full working"). **STOP here until the owner says OK.** After the OK: small batches in the order Statistics, Mechanics, Further Maths, Pure, each one tested, committed and pushed. Questions, numbers, answers, marks and difficulty must not change.
+3. Full working in the Maths and Further Maths solutions: the owner said OK to the style after five examples. **Now working through it** (the table under "Full working" shows what is done): small batches in the order Statistics, Mechanics, Further Maths, Pure, each one tested, committed and pushed. Questions, numbers, answers, marks and difficulty must not change.
 
 Adding questions is paused at 4,424 of 5,000, after batch 56.
 - **Waiting for the owner:** the result of "Test my pen button" in Settings, from the real tablet. The pen button has not been confirmed on a real S Pen yet. Do not say that it works before that.
@@ -132,11 +132,15 @@ The owner's rules: one line for the method and why, every step on its own line, 
 - Write it in `s:` as an object. The format is at the top of `js/core/working.js`. `js/topics/pure-3.js` (`parts`, `partial`) is a good example. In a mark, ` || ` separates the working from what is also accepted.
 - The marks given to the steps must add up to the mark scheme of each part, or the question does not build.
 - `env` gives the true values of the letters. Take them from a second method where possible, not from the steps. `node tests/steps.mjs` works out both sides of every line for 60 sets of numbers and fails if one is wrong or cannot be read. It is part of the full run.
-- A solution has too few steps if it has fewer lines than marks. `node tests/steps.mjs --list` lists these by topic: 1,662 question types are still to be rewritten (Pure 625, Core Pure 502, Mechanics 169, Decision 154, Statistics 130, Further Mechanics 82). Types that are not on the list can still need better reasons and mark schemes, so go through every topic.
+- A solution has too few steps if it has fewer lines than marks. `node tests/steps.mjs --list` lists these by topic. At the start there were 1,662 (Pure 625, Core Pure 502, Mechanics 169, Decision 154, Statistics 130, Further Mechanics 82). Types that are not on the list can still need better reasons and mark schemes, so go through every topic.
+
+- What the check can read is in `tests/steps.mjs`, `tests/latex.mjs` and `tests/prob.mjs`. For probability: `ev` (events, `P(A \cap B)`), `rv` (`X` binomial, normal or a table), `sumx`, `EX`, `VarX`, `p1`, `mu1`. `fn: { F }` is for a function with a bracket. `env` gets the number of the part as its second argument. Something that is only true under a condition must be written in words.
+- Helpers in `js/core/kit.js`: `r3` (adds "(3 s.f.)" if the value is rounded), `cut` (a fraction and its simplest form), `bpd`, `bcd`, `ncd`, `invn` (what to enter on the calculator). Diagrams in `js/core/draw.js`: `normal`, `ptree`, `venn`, `venn3`. Give the diagram as `sd` in the solution.
 
 | Batch | Rewritten | Short ones left |
 |---|---|---|
 | Examples | `fr-angled` push and pull, `stats-ztest`, `pu8_5-parts`, `cp-ind-series`, `pu8_7-partial` | 1,662 |
+| Statistics | Every question type in the ten Statistics sections (theory questions have model answers and are left out) | 1,532 |
 
 ## Practise more like this
 Asked for by the owner after batch 23. No question was changed.

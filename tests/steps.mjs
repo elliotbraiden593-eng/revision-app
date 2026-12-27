@@ -6,6 +6,7 @@
 // 2. A solution has too few steps if it has fewer lines than marks. In a full solution this is checked for each part.
 import { CATALOGUE, BY_ID, build } from '../js/core/registry.js';
 import { ev } from './latex.mjs';
+import { prob, support } from './prob.mjs';
 
 const SEEDS = 60, only = process.argv.find((a, i) => i > 1 && a[0] !== '-') || '', bad = [], few = [];
 let full = 0, checked = 0;
@@ -23,13 +24,15 @@ const sides = s => {
   }
   return [o.map(x => x.trim()), ops];
 };
-const tidy = s => s.replace(/\\dfrac|\\tfrac/g, '\\frac').replace(/\\displaystyle|\\limits/g, '').replace(/\\mathrm\{P\}/g, 'P').replace(/\\Big(?=[[\]])/g, '').trim();
+const tidy = s => s.replace(/\\dfrac|\\tfrac/g, '\\frac').replace(/\\dbinom/g, '\\binom').replace(/\\displaystyle|\\limits/g, '').replace(/\\([gln]e)q(?![a-z])/g, '\\$1').replace(/\\mathrm\{P\}/g, 'P').replace(/(\d)\\%/g, '$1 \\cdot 0.01').replace(/\\(?=\s)/g, '').replace(/\\Big(?=[[\]])/g, '').trim();
 const deriv = (f, x, h = 1e-4) => (f(x - 2 * h) - 8 * f(x - h) + 8 * f(x + h) - f(x + 2 * h)) / 12 / h;
 const simpson = (f, a, b, n = 60) => { let s = f(a) + f(b); for (let i = 1; i < n; i++) s += f(a + (b - a) * i / n) * (i % 2 ? 4 : 2); return s * (b - a) / n / 3; };
 
 /** The value of one side. env(x) gives the true values at x. Functions of x in it are used for derivatives and integrals. */
 function value(src, env, x, x0) {
-  const at = t => Object.fromEntries(Object.entries({ a: 1.3, b: .7, ...env(t) }).map(([k, v]) => [k, typeof v === 'function' && k !== 'P' ? v(t) : v]));
+  if (!env.P$) { const e0 = env; env = t => { const e = e0(t); return e.P || !(e.ev || e.rv || /P\s*\(/.test(src)) ? e : { ...e, P: z => prob(z, e) }; }; env.P$ = true; }
+  // Functions in env are functions of x. The ones in fn are used with a bracket: F(60) needs fn: { F }.
+  const at = t => ({ ...Object.fromEntries(Object.entries({ a: 1.3, b: .7, ...env(t) }).map(([k, v]) => [k, typeof v === 'function' && k !== 'P' ? v(t) : v])), ...env(t).fn });
   const raw = env(x), extra = {}; let n = 0, s = src;
   const put = v => { const k = `qq${'abcdefghij'[n++]}`; extra[k] = v; return `{\\${k}}`; };
   // An integral without limits goes from x0 to x, so that the constant drops out.
@@ -41,6 +44,9 @@ function value(src, env, x, x0) {
     s = s.slice(0, m.index) + put(simpson(t => value(body, env, t, x0) * (v === 'x' ? 1 : deriv(g, t)), x0, x)) + s.slice(i + 2);
   }
   s = s.replace(/\\frac\{d([a-z])\}\{dx\}/g, (_, v) => put(typeof raw[v] === 'function' ? deriv(raw[v], x) : NaN));
+  // Sums of data and expected values: env has sumx, sumx2 (squares), sumfx, sumf, EX, EX2, VarX. From a table of probabilities they are worked out.
+  s = s.replace(/\\sum\s*([a-z]{1,2})(\^2|\^\{2\})?(?![_a-z])/g, (_, v, sq) => put(raw[`sum${v}${sq ? 2 : ''}`]));
+  s = s.replace(/\\mathrm\{(E|Var)\}\(([^()]*)\)/g, (_, k, a) => { const n = k + a.replace(/[^A-Za-z0-9]/g, ''); if (n in raw) return put(raw[n]); const v = Object.keys(raw.rv || {}).find(z => new RegExp(`${z}(?![a-z])`).test(a)), t = v && support(raw.rv[v]); if (!t) throw new Error(`no value for ${n}`); const f = x1 => val(ev(a, { ...raw, [v]: x1 })), m = t.reduce((z, [y, p]) => z + p * f(y), 0); return put(k === 'E' ? m : t.reduce((z, [y, p]) => z + p * (f(y) - m) ** 2, 0)); });
   // [F(x)] with two limits
   const m = /^([^[]*)\[(.*)\]_\{(.*)\}\^\{(.*)\}$/.exec(s);
   if (m) { const [p, q] = [m[3], m[4]].map(z => val(ev(z, at(x)))); s = m[1] + put(value(m[2], env, q, x0) - value(m[2], env, p, x0)); }
@@ -57,16 +63,19 @@ const slack = (src, f) => {
   }
   return [v, e];
 };
-const HOLDS = { '=': (a, b, t) => Math.abs(a - b) <= t, '\\equiv': (a, b, t) => Math.abs(a - b) <= t, '\\approx': (a, b, t) => Math.abs(a - b) <= 3 * t, '<': (a, b) => a < b, '\\lt': (a, b) => a < b, '>': (a, b) => a > b, '\\gt': (a, b) => a > b, '\\le': (a, b, t) => a <= b + t, '\\ge': (a, b, t) => a >= b - t, '\\ne': (a, b, t) => Math.abs(a - b) > t };
+const HOLDS = { '=': (a, b, t) => Math.abs(a - b) <= t, '\\equiv': (a, b, t) => Math.abs(a - b) <= t, '\\approx': (a, b, t) => Math.abs(a - b) <= 3 * t || (Number.isInteger(b) && Math.abs(a - b) <= .5 + t), '<': (a, b) => a < b, '\\lt': (a, b) => a < b, '>': (a, b) => a > b, '\\gt': (a, b) => a > b, '\\le': (a, b, t) => a <= b + t, '\\ge': (a, b, t) => a >= b - t, '\\ne': (a, b, t) => Math.abs(a - b) > t };
 
 /** Checks A = B = C. A line that starts with "=" carries on from the line before. */
-function chain(s, q, part, prev) {
+function chain(s, q, part, prev, sf3) {
+  // Plus or minus: one of the two signs must give a true line.
+  if (s.includes('\\pm')) { try { return chain(s.replace(/\\pm/g, '+'), q, part, prev, sf3); } catch { return chain(s.replace(/\\pm/g, '-'), q, part, prev, sf3); } }
   const [p, ops] = sides(tidy(s)); let on = false;
-  if (!ops.length) return prev;
+  if (!ops.length) return { last: p[0], diff: /\\int(?!\s*_)/.test(p[0]) };
   if (p[0] === '') { if (!prev) throw new Error('starts with = but nothing is before it'); p[0] = prev.last; on = prev.diff; }
   const diff = on || p.some(x => /\\int(?!\s*_)/.test(x)), at = q.at || [1], env = x => q.env(x, part), x0 = at[0] * .8;
   for (const x of at) {
     const r = p.map(t => slack(t, z => value(z, env, x, x0) - (diff ? value(z, env, x0, x0) : 0)));
+    if (sf3 && r[r.length - 1][0]) r[r.length - 1][1] += .501 * 10 ** (Math.floor(Math.log10(Math.abs(r[r.length - 1][0]))) + 1 - sf3); // “(3 s.f.)” or “(2 s.f.)” is written after it
     ops.forEach((o, i) => { const [a, e] = r[i], [b, g] = r[i + 1]; if (!HOLDS[o](a, b, e + g + 2e-6 * Math.max(1, Math.abs(a)))) throw new Error(`${p[i]} is ${a}, but ${p[i + 1]} is ${b}`); });
   }
   checked++; return { last: p[p.length - 1], diff };
@@ -79,11 +88,22 @@ function read(text, q, part, prev) {
     const s = b[i], before = b[i - 1];
     cond = SET.test(s.trim()) && (WHEN.test(before) || (cond && /^(,| and)\s*$/.test(before)));
     // Hypotheses and distributions: H0 and H1 are tested with mu and mu1, and N(a, b) with dist: [a, b].
-    const H = /^\\mathrm\{H\}_([01]):\s*(.*)$/.exec(s), dist = /\\sim\s*\\mathrm\{N\}\\left\((.*),(.*)\\right\)$/.exec(s);
-    if (H) { const e = q.env(1, part); chain(H[2], { ...q, at: [1], env: () => ({ ...e, mu: +H[1] ? e.mu1 : e.mu }) }, part, null); continue; }
-    if (dist) { const e = q.env(1, part).dist; chain(`${dist[1]} = ${e[0]}`, q, part, null); chain(`${dist[2]} = ${e[1].toFixed(9)}`, q, part, null); continue; }
+    const H = /^(?:\\mathrm\{H\}|H)_([01]):\s*(.*)$/.exec(s), dist = /\\sim\s*\\mathrm\{N\}(?:\\left)?\((.*),(.*?)(?:\\right)?\)$/.exec(s), bin = /^(.*?)\\sim\s*\\mathrm\{B\}(?:\\left)?\((.*),(.*?)(?:\\right)?\)$/.exec(s);
+    if (H) { const e = q.env(1, part); chain(H[2], { ...q, at: [1], env: () => Object.fromEntries(Object.entries(e).map(([k, v]) => [k, +H[1] && `${k}1` in e ? e[`${k}1`] : v])) }, part, null); continue; }
+    if (bin) { const e = q.env(1, part).rv[bin[1].trim()].bin; chain(`${bin[2]} = ${e[0]}`, q, part, null); chain(`${bin[3]} = ${e[1]}`, q, part, null); continue; }
+    if (dist) { const E = q.env(1, part), n = s.split('\\sim')[0].trim(), v = E.rv?.[n.replace(/\\bar\{?\s*(\w)\}?/, 'bar $1')]?.nor, e = v ? [v[0], v[1] ** 2] : n === 'Z' ? [0, 1] : E.dist; chain(`${dist[1]} = ${e[0]}`, q, part, null); chain(`${dist[2]} = ${e[1].toFixed(9)}`, q, part, null); continue; }
     if (/\\sim|^\\mathrm\{H\}_[01]$/.test(s)) { if (/\\sim/.test(s)) throw new Error(`cannot check $${s}$`); continue; }
-    try { prev = chain(s, q, part, prev); } catch (e) { if (!cond) throw new Error(`$${s}$: ${e.message}`); }
+    // An event such as X > 3 is not a statement about a number. It only has to be readable.
+    const E = q.env(1, part), rv = Object.keys(E.rv || {}).find(k => new RegExp(`(^|[^a-zA-Z{])${k.startsWith('bar ') ? `\\\\bar\\{${k.slice(4)}\\}` : k}(?![a-zA-Z(_])`).test(s));
+    if (rv && !(rv in E) && !/\(|\\mathrm/.test(s) && sides(tidy(s))[1].length) { prob(s, E); continue; }
+    // The name of a class in a table, such as 10 <= x < 20.
+    const K = /^(-?[\d.]+)\s*\\leq?\s*([a-z])\s*<\s*(-?[\d.]+)$/.exec(s.trim()); if (K && !(K[2] in E)) { if (!(+K[1] < +K[3])) throw new Error(`$${s}$ is not a class`); continue; }
+    // Words and then "=", as in P(both red) = ... The words name the value, so there is nothing before the "=" to compare with.
+    if (s.trim()[0] === '=' && (i === 1 ? /[a-zA-Z]/.test(before) : /^(M1 |A1 |B1 )?P\(.*\) $/.test(b.slice(0, i).join('$')))) {
+      const t = s.trim().slice(1); try { value(sides(tidy(t))[0][0], x => q.env(x, part), (q.at || [1])[0], 0); prev = chain(t, q, part, null); } catch (e) { throw new Error(`$${s}$: ${e.message}`); }
+      continue;
+    }
+    try { prev = chain(s, q, part, prev, /^-?[\d.]+$/.test(sides(tidy(s))[0].pop()) && Number(/^[^$]{0,12}\(([234]) s\.f\.\)/.exec(b[i + 1] || '')?.[1])); } catch (e) { if (!cond) throw new Error(`$${s}$: ${e.message}`); }
   }
   return prev;
 }
