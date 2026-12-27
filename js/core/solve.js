@@ -1,6 +1,6 @@
 // Steps that many worked solutions share: two equations with two letters, scalar products, and a normal to two vectors.
 // Each function gives a list of ['step', 'why']. See js/core/working.js for how a solution uses them.
-import { fq, num4, sg, gcd, vec } from './kit.js';
+import { fq, num4, sg, gcd, vec, br } from './kit.js';
 
 /** 3a - 2b + c from the numbers and the names. */
 export const lin = (c, n) => { const s = c.map((k, i) => (k ? `${k < 0 ? '- ' : '+ '}${Math.abs(k) === 1 ? '' : num4(Math.abs(k))}${n[i]}` : '')).filter(Boolean).join(' '); return s ? s.replace(/^\+ /, '').replace(/^- /, '-') : '0'; };
@@ -14,7 +14,8 @@ export const lenw = v => `\\sqrt{${v.map(x => `${fb(x)}^2`).join(' + ')}}`;
 export const row1 = (a, d, s = '\\lambda') => (!d ? num4(a) : a ? `${num4(a)} ${sg(d, s)}` : lin([d], [s]));
 
 const times = (k, v) => (k === 1 ? fq(v) : k === -1 && v ? `-${fb(v)}` : `${num4(k)} \\times ${fb(v)}`);
-const only = (k, name, rhs, v) => `$${lin([k], [name])} = ${fq(rhs)}$${k === 1 ? '' : `, so $${name} = ${fq(v)}$`}`;
+/** kX = rhs, so X = v. */
+export const only = (k, name, rhs, v) => `$${lin([k], [name])} = ${fq(rhs)}$${k === 1 ? '' : `, so $${name} = ${fq(v)}$`}`;
 /** Solves p0 X + p1 Y = p2 and q0 X + q1 Y = q2. n: the names, v: the values, l: how the equations are called. */
 export function sim2(p, q, n, v, l = ['(1)', '(2)']) {
   const into = (o, lo, k) => { const j = 1 - k; return o[k] ? [`Put this into ${lo}: $${times(o[k], v[k])} ${sg(o[j], n[j])} = ${fq(o[2])}$, so ${o[j] === 1 ? `$${n[j]} = ${fq(o[2])} - ${fb(o[k] * v[k])} = ${fq(v[j])}$` : `$${lin([o[j]], [n[j]])} = ${fq(o[2])} - ${fb(o[k] * v[k])} = ${fq(o[2] - o[k] * v[k])}$ and $${n[j]} = ${fq(v[j])}$`}`] : [`Equation ${lo}: ${only(o[j], n[j], o[2], v[j])}`]; };
@@ -40,3 +41,22 @@ export function normal2(u, v, m, n = ['a', 'b', 'c']) {
 export const exact = v => { const t = [[0, '0'], [.5, '\\frac12'], [Math.SQRT1_2, '\\frac{\\sqrt2}{2}'], [Math.sqrt(3) / 2, '\\frac{\\sqrt3}{2}'], [1, '1']].find(x => Math.abs(x[0] - Math.abs(v)) < 1e-9)[1]; return v < -1e-9 ? (t.includes('frac') ? `\\left(-${t}\\right)` : `(-${t})`) : t; };
 /** The minor of row i and column j of a 3 by 3 matrix: written out, and its value. */
 export const minorw = (M, i, j) => { const [a, b] = [0, 1, 2].filter(x => x !== i), [p, q] = [0, 1, 2].filter(x => x !== j); return [`${M[a][p]} \\times ${fb(M[b][q])} - ${fb(M[a][q])} \\times ${fb(M[b][p])}`, M[a][p] * M[b][q] - M[a][q] * M[b][p]]; };
+
+/** The factors of a(x - p)(x - q), with whole numbers in the brackets where possible: facs(2, 1.5, -1) is (2x - 3)(x + 1). */
+export const facs = (a, p, q, x = 'x') => { const rat = v => { for (let d = 1; d < 60; d++) if (Math.abs(v * d - Math.round(v * d)) < 1e-9) return [Math.round(v * d), d]; }, [n, d] = rat(p), [m, e] = rat(q), k = a / d / e, one = (n, d) => (n ? `(${lin([d], [x])} ${sg(-n)})` : lin([d], [x])), s = p === q ? `${one(n, d)}^2` : n && !m ? one(m, e) + one(n, d) : one(n, d) + one(m, e); return (k === 1 ? '' : k === -1 ? '-' : fq(k)) + s; };
+/** p + q√s, without 1 or 0 in front of the root. */
+export const srd = (p, q, s) => { const m = fq(Math.abs(q)), R = `${m === '1' ? '' : m}\\sqrt{${s}}`; return !q ? fq(p) : p ? `${fq(p)} ${q < 0 ? '-' : '+'} ${R}` : (q < 0 ? '-' : '') + R; };
+/** Rationalises (a + b√s)/(c + d√s): four steps. */
+export function ratl(a, b, c, d, s) {
+  const R = `\\sqrt{${s}}`, D = c * c - d * d * s, P = a * c - b * d * s, Q = b * c - a * d, o = srd(c, -d, s);
+  return [[`Multiply the top and the bottom by $${o}$.`, 'The sign in the middle changes, so the roots in the bottom cancel.'],
+    [`Bottom: $(${srd(c, d, s)})(${o}) = ${br(c)}^2 - ${Math.abs(d) === 1 ? s : `${Math.abs(d)}^2 \\times ${s}`} = ${D}$`],
+    [`Top: $(${srd(a, b, s)})(${o}) = ${a * c} ${sg(-a * d, R)} ${sg(b * c, R)} ${sg(-b * d * s)} = ${srd(P, Q, s)}$`],
+    [D === 1 ? `The bottom is $1$, so the result is $${srd(P, Q, s)}$.` : `$\\frac{${srd(P, Q, s)}}{${D}} = ${srd(P / D, Q / D, s)}$`, D === 1 ? '' : `Divide both terms by $${D}$.`]].map(x => x.filter(Boolean));
+}
+/** Puts marks on a list of steps, in order: wm(steps, 1, 0, 2). */
+export const wm = (steps, ...m) => steps.map((x, i) => (m[i] ? [...x, m[i]] : x));
+/** ax + b with fractions: \frac12x - \frac34. */
+export const linf = (a, b, x = 'x') => (!a ? fq(b) : `${a === 1 ? '' : a === -1 ? '-' : fq(a)}${x}${b ? ` ${b < 0 ? '-' : '+'} ${fq(Math.abs(b))}` : ''}`);
+/** kX = rhs, so X = v, with fractions. */
+export const onlyf = (k, name, rhs) => (k === 1 ? `$${name} = ${fq(rhs)}$` : `$${linf(k, 0, name)} = ${fq(rhs)}$, so $${name} = ${fq(rhs / k)}$`);
