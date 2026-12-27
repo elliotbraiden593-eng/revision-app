@@ -53,7 +53,10 @@ export function ev(src, env = {}, bool = false) {
     if (peek() === '^' && t[i + 1] === '*') { if (!(`${k}*` in env) && k in env && typeof env[k] !== 'function') return C(env[k]); i += 2; k += '*'; }
     if (!(k in env) && env.$fn && k in env.$fn) return C(env.$fn[k](env.$v));
     if (!(k in env)) { if (k === 'e') return [Math.E, 0]; if (k === 'i') return [0, 1]; }
-    const v = look(k); if (typeof v !== 'function') return v; eat('('); const o = bars; bars = 0; const a = expr(); bars = o; eat(')'); return C(v(a[1] ? a : a[0]));
+    let v = look(k); if (typeof v !== 'function') return v; // also f^{-1}(x), which needs env['f^-1'], and fg(x)
+    if (t.slice(i, i + 5).join('') === '^{-1}' && typeof env[`${k}^-1`] === 'function') { i += 5; v = env[`${k}^-1`]; }
+    if (/^[a-z]$/.test(peek() || '') && typeof env[peek()] === 'function') { const w = primary(); return C(v(w[1] ? w : w[0])); }
+    eat('('); const o = bars; bars = 0; const a = expr(); bars = o; eat(')'); return C(v(a[1] ? a : a[0]));
   }
   /** Sums over the roots of an equation, such as \sum\alpha, \sum\alpha\beta or \sum\alpha^2. env.sym has all the roots. */
   function symmetric() {
