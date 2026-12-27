@@ -30,7 +30,7 @@ const sides = s => {
   }
   return [o.map(x => x.trim()), ops];
 };
-const tidy = s => (/\\times 100(?!\d)/.test(s) ? s.replace(/\\%/g, '') : s).replace(/\\dfrac|\\tfrac/g, '\\frac').replace(/\\frac(\d)(\d)/g, '\\frac{$1}{$2}').replace(/\\dbinom/g, '\\binom').replace(/\\displaystyle|\\limits/g, '').replace(/\\([gln]e)q(?![a-z])/g, '\\$1').replace(/\\mathrm\{P\}/g, 'P').replace(/(\d)\\%/g, '$1 \\cdot 0.01').replace(/(?<!\\)\\(?=\s)/g, '').replace(/\\Big(?=[[\]])/g, '').trim();
+const tidy = s => (/\\times 100(?!\d)/.test(s) ? s.replace(/\\%/g, '') : s).replace(/\\dfrac|\\tfrac/g, '\\frac').replace(/\\frac(\d)(\d)/g, '\\frac{$1}{$2}').replace(/\\dbinom/g, '\\binom').replace(/\\displaystyle|\\limits/g, '').replace(/\\([gln]e)q(?![a-z])/g, '\\$1').replace(/\\mathrm\{P\}/g, 'P').replace(/(\d)\\%/g, '$1 \\cdot 0.01').replace(/(?<!\\)\\(?=\s)/g, '').replace(/\\Big(?=[[\]])/g, '').replace(/(\\(?:sin|cos|tan))\(([^()]*)\)(?:°|\^\\circ)/g, '$1(($2)^\\circ)').replace(/°/g, '^\\circ ').trim();
 const deriv = (f, x, h = 1e-4) => (f(x - 2 * h) - 8 * f(x - h) + 8 * f(x + h) - f(x + 2 * h)) / 12 / h;
 const simpson = (f, a, b, n = 60) => { let s = f(a) + f(b); for (let i = 1; i < n; i++) s += f(a + (b - a) * i / n) * (i % 2 ? 4 : 2); return s * (b - a) / n / 3; };
 
@@ -77,7 +77,7 @@ function evz(z, env, x, x0) { const keep = PART; try { return [0, 1].map(p => { 
 const slack = (src, f) => {
   const v = f(src); let e = 0;
   for (const m of src.matchAll(/\d+\.\d+/g)) {
-    if (m[0].replace('.', '').replace(/^0+/, '').length < 3) continue;
+    if (m[0].replace('.', '').replace(/^0+/, '').length < 3 && !src.slice(m.index + m[0].length).startsWith('^\\circ')) continue; // angles are given to 1 decimal place
     const p = 10 ** -m[0].split('.')[1].length;
     e += Math.abs(f(src.slice(0, m.index) + (+m[0] + p * .501).toFixed(9) + src.slice(m.index + m[0].length)) - v);
   }
@@ -147,7 +147,7 @@ function read(text, q, part, prev) {
     // Two or three letters with one sign, as in: x, y \ge 0. Each letter is tested.
     const LET = /^((?:[a-z], )+[a-z])\s*(\\[gl]eq?\s*-?\d+)$/.exec(s.trim()); if (LET && LET[1].split(', ').every(k => k in q.env(1, part))) { for (const k of LET[1].split(', ')) chain(`${k} ${LET[2]}`, q, part, null); continue; }
     // All the solutions in one list, as in: x = -3, 1, 4. Each one has to be one of env.roots.
-    const ALL = /^(\\?[a-z]+) = (.+)$/.exec(s.trim()), many = ALL && !/[(<>=]|\\,/.test(ALL[2]) ? ALL[2].split(/,\s*/) : [];
+    const ALL = /^(\d*\\?[a-z]+) = (.+)$/.exec(s.trim()), many = ALL && !/[(<>=]|\\,/.test(ALL[2]) ? ALL[2].split(/,\s*/) : [];
     if (many.length > 1 && (q.env((q.at || [1])[0], part).roots || []).length) { try { for (const v of many) atRoots(`${ALL[1]} = ${v}`, q, part, null); } catch (e) { throw new Error(`$${s}$: ${e.message}`); } continue; }
     // Hypotheses and distributions: H0 and H1 are tested with mu and mu1, and N(a, b) with dist: [a, b].
     const H = /^(?:\\mathrm\{H\}|H)_([01]):\s*(.*)$/.exec(s), dist = /\\sim\s*\\mathrm\{N\}(?:\\left)?\((.*),(.*?)(?:\\right)?\)$/.exec(s), bin = /^(.*?)\\sim\s*\\mathrm\{B\}(?:\\left)?\((.*),(.*?)(?:\\right)?\)$/.exec(s);

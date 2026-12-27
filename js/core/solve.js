@@ -60,3 +60,11 @@ export const wm = (steps, ...m) => steps.map((x, i) => (m[i] ? [...x, m[i]] : x)
 export const linf = (a, b, x = 'x') => (!a ? fq(b) : `${a === 1 ? '' : a === -1 ? '-' : fq(a)}${x}${b ? ` ${b < 0 ? '-' : '+'} ${fq(Math.abs(b))}` : ''}`);
 /** kX = rhs, so X = v, with fractions. */
 export const onlyf = (k, name, rhs) => (k === 1 ? `$${name} = ${fq(rhs)}$` : `$${linf(k, 0, name)} = ${fq(rhs)}$, so $${name} = ${fq(rhs / k)}$`);
+/** A number that gets a power: fractions and negative numbers go into brackets. */
+export const fp = v => { const s = fq(v); return s.includes('frac') ? `\\left(${s}\\right)` : br(s); };
+/** An angle to 1 decimal place. An exact whole number has no decimals. */
+export const r1 = v => (Math.abs(v - Math.round(v)) < 1e-6 ? String(Math.round(v)) : v.toFixed(1));
+/** The two solutions of sin x = k, cos x = k or tan x = k from 0° to 360°. p is the value that the calculator gives. */
+export const ang2 = (nm, p) => { const one = (s, v) => (s ? `${s} = ${r1(v)}°` : `${r1(v)}°`), q = r1(p); return /sin/.test(nm) ? (p >= 0 ? [one('', p), one(`180° - ${q}°`, 180 - p)] : [one(`180° - (${q}°)`, 180 - p), one(`360° - ${r1(-p)}°`, 360 + p)]) : /cos/.test(nm) ? [one('', p), one(`360° - ${q}°`, 360 - p)] : p >= 0 ? [one('', p), one(`${q}° + 180°`, p + 180)] : [one(`${q}° + 180°`, p + 180), one(`${q}° + 360°`, p + 360)]; };
+/** Why there is a second solution. */
+export const angw = nm => (/sin/.test(nm) ? 'The sine has the same value at $x$ and at $180° - x$.' : /cos/.test(nm) ? 'The cosine has the same value at $x$ and at $360° - x$.' : 'The graph of the tangent repeats every $180°$.');
