@@ -183,6 +183,8 @@ The owner's rules: one line for the method and why, every step on its own line, 
 | Pure, part 2 | All the questions in `pure-2.js`: sequences and series, trigonometry, exponentials and logarithms (67 kinds) | 495 |
 | Pure, part 3 | All the questions in `pure-3.js`: differentiation, integration, numerical methods, vectors (92 kinds) | 421 |
 | Pure, more questions part 1 | proof, algebra, functions, coordinate geometry: `pure-plus-1.js` (49 kinds) | 373 |
+| Pure, more questions part 2 | sequences and series, trigonometry, exponentials and logarithms: `pure-plus-2.js` (40 kinds) | 334 |
+| Pure, more questions part 3 | differentiation and integration: `pure-plus-3.js` (26 kinds) | 308 |
 
 After each batch also run the generator test for the changed ids (`node tests/generators.mjs 0 1 out.json <id-start>`, then read `fails` in the results file: nothing is printed on the screen). It finds long decimals in the solutions, which `steps.mjs` does not.
 

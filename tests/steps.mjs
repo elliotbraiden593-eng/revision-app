@@ -49,8 +49,8 @@ function value(src, env, x, x0) {
     let d = 0, i = m.index + 4;
     for (; i < s.length; i++) { if ('{('.includes(s[i])) d++; if ('})'.includes(s[i])) d--; if (!d && s[i] === 'd' && /[a-zA-Z\\]/.test(s[i + 1] || '') && s[i - 1] !== '\\') break; }
     if (i >= s.length) throw new Error('no dx');
-    const body = s.slice(m.index + 4, i), nm = /^\\?([a-zA-Z]+)/.exec(s[i + 1] === '\\' ? s.slice(i + 1) : s[i + 1]), v = nm[1], g = t => (v === 'x' ? t : env(t)[v](t));
-    s = s.slice(0, m.index) + put(simpson(t => value(body, env, t, x0) * (v === 'x' ? 1 : deriv(g, t)), x0, x)) + s.slice(i + 1 + nm[0].length);
+    const body = s.slice(m.index + 4, i), nm = /^\\?([a-zA-Z]+)/.exec(s[i + 1] === '\\' ? s.slice(i + 1) : s[i + 1]), v = nm[1], own = v === 'x' && typeof raw.x !== 'function', g = t => env(t)[v](t);
+    s = s.slice(0, m.index) + put(simpson(t => value(body, env, t, x0) * (own ? 1 : deriv(g, t)), x0, x)) + s.slice(i + 1 + nm[0].length);
   }
   // dv/dx, or dv/dt if env gives t as a function: t: t => t. A vector is written as \text{vecr} here.
   s = s.replace(/\\frac\{d(?:(?:\\(?=theta|phi))?([a-zA-Z]|theta|phi)|\\text\{(\w+)\})\}\{d\\?([a-z]+)\}/g, (_, v, w, u) => { const f = raw[v || w]; return put(w && f === 0 ? 0 : typeof f === 'function' && (u === 'x' || typeof raw[u] === 'function') ? deriv(f, x) / (u === 'x' ? 1 : deriv(raw[u], x)) : NaN); });
