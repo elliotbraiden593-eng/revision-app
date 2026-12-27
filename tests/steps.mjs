@@ -36,7 +36,7 @@ const simpson = (f, a, b, n = 60) => { let s = f(a) + f(b); for (let i = 1; i < 
 
 /** The value of one side. env(x) gives the true values at x. Functions of x in it are used for derivatives and integrals. */
 function value(src, env, x, x0) {
-  if (!env.P$) { const e0 = env; env = t => { const e = e0(t); return e.P || !(e.ev || e.rv || /P\s*\(/.test(src)) ? e : { ...e, P: z => prob(z, e) }; }; env.P$ = true; }
+  if (!env.P$) { const e0 = env; env = t => { const e = e0(t); return e.P || e.fP || !(e.ev || e.rv || /P\s*\(/.test(src)) ? e : { ...e, P: z => prob(z, e) }; }; env.P$ = true; }
   // Functions in env are functions of x. The ones in fn are used with a bracket: F(60) needs fn: { F }.
   // fP is for a quantity with the name P that changes, such as a population. P itself is kept for probabilities.
   const at = t => ({ ...Object.fromEntries(Object.entries({ a: 1.3, b: .7, ...env(t) }).map(([k, v]) => [k, typeof v === 'function' && k !== 'P' ? v(t) : v])), ...(env(t).fP ? { P: env(t).fP(t) } : {}), ...env(t).fn });
@@ -49,7 +49,7 @@ function value(src, env, x, x0) {
     let d = 0, i = m.index + 4;
     for (; i < s.length; i++) { if ('{('.includes(s[i])) d++; if ('})'.includes(s[i])) d--; if (!d && s[i] === 'd' && /[a-zA-Z\\]/.test(s[i + 1] || '') && s[i - 1] !== '\\') break; }
     if (i >= s.length) throw new Error('no dx');
-    const body = s.slice(m.index + 4, i), nm = /^\\?([a-zA-Z]+)/.exec(s[i + 1] === '\\' ? s.slice(i + 1) : s[i + 1]), v = nm[1], own = v === 'x' && typeof raw.x !== 'function', g = t => env(t)[v](t);
+    const body = s.slice(m.index + 4, i), nm = /^\\?([a-zA-Z]+)/.exec(s[i + 1] === '\\' ? s.slice(i + 1) : s[i + 1]), v = nm[1], own = v === 'x' && typeof raw.x !== 'function', g = t => (env(t)[v] ?? env(t)[`f${v}`])(t);
     s = s.slice(0, m.index) + put(simpson(t => value(body, env, t, x0) * (own ? 1 : deriv(g, t)), x0, x)) + s.slice(i + 1 + nm[0].length);
   }
   // dv/dx, or dv/dt if env gives t as a function: t: t => t. A vector is written as \text{vecr} here.
