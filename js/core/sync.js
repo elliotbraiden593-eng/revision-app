@@ -14,6 +14,7 @@ import { cleanPlanner, cleanPrefs, isDate } from './planner.js';
 import { cleanEntry } from './mistakes.js';
 import { cleanSaved, cleanMock, MOCKS } from './saved.js';
 import { cleanSettings } from './settings.js';
+import { cleanCode, mergeRecord } from './code.js';
 
 export const SEP = '\n';
 export const nameOf = (kind, id) => `${kind}${SEP}${id}`;
@@ -60,6 +61,7 @@ export function pieces(state) {
   for (const c of state.cards.own) put('owncard', c.id, c);
   const P = state.planner; if (P.prefs) put('plan', 'prefs', P.prefs); if (P.made) put('plan', 'made', { date: P.made });
   for (const [d, x] of Object.entries(dayTasks(P))) put('plan', `day:${d}`, x);
+  for (const [k, r] of Object.entries(cleanCode(state.code))) put('code', k, r); // the same record looks the same on every device
   const s = state.settings; if (s.theme && s.theme !== 'auto') put('setting', 'theme', { is: s.theme }); if (s.eraser) put('setting', 'eraser', { is: s.eraser }); if (s.practice) put('setting', 'practice', { is: s.practice });
   return out;
 }
@@ -85,6 +87,7 @@ export function clean(kind, id, v) {
       if (id === 'prefs') return cleanPrefs(v); if (id === 'made') return isDate(v.date) ? { date: v.date } : null; const d = id.slice(4); if (!id.startsWith('day:') || !isDate(d)) return null;
       const p = cleanPlanner({ tasks: v.tasks, off: { [d]: v.off } }), tasks = p.tasks.filter(t => t.date === d).sort((a, b) => (a.id < b.id ? -1 : 1)); return tasks.length || p.off[d] ? { tasks, off: p.off[d] || 0 } : null;
     }
+    case 'code': return cleanCode({ [id]: v })[id] || null;
     case 'setting': { const s = cleanSettings({ [id]: v.is }); return ['theme', 'eraser', 'practice'].includes(id) && s[id] !== undefined ? { is: s[id] } : null; }
   }
   return null;
@@ -95,7 +98,7 @@ export function apply(state, changes) {
   const by = {}; for (const [name, v] of changes) { const [kind, id] = cut(name); (by[kind] ||= new Map()).set(id, v); }
   const list = (kind, get, set, idOf, sort) => { const c = by[kind]; if (!c) return; const now = get(), out = []; once(now, idOf, (id, x) => { if (!c.has(id)) return void out.push(x); const v = c.get(id); c.delete(id); if (v === null) return; if (kind !== 'attempt' && kind !== 'method') { for (const k of Object.keys(x)) if (!(k in v) && k !== 'link') delete x[k]; out.push(Object.assign(x, v)); } else out.push(v); }); for (const v of c.values()) if (v !== null) out.push(v); set(sort ? out.sort(sort) : out); };
   const map = (kind, o) => { for (const [k, v] of by[kind] || []) if (v === null) delete o[k]; else if (isObj(o[k]) && isObj(v)) { for (const x of Object.keys(o[k])) if (!(x in v)) delete o[k][x]; Object.assign(o[k], v); } else o[k] = v; }, old = (a, b) => a.at - b.at, id = x => x.id;
-  list('attempt', () => state.attempts, x => (state.attempts = x), attemptId, old); map('review', state.reviews); map('approved', state.approved); map('card', state.cards.seen);
+  list('attempt', () => state.attempts, x => (state.attempts = x), attemptId, old); map('review', state.reviews); map('approved', state.approved); map('card', state.cards.seen); if (by.code) map('code', (state.code ||= {}));
   if (by.topic) { const off = new Set(state.notTaught), known = new Set(state.known); for (const [k, v] of by.topic) if (v === null) { off.delete(k); known.delete(k); } else { known.add(k); if (v.on) off.delete(k); else off.add(k); } state.notTaught = [...off]; state.known = [...known]; }
   list('report', () => state.reports, x => (state.reports = x), reportId); list('mistake', () => state.mistakes, x => (state.mistakes = x), id, old); list('score', () => state.scores, x => (state.scores = x), id, old); list('method', () => state.methods.log, x => (state.methods.log = x), methodId, old); list('owncard', () => state.cards.own, x => (state.cards.own = x), id);
   list('saved', () => state.saved, x => (state.saved = x.map(y => ({ link: '', ...y }))), id, old); list('mock', () => state.mocks, x => (state.mocks = x), id, (a, b) => b.at - a.at); state.mocks = state.mocks.slice(0, MOCKS);
@@ -117,6 +120,7 @@ export function decide(kind, id, here, there) {
   if (here.v === null || there.v === null) { if (here.v === there.v) return there.v; const [gone, kept] = here.v === null ? [here, there] : [there, here]; return gone.t && kept.t && gone.t >= kept.t && !(kept.copy && kind !== 'review') ? null : kept.v; }
   if (kind === 'plan' && id === 'made') return here.v.date > there.v.date ? here.v : there.v;
   if (kind === 'plan' && id.startsWith('day:')) return joinDay(here, there);
+  if (kind === 'code') return mergeRecord(there.v, here.v);
   if (kind === 'report' && (here.v.resolved || there.v.resolved)) return here.v.resolved ? here.v : there.v;
   return here.t > there.t ? here.v : there.v;
 }
@@ -128,7 +132,11 @@ function joinDay(here, there) {
 }
 
 // What one device remembers about its account ----------
-export const freshMeta = uid => ({ uid, cursor: 0, base: {}, at: {}, gen: '', ok: 0, first: 0 });
+/** Goes up when the app learns a new kind of piece. An older version of the app has read past these pieces, so everything is read once more, see engine.js. */
+export const KNOWS = 2;
+/** True for something that was already read, when everything is read once more. Pieces that an older version could not use have an empty code. */
+export const seenBefore = (was, r, d) => !!was && was[0] >= r && !(was[1] === '' && d !== null);
+export const freshMeta = uid => ({ uid, knows: KNOWS, cursor: 0, base: {}, at: {}, gen: '', ok: 0, first: 0 });
 /** Notes the time of every change that was not sent yet. Before the first round nobody knows when things were changed, so they get no time. */
 export function stamp(meta, map, now) {
   const at = {}; for (const [k, c] of map) if (c !== (meta.base[k]?.[1] ?? '') && (meta.cursor || meta.base[k])) at[k] = meta.at[k]?.[0] === c ? meta.at[k] : [c, now];
@@ -140,6 +148,7 @@ export function merge(state, meta, items) {
   const now = pieces(state), out = new Map(), base = {};
   for (const { k: kind, i: id, d, c, r } of items) {
     const name = nameOf(kind, id), mine = now.has(name) ? now.get(name) : null, theirs = d === null ? null : clean(kind, id, d), was = meta.base[name], here = codeOf(mine), there = codeOf(theirs);
+    if (seenBefore(was, r, d)) continue;
     if (d !== null && theirs === null) { base[name] = [r, here && here === was?.[1] ? here : '']; continue; } // from a newer version of the app: left alone
     if (here === there) { base[name] = [r, here]; continue; }
     if (here === (was?.[1] ?? '')) { out.set(name, theirs); base[name] = [r, there]; continue; } // only changed there

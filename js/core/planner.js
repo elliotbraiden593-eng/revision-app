@@ -10,12 +10,13 @@ import { PAPERS, available, dueItems, minutes, targetLevel, topicStats } from '.
 import { addDays, dayStart, dueReviews } from './schedule.js';
 import { dueCards, cardPool, LEARNED } from './cards.js';
 import { hash } from './rng.js';
+import { EXERCISES } from './code.js';
 
 export const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 export const TIMES = [0, 15, 20, 30, 40, 45, 60, 75, 90, 105, 120, 150, 180, 210, 240, 300];
 export const LENGTHS = [15, 20, 25, 30, 40, 45, 60];
 export const GRADES = ['A*', 'A', 'B', 'C', 'D', 'E'];
-export const KINDS = { topic: 'Topic practice', mistakes: 'Mistakes due', cards: 'Flashcards', mock: 'Mock paper', own: 'Something else' };
+export const KINDS = { topic: 'Topic practice', mistakes: 'Mistakes due', cards: 'Flashcards', code: 'C# practice', mock: 'Mock paper', own: 'Something else' };
 export const STATUS = { todo: 'To do', done: 'Done', skipped: 'Skipped', deleted: 'Deleted' };
 const CARD_MINUTES = 10, SHORTEST = 10, KEEP_DELETED = 60, TITLE = 120;
 /** The level that questions for a target grade reach. */
@@ -93,6 +94,8 @@ export function refresh(state, now = Date.now(), force = false) {
   const from = results(state, prefs, today), used = {}, given = {}, count = {}; // used: the last date of each topic
   const note = t => { if (!t.topic) return; used[t.topic] = used[t.topic] > t.date ? used[t.topic] : t.date; count[t.topic] = (count[t.topic] || 0) + 1; given[t.subject] = (given[t.subject] || 0) + t.minutes; };
   for (const t of P.tasks) if (t.date >= plus(today, -6)) note(t);
+  // One C# session a week, if there is an exercise left on a topic that is switched on.
+  const coding = prefs.subjects.includes('cs') && codeReady(state), hasCode = date => P.tasks.some(t => t.kind === 'code' && monday(t.date) === monday(date));
   const reviews = reviewLoad(state, prefs); let left = 0; // minutes of mistakes that did not fit on an earlier day
   for (let date = today; date <= horizon(today); date = plus(date, 1)) {
     const base = forDate(from, prefs, date), weight = Object.fromEntries(prefs.subjects.map(s => { const top = base.filter(x => x.subject === s).slice(0, 6); return [s, top.length ? 0.5 + top.reduce((n, x) => n + x.score, 0) / top.length : 0]; }));
@@ -102,6 +105,7 @@ export function refresh(state, now = Date.now(), force = false) {
     if (left && has('mistakes')) left = 0;
     else if (left && free >= SHORTEST) { const m = Math.min(Math.max(5, Math.ceil(left / 5) * 5), prefs.length, Math.max(10, Math.round(prefs.days[weekday(date)] / 10) * 5), free); put({ kind: 'mistakes', title: 'Mistakes due', minutes: m, why: 'Questions where you lost marks, coming back on time' }); left = Math.max(0, left - m); }
     if (free >= CARD_MINUTES + prefs.length && !has('cards') && cardsDue(state, prefs, date)) put({ kind: 'cards', title: 'Flashcards', minutes: CARD_MINUTES, why: 'Cards that are due for a repeat' });
+    if (coding && weekday(date) >= hash(`code|${monday(date)}`) % 4 && free >= prefs.length + SHORTEST && !hasCode(date)) { const m = Math.max(15, prefs.length); if (free >= m) { put({ kind: 'code', subject: 'cs', title: 'C# practice', minutes: m, why: 'Write and test programs for Paper 1' }); given.cs = (given.cs || 0) + m; } }
     while (free >= SHORTEST) {
       const m = free - prefs.length >= SHORTEST ? prefs.length : Math.min(free, prefs.length + SHORTEST - 1), before = P.tasks.filter(t => t.date === date && t.topic).sort((a, b) => a.order - b.order).pop()?.subject;
       const at = x => x.score - (count[x.topic] || 0) * 0.35 + (hash(`${x.topic}|${monday(date)}`) % 1000) / 1e4; // a tiny shuffle, so that equal topics do not always come in the same order
@@ -157,6 +161,13 @@ export function report(P, id, { n, marks, score, sec }, end, now = Date.now()) {
 }
 /** A finished round of flashcards also finishes the flashcards that are planned for today. */
 export function cardsDone(P, now = Date.now()) { const t = P.tasks.find(t => t.kind === 'cards' && t.status === 'todo' && t.date === dateOf(now)); return t ? change(t, { status: 'done', doneAt: now }, now) : null; }
+/** True if a C# exercise is left whose topic is switched on. */
+export const codeReady = state => { const off = new Set(state.notTaught), r = state.code || {}; return EXERCISES.some(x => !r[x.id]?.done && !r[x.id]?.shown && !off.has(x.topic)); };
+/** A finished C# exercise counts for the C# session that is planned for today, and ends it when there was enough to do for its time. */
+export function codeDone(P, { marks, score, sec }, now = Date.now()) {
+  const t = P.tasks.find(t => t.kind === 'code' && t.status === 'todo' && t.date === dateOf(now)); if (!t) return null; const d = t.did || { n: 0, marks: 0, score: 0, sec: 0 }, did = { n: d.n + 1, marks: d.marks + marks, score: d.score + score, sec: Math.round(d.sec + sec) }, end = did.marks * 2.1 >= t.minutes;
+  return change(t, { did, ...(end ? { status: 'done', doneAt: now } : {}) }, now);
+}
 export const plannedMock = (P, paper, now = Date.now()) => P.tasks.find(t => t.kind === 'mock' && t.paper === paper && t.status === 'todo' && t.date === dateOf(now)) || null;
 /** Sessions from the last two weeks that were not done. */
 export const missed = (P, today) => P.tasks.filter(t => t.status === 'todo' && t.date < today && t.date >= plus(today, -14)).sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : a.order - b.order));

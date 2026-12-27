@@ -6,7 +6,7 @@
 //   io.read(key)        one of them as plain data, or null
 //   io.commit({ put, drop, sent, changed })   stores progress, meta and these in one step
 //   io.now()            the time
-import { apply, canon, code, codes, merge, nameOf, ORDER, pending, pieces, SEP, stamp } from './sync.js';
+import { apply, canon, code, codes, merge, KNOWS, nameOf, ORDER, pending, pieces, SEP, seenBefore, stamp } from './sync.js';
 import { cleanBody, cleanPen } from './mistakes.js';
 import { cleanMockBody, cleanWork } from './saved.js';
 
@@ -26,6 +26,7 @@ async function takeWork(io, items) {
   const { meta } = io, keys = new Set(await io.keys()), dirty = await io.dirty(), put = new Map(), drop = new Set(), base = {}, sent = new Map();
   for (const { i: key, d, c, r } of items) {
     const name = WORK + key, was = meta.base[name], here = keys.has(key), t = dirty.get(key) || 0;
+    if (seenBefore(was, r, d)) continue;
     if (!/^[mpstxy]:[\w:-]{1,60}$/.test(key)) { base[name] = [r, '']; continue; }
     if (d === null) { if (here && (t || !was?.[1])) base[name] = [r, '']; else { if (here) drop.add(key); base[name] = [r, '']; } continue; }
     if (!here && was?.[1]) { base[name] = [r, 'x']; continue; } // deleted here: that is sent next
@@ -39,7 +40,7 @@ async function takeWork(io, items) {
 async function take(io, items) {
   const work = await takeWork(io, items.filter(x => x.k === 'work')), state = io.state(), had = state.mocks.map(m => m.id);
   const got = merge(state, io.meta, items.filter(x => x.k !== 'work')); apply(state, got.apply); // no waiting in here, so nothing can change in between
-  Object.assign(io.meta.base, got.base, work.base); io.meta.cursor = items.at(-1).r;
+  Object.assign(io.meta.base, got.base, work.base); io.meta.cursor = Math.max(io.meta.cursor, items.at(-1).r);
   const gone = had.filter(id => !state.mocks.some(m => m.id === id)); if (gone.length) for (const k of await io.keys()) if (gone.some(id => k === `x:${id}` || k.startsWith(`y:${id}:`))) work.drop.add(k);
   await io.commit({ put: work.put, drop: work.drop, sent: work.sent, changed: got.apply.size > 0 });
 }
@@ -62,9 +63,10 @@ async function send(io, skip) {
 }
 /** Reads and sends until both sides are the same. Returns how many pieces did not fit into the account. */
 export async function run(io) {
-  const skip = new Set(); stamp(io.meta, codes(pieces(io.state())), io.now());
+  const skip = new Set(); let after = (io.meta.knows || 1) < KNOWS ? 0 : null; stamp(io.meta, codes(pieces(io.state())), io.now());
   for (let round = 0; round < 12; round++) {
-    for (;;) { const page = await io.pull(io.meta.cursor); if (page.items.length) await take(io, page.items); if (!page.more || !page.items.length) break; }
+    for (;;) { const page = await io.pull(after ?? io.meta.cursor); if (page.items.length) { await take(io, page.items); if (after !== null) after = page.items.at(-1).r; } if (!page.more || !page.items.length) break; }
+    if (after !== null) { after = null; io.meta.knows = KNOWS; await io.commit({ put: new Map(), drop: new Set(), sent: new Map(), changed: false }); }
     if (!(await send(io, skip))) return { full: skip.size };
   }
   throw new Error('busy');

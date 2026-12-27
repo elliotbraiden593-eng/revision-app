@@ -34,7 +34,7 @@ function outside(main, note) {
 }
 
 const file = (parts, name) => { const a = h('a', { href: URL.createObjectURL(new Blob(parts, { type: 'application/json' })), download: `${name}-${new Date().toISOString().slice(0, 10)}.json` }); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); };
-const what = () => [plural(state.attempts.length, 'answered question'), plural(state.mistakes.length, 'mistake'), plural(Object.keys(state.cards.seen).length, 'flashcard')].join(', ');
+const what = () => [plural(state.attempts.length, 'answered question'), plural(state.mistakes.length, 'mistake'), plural(Object.keys(state.cards.seen).length, 'flashcard'), ...(Object.keys(state.code).length ? [plural(Object.keys(state.code).length, 'C# program')] : [])].join(', ');
 function choose(main, u) {
   const wait = f => async e => { e.target.disabled = true; try { await f(); draw(main); } catch (x) { toast(C.problem(x)); e.target.disabled = false; } }, other = C.status.other;
   main.replaceChildren(h('h1', { tabIndex: -1 }, 'Account'), h('section', { class: 'card account' }, h('h2', {}, 'What should happen with the progress on this device?'), h('p', {}, `This device has ${what()}. You are signed in as `, h('b', {}, u.email), '.', other ? ' This progress was used with a different account before.' : ''),

@@ -1,4 +1,5 @@
 // The revision planner: which topics it chooses and why, how a plan is made and updated, and backups.
+import { EXERCISES } from '../js/core/code.js';
 import test from 'node:test'; import assert from 'node:assert/strict';
 import * as P from '../js/core/planner.js';
 import { TOPICS, CATALOGUE } from '../js/core/registry.js';
@@ -20,7 +21,7 @@ test('planner: dates', () => {
 test('planner: the time and the free days are respected', () => {
   const s = fresh({ days: [45, 0, 60, 45, 30, 120, 5], length: 25 }); assert.equal(P.refresh(s, NOW), true);
   for (let d = TODAY; d <= '2027-01-17'; d = P.plus(d, 1)) { const want = s.planner.prefs.days[P.weekday(d)], got = sum(P.tasksOn(s.planner, d)); if (want < 10) assert.equal(got, 0, d); else assert.equal(got, want, d); }
-  assert.ok(s.planner.tasks.every(t => t.date >= TODAY && t.date <= '2027-01-17' && t.minutes >= 10 && t.minutes < 35)); const topics = s.planner.tasks.map(t => t.topic); assert.equal(new Set(topics).size, topics.length, 'no topic twice');
+  assert.ok(s.planner.tasks.every(t => t.date >= TODAY && t.date <= '2027-01-17' && t.minutes >= 10 && t.minutes < 35)); const topics = s.planner.tasks.map(t => t.topic).filter(Boolean); assert.equal(new Set(topics).size, topics.length, 'no topic twice');
   for (const k of ['maths', 'further', 'cs']) assert.ok(s.planner.tasks.filter(t => t.subject === k).length >= 3, k);
 });
 test('planner: only chosen subjects and topics that are switched on', () => {
@@ -69,9 +70,21 @@ test('planner: questions for a topic fit the time and the level', () => {
   for (const k of Object.keys(TOPICS)) assert.ok(P.topicItems(s, k, 10).length, `${k} has a question`); s.notTaught = ['pure:8.5']; assert.equal(P.topicItems(s, 'pure:8.5', 25).length, 0);
 });
 test('planner: finished mocks and flashcards', () => { const s = fresh(), m = P.addTask(s.planner, { date: TODAY, kind: 'mock', paper: '9MA0/01', subject: 'maths', title: 'x', minutes: 120 }, NOW), c = P.addTask(s.planner, { date: TODAY, kind: 'cards', title: 'Flashcards', minutes: 10 }, NOW); assert.equal(P.plannedMock(s.planner, '9MA0/02', NOW), null); assert.equal(P.plannedMock(s.planner, '9MA0/01', NOW), m); assert.equal(P.cardsDone(s.planner, NOW + D), null); P.cardsDone(s.planner, NOW); assert.equal(c.status, 'done'); });
+test('planner: one C# session a week, only when a topic with exercises is switched on', () => {
+  const s = fresh({ subjects: ['maths', 'cs'] }), code = () => live(s).filter(t => t.kind === 'code'); P.refresh(s, NOW); const weeks = code().map(t => P.monday(t.date)); assert.ok(weeks.length >= 1); assert.equal(new Set(weeks).size, weeks.length, 'never two in a week');
+  P.refresh(s, NOW, true); assert.equal(code().length, weeks.length); for (const t of code()) { assert.equal(t.subject, 'cs'); assert.ok(t.minutes >= 15); }
+  s.notTaught = Object.keys(TOPICS).filter(k => k.startsWith('cs:4.1') || k.startsWith('cs:4.2') || k.startsWith('cs:4.3') || k.startsWith('cs:4.4') || k.startsWith('cs:4.5')); P.refresh(s, NOW, true); assert.equal(code().length, 0, 'programming is switched off');
+  s.notTaught = []; s.code = Object.fromEntries(EXERCISES.map(x => [x.id, { at: 1, done: 1 }])); P.refresh(s, NOW, true); assert.equal(code().length, 0, 'every exercise is solved');
+  const m = fresh({ subjects: ['maths'] }); P.refresh(m, NOW); assert.ok(live(m).every(t => t.kind !== 'code'));
+});
+test('planner: finished C# exercises count for the C# session of today', () => {
+  const s = fresh(), t = P.addTask(s.planner, { kind: 'code', subject: 'cs', title: 'C# practice', date: TODAY, minutes: 15 }, NOW), other = P.addTask(s.planner, { kind: 'code', subject: 'cs', title: 'C# practice', date: P.plus(TODAY, 1), minutes: 15 }, NOW);
+  P.codeDone(s.planner, { marks: 3, score: 3, sec: 100 }, NOW); assert.equal(t.status, 'todo'); assert.deepEqual(t.did, { n: 1, marks: 3, score: 3, sec: 100 }); P.codeDone(s.planner, { marks: 5, score: 2, sec: 200.4 }, NOW); assert.equal(t.status, 'done'); assert.deepEqual(t.did, { n: 2, marks: 8, score: 5, sec: 300 });
+  assert.equal(P.codeDone(s.planner, { marks: 5, score: 2, sec: 1 }, NOW), null); assert.equal(other.status, 'todo'); assert.equal(P.cleanPlanner(JSON.parse(JSON.stringify(s.planner))).tasks.length, 2);
+});
 test('planner: a backup is checked', () => {
   const s = fresh({ targets: { maths: 'A*' }, exams: [{ id: 'e1', paper: '9MA0/01', subject: 'maths', name: '', date: '2027-06-01' }, { id: 'e2', paper: '', subject: 'cs', name: 'Test', date: '2027-02-01' }], at: 5 }); P.refresh(s, NOW); P.report(s.planner, s.planner.tasks[0].id, { n: 2, marks: 9, score: 7, sec: 300 }, true, NOW); P.moveTask(s.planner, s.planner.tasks[1].id, '2027-01-09', NOW);
   assert.deepEqual(P.cleanPlanner(JSON.parse(JSON.stringify(s.planner))), s.planner);
-  const odd = P.cleanPlanner({ prefs: { subjects: ['x', 'cs', 'constructor'], days: [1e9, -5, 'a'], length: 7, targets: { maths: 'Z', __proto__: 'A' }, exams: [{ paper: 'no', date: '2027-01-01' }, { subject: 'cs', date: 'x' }] }, tasks: [null, 5, { id: '<b>' }, { ...s.planner.tasks[0], topic: 'none' }, { ...s.planner.tasks[0], status: 'toString' }], off: { x: 5 }, made: 7 });
+  const odd = P.cleanPlanner({ prefs: { subjects: ['x', 'cs', 'constructor'], days: [1e9, -5, 'a'], length: 7, targets: { maths: 'Z', __proto__: 'A' }, exams: [{ paper: 'no', date: '2027-01-01' }, { subject: 'cs', date: 'x' }] }, tasks: [null, 5, { id: '<b>' }, { ...s.planner.tasks.find(t => t.kind === 'topic'), topic: 'none' }, { ...s.planner.tasks[0], status: 'toString' }], off: { x: 5 }, made: 7 });
   assert.deepEqual(odd, { prefs: { subjects: ['cs'], days: [600, 0, 0, 0, 0, 0, 0], length: 25, targets: {}, exams: [], at: 0 }, tasks: [], off: {}, made: '' }); assert.deepEqual(P.cleanPlanner(null), P.freshPlanner());
 });

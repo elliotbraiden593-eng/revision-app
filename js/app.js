@@ -11,10 +11,11 @@ import { plannerPage, freshPlan } from './ui/planner.js';
 import { accountPage, chip } from './ui/account.js';
 import { landing, startCloud } from './ui/cloud.js';
 import { penTest } from './ui/pentest.js';
+import { codePage, exercisePage, leaveCode } from './ui/code.js';
 import { cardsPage, myCards, checkCards, leaveCards } from './ui/cards.js';
-const main = document.getElementById('main'), routes = { '': today, practice: practicePage, session: sessionPage, mocks, progress, topics: topicsPage, review, settings, print: printPage, mistakes: mistakesPage, mistake: mistakePage, method: methodPage, cards: cardsPage, mycards: myCards, checkcards: checkCards, pentest: penTest, saved: savedPage, pastmock: pastMock, planner: plannerPage, account: accountPage }, inside = { account: 'settings', saved: 'practice', pastmock: 'mocks', pentest: 'settings', mistakes: 'progress', mistake: 'progress', method: 'practice', cards: 'practice', mycards: 'practice', checkcards: 'practice' };
+const main = document.getElementById('main'), routes = { '': today, practice: practicePage, session: sessionPage, mocks, progress, topics: topicsPage, review, settings, print: printPage, mistakes: mistakesPage, mistake: mistakePage, method: methodPage, cards: cardsPage, mycards: myCards, checkcards: checkCards, pentest: penTest, saved: savedPage, pastmock: pastMock, planner: plannerPage, account: accountPage, code: codePage, exercise: exercisePage }, inside = { code: 'practice', exercise: 'practice', account: 'settings', saved: 'practice', pastmock: 'mocks', pentest: 'settings', mistakes: 'progress', mistake: 'progress', method: 'practice', cards: 'practice', mycards: 'practice', checkcards: 'practice' };
 function route(first) {
-  leave(); leaveCards(); const [path, q = ''] = location.hash.replace(/^#\/?/, '').split('?'), page = routes[path] ? path : '';
+  leave(); leaveCards(); leaveCode(); const [path, q = ''] = location.hash.replace(/^#\/?/, '').split('?'), page = routes[path] ? path : '';
   document.body.dataset.page = page || 'today'; for (const a of document.querySelectorAll('nav.tabs a, .gear')) a.toggleAttribute('aria-current', a.getAttribute('href') === `#/${inside[page] || page}`) && a.setAttribute('aria-current', 'page');
   document.querySelectorAll('dialog').forEach(d => d.close()); routes[page](main, new URLSearchParams(q)); window.scrollTo(0, 0);
   document.title = `${main.querySelector('h1')?.textContent || 'Today'} – Revision`; if (first !== true) main.querySelector('h1')?.focus({ preventScroll: true }); askSaved();

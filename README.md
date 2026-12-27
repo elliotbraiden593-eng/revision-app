@@ -9,4 +9,6 @@ A-level practice for Maths (Edexcel 9MA0), Further Maths (Edexcel 9FM0 with FM1 
 
 `SPEC.md` holds the design and the topic checklist. `PROGRESS.md` says what is done and what comes next.
 
-All questions are original. KaTeX (MIT) and the Atkinson Hyperlegible fonts (OFL) are in `vendor/` with their licences.
+`docs/` says how the app is built, how accounts work, and how C# programs run.
+
+All questions and exercises are original. `vendor/` has KaTeX, CodeMirror, supabase-js, and .NET with the Roslyn compiler (all MIT), and the Atkinson Hyperlegible fonts (OFL), with their licences.

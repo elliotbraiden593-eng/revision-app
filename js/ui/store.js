@@ -7,9 +7,10 @@ import { cleanLog } from '../core/methods.js';
 import { cleanCards } from '../core/cards.js';
 import { cleanPlanner, freshPlanner } from '../core/planner.js';
 import { cleanSettings } from '../core/settings.js';
+import { cleanCode } from '../core/code.js';
 import { packInk, unpackInk, toText, cleanEntry, cleanBody, cleanPen } from '../core/mistakes.js';
 import { cleanSaved, cleanWork, cleanMock, cleanMockBody, MOCKS } from '../core/saved.js';
-const fresh = () => ({ v: 1, attempts: [], reviews: {}, notTaught: [], known: [], reports: [], approved: {}, mistakes: [], saved: [], mocks: [], scores: [], methods: { log: [], round: null }, cards: { seen: {}, own: [], round: null }, planner: freshPlanner(), settings: { theme: 'auto' }, lastBackup: 0 });
+const fresh = () => ({ v: 1, attempts: [], reviews: {}, notTaught: [], known: [], reports: [], approved: {}, mistakes: [], saved: [], mocks: [], scores: [], methods: { log: [], round: null }, cards: { seen: {}, own: [], round: null }, planner: freshPlanner(), code: {}, settings: { theme: 'auto' }, lastBackup: 0 });
 export let state = fresh();
 export let session = null;
 export let saved = true;
@@ -104,11 +105,11 @@ export function readBackup(text) {
     attempts: arr(s.attempts).filter(a => a && typeof a.topic === 'string' && n(a.marks) && n(a.score) && n(a.at)),
     reviews: Object.fromEntries(Object.entries(obj(s.reviews)).filter(([, r]) => r && n(r.due) && n(r.stage) && typeof r.typeId === 'string')),
     notTaught: arr(s.notTaught).filter(x => typeof x === 'string'), known: arr(s.known).filter(x => typeof x === 'string'), reports: arr(s.reports).filter(r => r && typeof r.typeId === 'string'),
-    approved: obj(s.approved), methods: s.methods ? { log: cleanLog(s.methods.log), round: null } : null, cards: s.cards ? cleanCards(s.cards) : null, planner: s.planner ? cleanPlanner(s.planner) : null, settings: cleanSettings(s.settings), lastBackup: n(s.lastBackup) ? s.lastBackup : 0 } };
+    approved: obj(s.approved), methods: s.methods ? { log: cleanLog(s.methods.log), round: null } : null, cards: s.cards ? cleanCards(s.cards) : null, planner: s.planner ? cleanPlanner(s.planner) : null, code: s.code ? cleanCode(s.code) : null, settings: cleanSettings(s.settings), lastBackup: n(s.lastBackup) ? s.lastBackup : 0 } };
 }
-/** Puts an imported backup in place, all in one step. A backup from before the Mistake book, "Pick the method", the flashcards, saved questions, past mocks or the planner leaves those parts on this device as they are. Returns false, with nothing changed, if there is not enough space. */
+/** Puts an imported backup in place, all in one step. A backup from before the Mistake book, "Pick the method", the flashcards, saved questions, past mocks, the planner or the C# exercises leaves those parts on this device as they are. Returns false, with nothing changed, if there is not enough space. */
 export async function replaceAll({ state: s, book, works = new Map() }) {
-  const before = state; state = { ...s, settings: { ...before.settings, ...s.settings }, methods: s.methods || before.methods, cards: s.cards || before.cards, planner: s.planner || before.planner, saved: s.saved || before.saved, mocks: s.mocks || before.mocks, scores: s.scores || (s.mocks ? [] : before.scores), ...(book ? {} : { mistakes: before.mistakes }) }; keepScores(); told();
+  const before = state; state = { ...s, settings: { ...before.settings, ...s.settings }, methods: s.methods || before.methods, cards: s.cards || before.cards, planner: s.planner || before.planner, code: s.code || before.code, saved: s.saved || before.saved, mocks: s.mocks || before.mocks, scores: s.scores || (s.mocks ? [] : before.scores), ...(book ? {} : { mistakes: before.mistakes }) }; keepScores(); told();
   try { await tx('kv', 'readwrite', kv => { if (book) { kv.delete(BOOK()); for (const [id, x] of book) { kv.put(x.body, `m:${id}`); if (x.pen) kv.put(x.pen, `p:${id}`); } } for (const k of [...(s.saved ? ['s', 't'] : []), ...(s.mocks ? ['x', 'y'] : [])]) kv.delete(IDBKeyRange.bound(`${k}:`, `${k};`, false, true)); for (const [k, v] of works) kv.put(v, k); kv.put(state, 'state'); }); return true; } catch { state = before; return false; }
 }
 /** Topics met for the first time take their starting position: off if not taught yet. */
@@ -143,7 +144,7 @@ export const syncStore = {
   }
 };
 /** Is there anything on this device that its owner would miss? */
-export const hasProgress = () => !!(state.attempts.length || state.mistakes.length || state.saved.length || state.scores.length || state.cards.own.length || Object.keys(state.cards.seen).length || state.methods.log.length || state.planner.prefs);
+export const hasProgress = () => !!(state.attempts.length || state.mistakes.length || state.saved.length || state.scores.length || state.cards.own.length || Object.keys(state.cards.seen).length || state.methods.log.length || state.planner.prefs || Object.keys(state.code).length);
 /** Opens another database from the next start on. */
 export function useDb(name) { try { if (name === MAIN) localStorage.removeItem('revision-db'); else localStorage.setItem('revision-db', name); } catch { /* the main one is used */ } location.reload(); }
 /** Deletes the progress in this database, and only this. */

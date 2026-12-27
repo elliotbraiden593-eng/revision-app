@@ -14,7 +14,10 @@ Written before the platform upgrade (December 2026), and updated after each stag
 | `js/topics/` | The question bank: 4,424 questions in 3,022 types, made from code with new numbers each time |
 | `js/cards/`, `js/methods/` | Flashcards, and the data for "Pick the method" |
 | `js/ui/` | The pages |
-| `vendor/` | KaTeX and the fonts, stored here so that they work offline |
+| `js/code/` | The C# exercises |
+| `js/run/` | Runs C# programs: the page side, the worker, and the list of the compiler's files |
+| `tools/` | The sources of the C# runner and of the editor, with the commands that build them into `vendor/` |
+| `vendor/` | KaTeX, the fonts, the sign-in code, the editor and the C# compiler, stored here so that they work offline |
 | `tests/` | All checks. `npm test` runs them |
 
 ## Questions
@@ -33,7 +36,7 @@ IndexedDB, database `revision`, version 1, with two stores: `kv` and `ink` (pen 
 | `s:<id>`, `t:<id>` | A saved question, and its pen working |
 | `x:<id>`, `y:<id>:<k>` | A past mock, and the pen working of question k |
 
-`state` has: `attempts` (one entry for each answered question), `reviews` (the repeats after 1, 3, 7 and 21 days), `notTaught` and `known` (topics), `mistakes`, `saved`, `mocks`, `cards`, `methods`, `planner`, `scores`, `reports`, `approved`, `settings`, `lastBackup`. A part that is missing in older progress gets an empty start value in `fresh()` in `js/ui/store.js`, so old progress always loads.
+`state` has: `attempts` (one entry for each answered question), `reviews` (the repeats after 1, 3, 7 and 21 days), `notTaught` and `known` (topics), `mistakes`, `saved`, `mocks`, `cards`, `methods`, `planner`, `code`, `scores`, `reports`, `approved`, `settings`, `lastBackup`. A part that is missing in older progress gets an empty start value in `fresh()` in `js/ui/store.js`, so old progress always loads.
 
 ## How progress moves
 1. `record()` in `js/ui/session.js` runs once for each finished question. It adds the attempt, updates the repeats, and adds a mistake if marks were lost.
@@ -41,6 +44,8 @@ IndexedDB, database `revision`, version 1, with two stores: `kv` and `ink` (pen 
 
 ## Offline
 `sw.js` is made by `npm run build`. It stores every file of the app when it is installed, and answers all requests from that store. Its name has a hash of all files, so each change makes a new version. The app shows "A new version is ready" and changes only when that is accepted.
+
+The C# compiler (8 MB) is not in that store. It has its own (`csharp-<hash>`), which is filled the first time a program runs or with the button on the C# page. An update of the app fetches a new compiler only if there is one and the device already had the old one.
 
 ## Pages
 `js/app.js` has the list. Main tabs: Today, Plan, Practice, Mocks, Progress, Topics. The others are inside one of these.
@@ -54,6 +59,9 @@ IndexedDB, database `revision`, version 1, with two stores: `kv` and `ink` (pen 
 - **Choosing topics:** `needs()` gives each topic a score from the real results: share of marks (recent ones count more, and a few marks count little), days since the last question, mistakes that are not fixed, marks lost in mocks, the level compared with the target grade, and the next exam. The reasons that the page shows are the largest parts of that score.
 - **Updating:** `refresh()` runs once a day, for today up to the end of next week. It only replaces sessions that the app chose and nobody touched.
 - **Doing a session:** it is a normal session with `plan: <id>`. `record()` counts it like any other, and `toPlan()` tells the planner. A finished round of flashcards and a finished mock tick off their session for today too. A session that is ticked off by hand adds no results.
+
+## C# practice (upgrade stage 4)
+See `docs/CSHARP.md`.
 
 ## Accounts and sync (upgrade stage 3)
 See `docs/ACCOUNTS.md`. Without an account none of it runs.

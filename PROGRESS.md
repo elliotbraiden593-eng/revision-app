@@ -8,7 +8,7 @@
 | 1 | Revision planner | Done, see `docs/ARCHITECTURE.md` |
 | 2 | Progress dashboard: statistics, mastery, charts, readiness | Done, see `docs/ARCHITECTURE.md` |
 | 3 | Accounts, database, synchronisation (Supabase). | Built, and tested on a local Supabase and on the real project. See `docs/ACCOUNTS.md`. Live since 27 December 2026. Still to be confirmed by the owner: signing up with a real email |
-| 4 | C# programming practice in the browser | Not started |
+| 4 | C# programming practice in the browser: 87 exercises, editor, compiler, tests | Built and tested on `platform-upgrade`, see `docs/CSHARP.md`. Not live yet. Before it goes live, the change in `supabase/migrations/20261227210000_code_exercises.sql` must be made in the real database |
 | 5 | Final checks and report | Not started |
 
 Rules for all stages: no question may be lost or changed (`node tests/bank.mjs`), everything that works offline must keep working offline, an account is never needed, progress is never reset, and no made-up statistics.

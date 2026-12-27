@@ -6,6 +6,7 @@ import { PAPERS, realise } from '../core/plan.js';
 import { newRound } from '../core/cards.js';
 import * as P from '../core/planner.js';
 import { start } from './session.js';
+import { nextUp } from '../core/code.js';
 
 const main = () => document.getElementById('main');
 const today = () => P.dateOf(Date.now());
@@ -29,6 +30,7 @@ async function begin(t) {
     if (!state.cards.round?.queue.length) { state.cards.round = newRound(state, {}, 10); await save(); }
     return void (location.hash = '#/cards');
   }
+  if (t.kind === 'code') { const off = new Set(state.notTaught), x = nextUp(state.code, k => !off.has(k)); return void (location.hash = x ? `#/exercise?id=${x.id}` : '#/code'); }
   if (t.kind === 'mistakes') {
     const qs = realise(P.mistakeItems(state, state.planner.prefs, t.minutes)); if (qs.length) return start('Mistakes due', qs, { reviews: qs.map(() => true), session: { plan: t.id } });
     P.setStatus(state.planner, t.id, 'deleted'); await keep(); return toast('No mistakes are due any more, so this session was taken out.');
@@ -45,7 +47,7 @@ function move(t) {
   const d = h('input', { type: 'date', id: 'pl-to', min: today(), value: t.date < today() ? today() : P.plus(t.date, 1) });
   dialog('Move to another day', h('div', {}, h('p', {}, t.title), field('pl-to', 'New date', d)), [['Cancel'], ['Move', async () => { if (!P.isDate(d.value) || d.value < today()) { toast('Choose today or a later date.'); return false; } P.moveTask(state.planner, t.id, d.value); await keep(); toast(`Moved to ${said(d.value)}.`); }, 'primary']]);
 }
-const verb = t => (openFor(t) || t.did ? 'Continue' : 'Start');
+const verb = t => (openFor(t) || (t.did && t.kind !== 'code') ? 'Continue' : t.did ? 'Next exercise' : 'Start');
 const canStart = t => t.kind !== 'own' && t.status !== 'done';
 function options(t) {
   let d; const act = (label, f, cls = '') => btn(label, () => { d.close(); f(); }, `wide ${cls}`);
@@ -57,7 +59,7 @@ function options(t) {
 }
 /** One line about a session: its subject, its time and how it went. */
 function info(t) {
-  const how = t.status === 'done' ? (t.did?.marks ? `Done: ${t.did.score} of ${t.did.marks} marks` : 'Done') : t.status === 'skipped' ? 'Skipped' : t.did ? `Started: ${plural(t.did.n, 'question')} done` : t.date < today() ? 'Not done' : '';
+  const how = t.status === 'done' ? (t.did?.marks ? `Done: ${t.did.score} of ${t.did.marks} marks` : 'Done') : t.status === 'skipped' ? 'Skipped' : t.did ? `Started: ${plural(t.did.n, t.kind === 'code' ? 'exercise' : 'question')} done` : t.date < today() ? 'Not done' : '';
   return [subjectOf(t) || (t.kind === 'own' ? '' : t.kind === 'topic' ? '' : 'All subjects'), mins(t.minutes), how].filter(Boolean).join(', ');
 }
 const row = t => h('li', { class: t.status }, h('div', { class: 'what' }, h('b', {}, t.title), h('span', { class: 'muted' }, info(t)), t.why && t.status === 'todo' ? h('span', { class: 'muted' }, t.why) : null),
@@ -86,7 +88,7 @@ function edit(t, x = {}) {
     const title = v.kind === 'own' ? v.title.trim() : v.kind === 'topic' ? TOPICS[v.topic]?.name : v.kind === 'mock' ? PAPERS.find(p => p.id === v.paper).name : P.KINDS[v.kind];
     if (!title) { toast(v.kind === 'own' ? 'Write what you will do.' : 'No topics are switched on for this subject.'); return false; }
     if (!P.isDate(v.date) || (v.date < today() && v.date !== t?.date)) { toast('Choose today or a later date.'); return false; }
-    const y = { kind: v.kind, title, date: v.date, minutes: v.minutes, subject: ['topic', 'mock', 'own'].includes(v.kind) ? v.subject : '', topic: v.kind === 'topic' ? v.topic : '', paper: v.kind === 'mock' ? v.paper : '' };
+    const y = { kind: v.kind, title, date: v.date, minutes: v.minutes, subject: v.kind === 'code' ? 'cs' : ['topic', 'mock', 'own'].includes(v.kind) ? v.subject : '', topic: v.kind === 'topic' ? v.topic : '', paper: v.kind === 'mock' ? v.paper : '' };
     if (t) P.editTask(state.planner, t.id, y); else P.addTask(state.planner, y); await keep(); toast(t ? 'Session saved.' : `Added for ${said(v.date)}.`);
   }, 'primary']]);
 }
