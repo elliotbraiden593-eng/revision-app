@@ -30,7 +30,7 @@ function readNumber(input, a) {
 function markNumber(input, a) {
   const { v, literal } = readNumber(input, a);
   if (!Number.isFinite(v)) return { ok: false };
-  if (equal(v, a.value)) return { ok: true };
+  if ([a.value, ...(a.also || [])].some(x => equal(v, x))) return { ok: true }; // also: other values that are right
   if (a.exact) {
     const near = Math.abs(v - a.value) < 0.006 * Math.abs(a.value);
     return { ok: false, note: near ? 'That is close, but this question wants the exact value.' : '' };
