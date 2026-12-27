@@ -55,6 +55,9 @@ IndexedDB, database `revision`, version 1, with two stores: `kv` and `ink` (pen 
 - **Updating:** `refresh()` runs once a day, for today up to the end of next week. It only replaces sessions that the app chose and nobody touched.
 - **Doing a session:** it is a normal session with `plan: <id>`. `record()` counts it like any other, and `toPlan()` tells the planner. A finished round of flashcards and a finished mock tick off their session for today too. A session that is ticked off by hand adds no results.
 
+## Accounts and sync (upgrade stage 3)
+See `docs/ACCOUNTS.md`. Without an account none of it runs.
+
 ## Progress dashboard (upgrade stage 2)
 - **Code:** `js/core/stats.js` (numbers), `js/ui/dash.js` (charts and cards), `tests/stats.test.mjs` and `tests/e2e-dash.cjs` (checks). The sections that were on the page before are still there, below the dashboard.
 - **Data:** everything is worked out from `state.attempts` each time the page opens. Nothing new is counted or stored, except `state.scores`: the short record of every finished mock. The mocks themselves are still only kept for the last 10. Older progress gets this list from the mocks that it still has.

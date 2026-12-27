@@ -1,0 +1,14 @@
+{
+  // Only for tests on a computer with Docker: "npx supabase start". The settings of the real project are made in its dashboard, see docs/ACCOUNTS.md.
+  "$schema": "https://supabase.com/schemas/config/v1.json",
+  "project_id": "revision",
+  "api": { "enabled": true, "port": 54321, "schemas": ["public"], "max_rows": 1000 },
+  "db": { "port": 54322, "shadow_port": 54320, "major_version": 17 },
+  "local_smtp": { "enabled": true, "port": 54324 },
+  "auth": {
+    "enabled": true, "site_url": "http://127.0.0.1:3000/", "additional_redirect_urls": ["http://127.0.0.1:*/**", "http://127.0.0.1:*/"], "jwt_expiry": 3600,
+    "enable_refresh_token_rotation": true, "refresh_token_reuse_interval": 10, "enable_signup": true, "minimum_password_length": 8,
+    "rate_limit": { "email_sent": 1000, "token_refresh": 1000, "sign_in_sign_ups": 1000, "token_verifications": 1000 },
+    "email": { "enabled": true, "double_confirm_changes": true, "enable_confirmations": true, "secure_password_change": false, "max_frequency": "1s", "otp_length": 6, "otp_expiry": 3600 }
+  }
+}
