@@ -1,6 +1,6 @@
 // The Account page, and the small sign at the top that shows if everything is synced.
 import { h, btn, dialog, mins, plural, toast } from './dom.js';
-import { backup, meta, state } from './store.js';
+import { backup, meta, readMeta, state } from './store.js';
 import { SUBJECTS } from '../core/registry.js';
 import * as C from './cloud.js';
 
@@ -47,7 +47,7 @@ async function inside(main, u, reset) {
   shown = () => { if (!line.isConnected) return; line.dataset.is = C.status.is; line.replaceChildren(h('i', { 'aria-hidden': 'true' }), h('span', {}, longer())); sum.textContent = `On this device: ${what()}.`; };
   const saveName = h('form', { 'aria-label': 'Your name', onsubmit: async e => { e.preventDefault(); try { await C.setName(name.value); toast('Name saved.'); } catch (x) { toast(C.problem(x)); } } }, h('div', { class: 'field' }, h('label', { for: 'username' }, 'Name (only you see it)'), name), h('button', { type: 'submit', class: 'btn' }, 'Save name'));
   const change = form('Change password', [pass(`New password (at least ${LONG} characters)`, 'new-password')], 'Save new password', async p => { strong(p); await C.newPassword(p); if (reset) toast('Your new password is saved.'); return 'Your new password is saved.'; });
-  const leaving = () => { const synced = C.status.is === 'ok'; dialog('Sign out?', h('div', {}, h('p', {}, 'Your progress can stay on this device, or it can be removed from it. It stays in your account in both cases.'), synced ? null : h('p', { class: 'note' }, 'Not everything is in your account yet, so it cannot be removed from this device now.')), [['Cancel'], ...(synced ? [['Sign out and remove it here', async () => { if (!(await C.signOut(true))) { draw(main); toast('Not signed out. This device could not check that everything is in your account.'); } }, 'danger']] : []), ['Sign out', async () => { await C.signOut(false); draw(main); }, 'primary']]); };
+  const leaving = () => { const synced = ['ok', 'sync'].includes(C.status.is); /* signOut(true) syncs once more, and removes nothing if that fails */ dialog('Sign out?', h('div', {}, h('p', {}, 'Your progress can stay on this device, or it can be removed from it. It stays in your account in both cases.'), synced ? null : h('p', { class: 'note' }, 'Not everything is in your account yet, so it cannot be removed from this device now.')), [['Cancel'], ...(synced ? [['Sign out and remove it here', async () => { if (!(await C.signOut(true))) { draw(main); toast('Not signed out. This device could not check that everything is in your account.'); } }, 'danger']] : []), ['Sign out', async () => { await C.signOut(false); draw(main); }, 'primary']]); };
   const erase = () => { const p = pass('Your password', 'current-password', 'delpass'), say = h('p', { class: 'problem', role: 'alert', hidden: true }); dialog('Delete your account?', h('div', { class: 'account' }, h('p', {}, 'This deletes your account and everything in it, for good. Your other devices stop syncing. The progress on this device stays here.'), p.el, say), [['Cancel'], ['Delete account', async () => { try { await C.deleteAccount(p.i.value); draw(main); toast('Your account is deleted.'); } catch (x) { say.textContent = C.problem(x); say.hidden = false; return false; } }, 'danger']]); };
   main.replaceChildren(h('h1', { tabIndex: -1 }, 'Account'),
     reset ? h('section', { class: 'card account' }, h('h2', {}, 'Choose a new password'), change) : '',
@@ -56,13 +56,14 @@ async function inside(main, u, reset) {
     reset ? '' : h('details', { class: 'card account' }, h('summary', {}, 'Change password'), change),
     h('section', { class: 'card account' }, h('h2', {}, 'Your data'), h('div', { class: 'row' }, btn('Download everything in my account', async e => { e.target.disabled = true; try { file([JSON.stringify(await C.everything(), null, 1)], 'revision-account'); } catch (x) { toast(C.problem(x)); } e.target.disabled = false; }), before ? btn('Download the progress from before the first sync', async () => file(await backup(before.state), 'revision-before-sync')) : null), h('p', { class: 'muted' }, 'Pages that you leave open, unfinished sessions and the choice of keypad or keyboard stay on each device.')),
     h('div', { class: 'row' }, btn('Sign out', leaving), btn('Delete my account', erase, 'danger')));
-  shown(); C.getName().then(n => { if (document.activeElement !== name) name.value = n; }).catch(() => { name.placeholder = 'Needs internet'; });
+  let typed = false; name.oninput = () => (typed = true); shown(); C.getName().then(n => { if (!typed) name.value = n; }).catch(() => { name.placeholder = 'Needs internet'; });
 }
 document.addEventListener('sync-status', () => shown?.());
 async function draw(main, got) {
   if (document.body.dataset.page !== 'account') return; shown = null; if (!C.signedIn() || C.status.is === 'login') return outside(main, got?.error || (C.status.is === 'login' ? longer() : ''));
   let u = null; try { u = await C.user(); } catch { /* shown below */ } if (document.body.dataset.page !== 'account') return;
   if (!u) return navigator.onLine === false ? void main.replaceChildren(h('h1', { tabIndex: -1 }, 'Account'), h('p', {}, 'You are signed in, but there is no internet connection now. Everything is saved on this device.')) : outside(main);
+  if (!meta && u) { await readMeta().catch(() => null); if (document.body.dataset.page !== 'account') return; } // the app may still be starting
   if (!meta || meta.uid !== u.id) return choose(main, u); await inside(main, u, got?.type === 'recovery'); if (got?.type === 'signup') toast('Your email address is confirmed.');
 }
 export function accountPage(main, params, got) { main.replaceChildren(h('h1', { tabIndex: -1 }, 'Account'), h('p', {}, 'One moment…')); draw(main, got); }
