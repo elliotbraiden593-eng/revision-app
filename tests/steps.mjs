@@ -1,17 +1,23 @@
 // Checks the worked solutions of Maths and Further Maths.
 //   node tests/steps.mjs            checks every line of the full solutions, and counts the ones that still have too few steps
 //   node tests/steps.mjs --list     also lists them, by topic
+//   node tests/steps.mjs cp-ind     only the kinds of question that start like this
+// Without a name it runs in four parts at the same time.
 // 1. In a full solution (js/core/working.js) both sides of every =, < and > are worked out from the true values in `env`, for many seeds.
 //    Integrals without limits and derivatives are worked out numerically. A line that cannot be read is an error, not a pass.
 // 2. A solution has too few steps if it has fewer lines than marks. In a full solution this is checked for each part.
 import { CATALOGUE, BY_ID, build } from '../js/core/registry.js';
 import { ev } from './latex.mjs';
 import { prob, support } from './prob.mjs';
+import { matrix, entry } from './matrix.mjs';
+import { spawn } from 'node:child_process';
 
-const SEEDS = 60, only = process.argv.find((a, i) => i > 1 && a[0] !== '-') || '', bad = [], few = [];
+const SEEDS = 60, SHARDS = 4, only = process.argv.find((a, i) => i > 1 && a[0] !== '-') || '', shard = process.argv.find(a => a.startsWith('--shard='))?.slice(8), bad = [], few = [];
 let full = 0, checked = 0;
 const REL = /^(\\(?:le|ge|ne|lt|gt|approx|equiv)(?![a-zA-Z])|[=<>])/;
-const val = z => { if (Math.abs(z[1]) > 1e-9) throw new Error('not real'); return z[0]; };
+// A line with complex numbers is checked two times: first the real parts (PART 0), then the imaginary parts (PART 1).
+let PART = null;
+const val = z => { if (PART !== null) return z[PART]; if (Math.abs(z[1]) > 1e-9) throw new Error('not real'); return z[0]; };
 
 /** Cuts a formula at every = < > that is not inside brackets. */
 const sides = s => {
@@ -24,7 +30,7 @@ const sides = s => {
   }
   return [o.map(x => x.trim()), ops];
 };
-const tidy = s => s.replace(/\\dfrac|\\tfrac/g, '\\frac').replace(/\\frac(\d)(\d)/g, '\\frac{$1}{$2}').replace(/\\dbinom/g, '\\binom').replace(/\\displaystyle|\\limits/g, '').replace(/\\([gln]e)q(?![a-z])/g, '\\$1').replace(/\\mathrm\{P\}/g, 'P').replace(/(\d)\\%/g, '$1 \\cdot 0.01').replace(/\\(?=\s)/g, '').replace(/\\Big(?=[[\]])/g, '').trim();
+const tidy = s => s.replace(/\\dfrac|\\tfrac/g, '\\frac').replace(/\\frac(\d)(\d)/g, '\\frac{$1}{$2}').replace(/\\dbinom/g, '\\binom').replace(/\\displaystyle|\\limits/g, '').replace(/\\([gln]e)q(?![a-z])/g, '\\$1').replace(/\\mathrm\{P\}/g, 'P').replace(/(\d)\\%/g, '$1 \\cdot 0.01').replace(/(?<!\\)\\(?=\s)/g, '').replace(/\\Big(?=[[\]])/g, '').trim();
 const deriv = (f, x, h = 1e-4) => (f(x - 2 * h) - 8 * f(x - h) + 8 * f(x + h) - f(x + 2 * h)) / 12 / h;
 const simpson = (f, a, b, n = 60) => { let s = f(a) + f(b); for (let i = 1; i < n; i++) s += f(a + (b - a) * i / n) * (i % 2 ? 4 : 2); return s * (b - a) / n / 3; };
 
@@ -35,6 +41,8 @@ function value(src, env, x, x0) {
   const at = t => ({ ...Object.fromEntries(Object.entries({ a: 1.3, b: .7, ...env(t) }).map(([k, v]) => [k, typeof v === 'function' && k !== 'P' ? v(t) : v])), ...env(t).fn });
   const raw = env(x), extra = {}; let n = 0, s = src;
   const put = v => { const k = `qq${'abcdefghij'[n++]}`; extra[k] = v; return `{\\${k}}`; };
+  // Determinants: \det\mathbf{A} from env.mat, or \begin{vmatrix} ... \end{vmatrix}.
+  s = s.replace(/\\det\s*(\\mathbf\{\w+\}|\\begin\{pmatrix\}[\s\S]*?\\end\{pmatrix\}|\((?:[^()]|\([^()]*\))*\))|\\begin\{vmatrix\}([\s\S]*?)\\end\{vmatrix\}/g, (_, M, body) => put(matrix(M ? `\\det(${M})` : `\\det(\\begin{pmatrix}${body}\\end{pmatrix})`, raw.mat || {}, z => evz(z, env, x, x0)).s[0]));
   // An integral without limits goes from x0 to x, so that the constant drops out.
   for (let m; (m = /\\int(?!\s*_)/.exec(s));) {
     let d = 0, i = m.index + 4;
@@ -45,6 +53,8 @@ function value(src, env, x, x0) {
   }
   // dv/dx, or dv/dt if env gives t as a function: t: t => t. A vector is written as \text{vecr} here.
   s = s.replace(/\\frac\{d(?:([a-z])|\\text\{(\w+)\})\}\{d([a-z])\}/g, (_, v, w, u) => { const f = raw[v || w]; return put(w && f === 0 ? 0 : typeof f === 'function' && (u === 'x' || typeof raw[u] === 'function') ? deriv(f, x) / (u === 'x' ? 1 : deriv(raw[u], x)) : NaN); });
+  // d2y/dx2 and d3y/dx3: env has the functions d2y and d3y.
+  s = s.replace(/\\frac\{d\^(\d)y\}\{dx\^\1\}/g, (_, n) => put(raw[`d${n}y`](x)));
   // Sums of data and expected values: env has sumx, sumx2 (squares), sumfx, sumf, EX, EX2, VarX. From a table of probabilities they are worked out.
   s = s.replace(/\\sum\s*([a-z]{1,2})(\^2|\^\{2\})?(?![_a-z])/g, (_, v, sq) => put(raw[`sum${v}${sq ? 2 : ''}`]));
   s = s.replace(/\\mathrm\{(E|Var)\}\(([^()]*)\)/g, (_, k, a) => { const n = k + a.replace(/[^A-Za-z0-9]/g, ''); if (n in raw) return put(raw[n]); const v = Object.keys(raw.rv || {}).find(z => new RegExp(`${z}(?![a-z])`).test(a)), t = v && support(raw.rv[v]); if (!t) throw new Error(`no value for ${n}`); const f = x1 => val(ev(a, { ...raw, [v]: x1 })), m = t.reduce((z, [y, p]) => z + p * f(y), 0); return put(k === 'E' ? m : t.reduce((z, [y, p]) => z + p * (f(y) - m) ** 2, 0)); });
@@ -54,6 +64,8 @@ function value(src, env, x, x0) {
   if (Object.values(extra).some(v => !Number.isFinite(v))) throw new Error('a derivative or an integral has no value');
   return val(ev(s, { ...at(x), ...extra }));
 }
+/** One entry or factor in a formula with matrices, as a complex number. */
+function evz(z, env, x, x0) { const keep = PART; try { return [0, 1].map(p => { PART = p; return value(z, env, x, x0); }); } finally { PART = keep; } }
 /** A value, and how far it can be off because decimals in the line are rounded. */
 const slack = (src, f) => {
   const v = f(src); let e = 0;
@@ -76,17 +88,30 @@ const sizes = (s, E, x) => s.replace(/\|([^|]+)\|/g, (m, X) => (isVec(X, E.vec |
 const LAWS = new Set(['F=ma', '\\mathbf{F}=m\\mathbf{a}', 'v=u+at', 'v^2=u^2+2as', 's=ut+\\frac{1}{2}at^2', 's=vt-\\frac{1}{2}at^2', 's=\\frac{1}{2}(u+v)t']);
 
 /** Checks A = B = C. A line that starts with "=" carries on from the line before. */
-function chain(s, q, part, prev, sf3) {
+function chain(...a) {
+  if (PART !== null) return chain1(...a);
+  try { return chain1(...a); } catch (e) { if (e.message !== 'not real') throw e; }
+  try { PART = 0; chain1(...a); PART = 1; return chain1(...a); } finally { PART = null; }
+}
+function chain1(s, q, part, prev, sf3) {
   // Plus or minus: one of the two signs must give a true line.
   if (s.includes('\\pm')) { try { return chain(s.replace(/\\pm/g, '+'), q, part, prev, sf3); } catch { return chain(s.replace(/\\pm/g, '-'), q, part, prev, sf3); } }
   if (LAWS.has(tidy(s).replace(/\s/g, ''))) return prev;
-  const E0 = q.env((q.at || [1])[0], part); if (isVec(s, E0.vec || {})) {
+  const E0 = q.env((q.at || [1])[0], part), isM = E0.mat && (/\\begin\{pmatrix\}/.test(s) || /\\mathbf\{/.test(s.replace(/\\det\s*\\mathbf/g, '')) || (/^\s*=/.test(s) && prev?.mat)); if (!isM && isVec(s, E0.vec || {})) {
     s = sizes(s, E0, (q.at || [1])[0]); if (isVec(s, E0.vec || {})) { let r; const before = prev?.vec; for (const n of [0, 1, 2]) r = chain(axis(before && /^\s*=/.test(s) ? before + s : s, n), { ...q, env: (x, i) => axisEnv(q.env(x, i), n) }, part, null, sf3); return { ...r, vec: sides(s)[0].pop() }; }
   }
   const [p, ops] = sides(tidy(s)); let on = false;
   if (!ops.length) return { last: p[0], diff: /\\int(?!\s*_)/.test(p[0]) };
   if (p[0] === '') { if (!prev) throw new Error('starts with = but nothing is before it'); p[0] = prev.last; on = prev.diff; }
   const diff = on || p.some(x => /\\int(?!\s*_)/.test(x)), at = q.at || [1], env = x => q.env(x, part), x0 = at[0] * .8;
+  // Matrices: env.mat gives them as rows, { A: [[1, 2], [3, 4]] }. Every entry is compared.
+  if (isM) {
+    for (const x of at) {
+      const one = z => matrix(z, { ...env(x).mat, ...Object.fromEntries(Object.entries(env(x).vec || {}).map(([k, v]) => [k, v.map(c => [c])])) }, y => evz(y, env, x, x0)), M = p.map(one), big = M.find(m => m.rows) || { rows: [[0]] };
+      big.rows.forEach((row, i) => row.forEach((_, j) => { for (const c of [0, 1]) { const r = p.map(t => slack(t, z => entry(one(z), i, j, big)[c])); ops.forEach((o, k) => { const [a, e] = r[k], [b, g] = r[k + 1]; if (!'=\\equiv\\approx\\ne'.includes(o)) throw new Error(`cannot compare matrices with ${o}`); if (o !== '\\ne' && !HOLDS[o](a, b, e + g + 2e-6 * Math.max(1, Math.abs(a)))) throw new Error(`${p[k]} has ${a} in row ${i + 1}, column ${j + 1}, but ${p[k + 1]} has ${b}`); }); } }));
+    }
+    checked++; return { last: p[p.length - 1], diff: false, mat: true };
+  }
   for (const x of at) {
     const r = p.map(t => slack(t, z => value(z, env, x, x0) - (diff ? value(z, env, x0, x0) : 0)));
     const dg = /\^\\circ\s*$/.test(p[p.length - 1]) ? Math.PI / 180 : 1; if (sf3 && r[r.length - 1][0]) r[r.length - 1][1] += dg * .501 * 10 ** (Math.floor(Math.log10(Math.abs(r[r.length - 1][0]) / dg + 1e-12)) + 1 - sf3); // “(3 s.f.)” or “(2 s.f.)” is written after it
@@ -98,13 +123,13 @@ function chain(s, q, part, prev, sf3) {
 function atRoots(s, q, part, prev, sf3) {
   try { return chain(s, q, part, prev, sf3); } catch (e) { for (const at of q.env((q.at || [1])[0], part).roots || []) try { return chain(s, { ...q, at: [at] }, part, prev, sf3); } catch { /* try the next one */ } throw e; }
 }
-// “Let y = 0” is a choice, not a fact, so it does not have to be true for the values in env.
-const SET = /^\\?[a-zA-Z]+(_\w|_\{\w+\})?\s*=\s*[^=]+$/, WHEN = /\b([Ll]et|[Ww]hen|[Ff]or|[Aa]t|[Pp]ut|[Ii]f|with|[Uu]ses?|limit,|assume that)\s*$/i;
+// “Let y = 0” is a choice (and “from r = 1” is a range), not a fact, so it does not have to be true for the values in env.
+const SET = /^\\?[a-zA-Z]+(_\w|_\{\w+\})?\s*=\s*[^=]+$/, WHEN = /\b([Ll]et|[Ww]hen|[Ff]or|[Aa]t|[Pp]ut|[Ii]f|with|[Uu]ses?|limit,|assume that|reflection in the (line|plane))\s*$/i;
 function read(text, q, part, prev) {
   const b = text.replace(/\$\^\{?-?\d\}?\$/g, '').split('$'); let cond = false; // without the powers of units, as in m s$^{-1}$
   for (let i = 1; i < b.length; i += 2) {
     const s = b[i], before = b[i - 1];
-    cond = SET.test(s.trim()) && (WHEN.test(before) || (cond && /^(,| and)\s*$/.test(before)));
+    cond = SET.test(s.trim()) && (WHEN.test(before) || (/^r\s*=/.test(s) && /\b(from|to)\s*$/.test(before)) || (cond && /^(,| and)\s*$/.test(before)));
     // Hypotheses and distributions: H0 and H1 are tested with mu and mu1, and N(a, b) with dist: [a, b].
     const H = /^(?:\\mathrm\{H\}|H)_([01]):\s*(.*)$/.exec(s), dist = /\\sim\s*\\mathrm\{N\}(?:\\left)?\((.*),(.*?)(?:\\right)?\)$/.exec(s), bin = /^(.*?)\\sim\s*\\mathrm\{B\}(?:\\left)?\((.*),(.*?)(?:\\right)?\)$/.exec(s);
     if (H) { const e = q.env(1, part); chain(H[2], { ...q, at: [1], env: () => Object.fromEntries(Object.entries(e).map(([k, v]) => [k, +H[1] && `${k}1` in e ? e[`${k}1`] : v])) }, part, null); continue; }
@@ -126,9 +151,12 @@ function read(text, q, part, prev) {
   return prev;
 }
 
-for (const c of CATALOGUE) {
-  const name = `${c.typeId}/${c.variantId}`; if (c.subject === 'cs' || c.theory || !name.startsWith(only)) continue;
-  const first = build(c.typeId, c.variantId, c.contextId, 1); if (!first) continue;
+const parts = only || shard ? null : await Promise.all(Array.from({ length: SHARDS }, (_, i) => new Promise((ok, no) => { const p = spawn(process.execPath, [new URL(import.meta.url).pathname, `--shard=${i}`]); let o = '', e = ''; p.stdout.on('data', d => { o += d; }); p.stderr.on('data', d => { e += d; }); p.on('close', () => { try { ok(JSON.parse(o)); } catch { no(new Error(`part ${i} stopped: ${e}`)); } }); })));
+if (parts) for (const p of parts) { full += p.full; checked += p.checked; bad.push(...p.bad); few.push(...p.few); }
+for (const [k, c] of parts ? [] : CATALOGUE.entries()) {
+  if (shard && k % SHARDS !== +shard) continue;
+  const name = `${c.typeId}/${c.variantId}`; if (c.subject === 'cs' || !name.startsWith(only)) continue;
+  const first = build(c.typeId, c.variantId, c.contextId, 1); if (!first || (c.theory && !first.work)) continue; // written questions have model answers
   if (!first.work) {
     if (first.solution.length < first.marks && !few.some(f => f.name === name)) few.push({ name, topic: c.topic, lines: first.solution.length, marks: first.marks, title: BY_ID[c.typeId].title });
     continue;
@@ -148,6 +176,8 @@ for (const c of CATALOGUE) {
     if (q.work.use.length < 40) say('no line that says which method to use and why');
   }
 }
+if (shard) { process.stdout.write(JSON.stringify({ full, checked, bad, few })); process.exit(0); }
+few.splice(0, few.length, ...new Map(few.map(f => [f.name, f])).values());
 console.log(`Full solutions: ${full} kinds of question, ${checked} lines of working checked from the true values, ${bad.length} faults`);
 const groups = {}; for (const b of bad) (groups[b.split(' ')[0]] ??= []).push(b);
 for (const l of Object.values(groups)) l.slice(0, 4).forEach(x => console.log('   ' + x.slice(0, 400)));

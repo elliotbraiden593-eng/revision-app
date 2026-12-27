@@ -5,7 +5,8 @@ export const div = (a, b) => { const d = b[0] ** 2 + b[1] ** 2; return [(a[0] * 
 export const exp = a => [Math.exp(a[0]) * Math.cos(a[1]), Math.exp(a[0]) * Math.sin(a[1])], ln = a => [Math.log(Math.hypot(...a)), Math.atan2(a[1], a[0])];
 export const pow = (a, b) => { if (!b[1] && Number.isInteger(b[0]) && Math.abs(b[0]) < 60) { let r = [1, 0]; for (let i = 0; i < Math.abs(b[0]); i++) r = mul(r, a); return b[0] < 0 ? div([1, 0], r) : r; } if (!a[1] && !b[1] && a[0] >= 0) return [a[0] ** b[0], 0]; return exp(mul(b, ln(a))); };
 const real = f => a => { if (Math.abs(a[1]) > 1e-12) throw new Error('complex value in a real function'); return [f(a[0]), 0]; };
-const FN = { sin: real(Math.sin), cos: real(Math.cos), tan: real(Math.tan), sec: real(x => 1 / Math.cos(x)), cosec: real(x => 1 / Math.sin(x)), cot: real(x => 1 / Math.tan(x)), arcsin: real(Math.asin), arccos: real(Math.acos), arctan: real(Math.atan), ln: real(Math.log), log: real(Math.log10), sinh: real(Math.sinh), cosh: real(Math.cosh), tanh: real(Math.tanh), sech: real(x => 1 / Math.cosh(x)), arsinh: real(Math.asinh), arcosh: real(Math.acosh), artanh: real(Math.atanh), arg: a => [Math.atan2(a[1], a[0]), 0] };
+const FN = { sin: real(Math.sin), cos: real(Math.cos), tan: real(Math.tan), sec: real(x => 1 / Math.cos(x)), cosec: real(x => 1 / Math.sin(x)), cot: real(x => 1 / Math.tan(x)), arcsin: real(Math.asin), arccos: real(Math.acos), arctan: real(Math.atan), ln: real(Math.log), log: real(Math.log10), sinh: real(Math.sinh), cosh: real(Math.cosh), tanh: real(Math.tanh), sech: real(x => 1 / Math.cosh(x)), arsinh: real(Math.asinh), arcosh: real(Math.acosh), artanh: real(Math.atanh), arg: a => [Math.atan2(a[1], a[0]), 0], Re: a => [a[0], 0], Im: a => [a[1], 0] };
+const ROOT = ['\\alpha', '\\beta', '\\gamma', '\\delta'];
 const fact = n => { let r = 1; for (let i = 2; i <= n; i++) r *= i; return r; };
 const lex = s => s.replace(/\\left|\\right|\\,|\\;|\\!|~/g, m => (/left|right/.test(m) ? '' : ' ')).match(/\\text\{[^}]*\}|\\[a-zA-Z]+|\\[{}|]|\d+(?:\.\d+)?|[^\s]/g) || [];
 export function ev(src, env = {}, bool = false) {
@@ -32,7 +33,7 @@ export function ev(src, env = {}, bool = false) {
     }
     return post(primary());
   }
-  function post(v) { for (;;) { const x = peek(); if (x === '^') { i++; if (peek() === '\\circ') { i++; v = mul(v, [Math.PI / 180, 0]); } else v = pow(v, group()); } else if (x === '!') { i++; v = [fact(v[0]), 0]; } else return v; } }
+  function post(v) { for (;;) { const x = peek(); if (x === '^' && t[i + 1] === '*') { i += 2; v = [v[0], -v[1]]; } else if (x === '^') { i++; if (peek() === '\\circ') { i++; v = mul(v, [Math.PI / 180, 0]); } else v = pow(v, group()); } else if (x === '!') { i++; v = [fact(v[0]), 0]; } else return v; } }
   function primary() {
     const x = t[i++]; if (x == null) throw new Error(`ends too soon: ${src}`);
     if (/^\d/.test(x)) return [+x, 0];
@@ -43,15 +44,22 @@ export function ev(src, env = {}, bool = false) {
     if (x === '\\binom') { const a = group()[0], b = group()[0]; let r = 1; for (let k = 0; k < b; k++) r = r * (a - k) / (k + 1); return [Math.round(r), 0]; }
     if (x === '\\sqrt') { let n = [2, 0]; if (peek() === '[') { eat('['); n = expr(); eat(']'); } const a = group(); return pow(a, div([1, 0], n)); }
     if (x === '\\overline') return [group()[0] ? 0 : 1, 0];
+    if (x === '\\sum' && ROOT.includes(peek())) return symmetric();
     if (x === '\\sum' || x === '\\int') return big(x === '\\int');
     if (x === '\\pi') return [Math.PI, 0]; if (isFn(x)) { i--; return factor(); }
     let k = x === '\\bar' ? `bar ${raw()}` : x === '\\mathbf' || x === '\\overrightarrow' || x === '\\ddot' || x === '\\dot' ? (y => (x === '\\ddot' ? `ddot ${y}` : x === '\\dot' ? `dot ${y}` : y))(raw()) : x.startsWith('\\text{') ? x.slice(6, -1) : x[0] === '\\' ? x.slice(1) : x;
     if (k === 'P' && peek() === '(' && typeof env.P === 'function') { let d = 0, o = []; do { if (t[i] === '(') d++; if (t[i] === ')') d--; o.push(t[i++]); } while (d); return C(env.P(o.slice(1, -1).join(' '))); }
     if (peek() === '_') { i++; const at = i; if (typeof env[k] === 'function') return C(env[k](ev(raw(), env)[0])); i = at; k += `_${raw().replace(/\\/g, '').replace(/ /g, '')}`; } while (peek() === "'") { i++; k += "'"; }
-    if (peek() === '^' && t[i + 1] === '*') { i += 2; k += '*'; }
+    if (peek() === '^' && t[i + 1] === '*') { if (!(`${k}*` in env) && k in env && typeof env[k] !== 'function') return C(env[k]); i += 2; k += '*'; }
     if (!(k in env) && env.$fn && k in env.$fn) return C(env.$fn[k](env.$v));
     if (!(k in env)) { if (k === 'e') return [Math.E, 0]; if (k === 'i') return [0, 1]; }
     const v = look(k); if (typeof v !== 'function') return v; eat('('); const o = bars; bars = 0; const a = expr(); bars = o; eat(')'); return C(v(a[1] ? a : a[0]));
+  }
+  /** Sums over the roots of an equation, such as \sum\alpha, \sum\alpha\beta or \sum\alpha^2. env.sym has all the roots. */
+  function symmetric() {
+    if (!env.sym) throw new Error('env has no sym with the roots'); const z = env.sym.map(C); let n = 0; while (ROOT.includes(peek())) { i++; n++; }
+    if (n === 1 && peek() === '^') { i++; const p = group(); return z.reduce((s, q) => add(s, pow(q, p)), [0, 0]); }
+    const e = [[1, 0]]; for (const q of z) for (let k = e.length; k > 0; k--) e[k] = add(e[k] || [0, 0], mul(q, e[k - 1])); return e[n];
   }
   /** A sum, or an integral with limits by Simpson's rule. */
   function big(int) {
