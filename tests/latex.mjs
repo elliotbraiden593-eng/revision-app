@@ -64,7 +64,7 @@ export function ev(src, env = {}, bool = false) {
   /** A sum, or an integral with limits by Simpson's rule. */
   function big(int) {
     eat('_'); let lo = raw(); eat('^'); const hi = C(ev(raw(), env))[0], body = []; let d = 0;
-    if (int) { lo = C(ev(lo, env))[0]; for (;; i++) { if (t[i] == null) throw new Error('no dx'); if ('{(['.includes(t[i])) d++; if ('})]'.includes(t[i])) d--; if (!d && t[i] === 'd') break; body.push(t[i]); } i++; const v = t[i++].replace('\\', ''), f = x => ev(body.join(' ') || '1', { ...env, [v]: x, $v: x })[0], N = 400, w = (hi - lo) / N; let s = f(lo) + f(hi); for (let k = 1; k < N; k++) s += f(lo + k * w) * (k % 2 ? 4 : 2); return [s * w / 3, 0]; }
+    if (int) { lo = C(ev(lo, env))[0]; for (;; i++) { if (t[i] == null) throw new Error('no dx'); if ('{(['.includes(t[i])) d++; if ('})]'.includes(t[i])) d--; if (!d && t[i] === 'd') break; body.push(t[i]); } i++; const v = t[i++].replace('\\', ''), f = x => ev(body.join(' ') || '1', { ...env, ...Object.fromEntries(Object.entries(env.$fn || {}).map(([k, g]) => [k, g(x)])), [v]: x, $v: x })[0], N = 400, w = (hi - lo) / N; let s = f(lo) + f(hi); for (let k = 1; k < N; k++) s += f(lo + k * w) * (k % 2 ? 4 : 2); return [s * w / 3, 0]; }
     const [v, from] = lo.split('=').map(x => x.trim()); for (; t[i] != null && (d || !['+', '-', '='].includes(t[i])); i++) { if ('{(['.includes(t[i])) d++; if ('})]'.includes(t[i])) d--; body.push(t[i]); }
     let s = [0, 0]; for (let k = C(ev(from, env))[0]; k <= hi + 1e-9; k++) s = add(s, ev(body.join(' '), { ...env, [v]: k })); return s;
   }

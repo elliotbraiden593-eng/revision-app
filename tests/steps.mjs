@@ -46,13 +46,13 @@ function value(src, env, x, x0) {
   // An integral without limits goes from x0 to x, so that the constant drops out.
   for (let m; (m = /\\int(?!\s*_)/.exec(s));) {
     let d = 0, i = m.index + 4;
-    for (; i < s.length; i++) { if ('{('.includes(s[i])) d++; if ('})'.includes(s[i])) d--; if (!d && s[i] === 'd' && /[a-z]/.test(s[i + 1] || '') && s[i - 1] !== '\\') break; }
+    for (; i < s.length; i++) { if ('{('.includes(s[i])) d++; if ('})'.includes(s[i])) d--; if (!d && s[i] === 'd' && /[a-z\\]/.test(s[i + 1] || '') && s[i - 1] !== '\\') break; }
     if (i >= s.length) throw new Error('no dx');
-    const body = s.slice(m.index + 4, i), v = s[i + 1], g = t => (v === 'x' ? t : env(t)[v](t));
-    s = s.slice(0, m.index) + put(simpson(t => value(body, env, t, x0) * (v === 'x' ? 1 : deriv(g, t)), x0, x)) + s.slice(i + 2);
+    const body = s.slice(m.index + 4, i), nm = /^\\?([a-z]+)/.exec(s[i + 1] === '\\' ? s.slice(i + 1) : s[i + 1]), v = nm[1], g = t => (v === 'x' ? t : env(t)[v](t));
+    s = s.slice(0, m.index) + put(simpson(t => value(body, env, t, x0) * (v === 'x' ? 1 : deriv(g, t)), x0, x)) + s.slice(i + 1 + nm[0].length);
   }
   // dv/dx, or dv/dt if env gives t as a function: t: t => t. A vector is written as \text{vecr} here.
-  s = s.replace(/\\frac\{d(?:([a-z])|\\text\{(\w+)\})\}\{d([a-z])\}/g, (_, v, w, u) => { const f = raw[v || w]; return put(w && f === 0 ? 0 : typeof f === 'function' && (u === 'x' || typeof raw[u] === 'function') ? deriv(f, x) / (u === 'x' ? 1 : deriv(raw[u], x)) : NaN); });
+  s = s.replace(/\\frac\{d(?:([a-z])|\\text\{(\w+)\})\}\{d\\?([a-z]+)\}/g, (_, v, w, u) => { const f = raw[v || w]; return put(w && f === 0 ? 0 : typeof f === 'function' && (u === 'x' || typeof raw[u] === 'function') ? deriv(f, x) / (u === 'x' ? 1 : deriv(raw[u], x)) : NaN); });
   // d2y/dx2 and d3y/dx3: env has the functions d2y and d3y.
   s = s.replace(/\\frac\{d\^(\d)y\}\{dx\^\1\}/g, (_, n) => put(raw[`d${n}y`](x)));
   // Sums of data and expected values: env has sumx, sumx2 (squares), sumfx, sumf, EX, EX2, VarX. From a table of probabilities they are worked out.
@@ -84,6 +84,9 @@ const isVec = (s, V) => s.search(COL) >= 0 || [...s.matchAll(/\\(?:mathbf|overri
 const axis = (s, n) => s.replace(COL, (_, b) => `(${b.split('\\\\')[n]?.trim() || 0})`).replace(/\\(?:mathbf|overrightarrow)\{(\w+)\}/g, '\\text{vec$1}');
 const axisEnv = (E, n) => ({ ...E, ...Object.fromEntries(Object.entries(E.vec || {}).map(([k, v]) => [`vec${k}`, v[n] ?? 0])), veci: +(n === 0), vecj: +(n === 1), veck: +(n === 2) });
 const sizes = (s, E, x) => s.replace(/\|([^|]+)\|/g, (m, X) => (isVec(X, E.vec || {}) ? `(${Math.hypot(...[0, 1, 2].map(n => value(tidy(axis(X, n)), () => axisEnv(E, n), x, x))).toFixed(9)})` : m));
+// A scalar product of two vectors: \mathbf{a}.\mathbf{b}, \overrightarrow{AB}.\overrightarrow{AC}, or with a column.
+const ONE = '(\\\\mathbf\\{\\w+\\}(?:_\\w)?|\\\\overrightarrow\\{\\w+\\}|\\\\begin\\{pmatrix\\}[^&]*?\\\\end\\{pmatrix\\})', DOT = new RegExp(`${ONE}\\s*\\.\\s*${ONE}`, 'g');
+const dots = (s, E, x) => s.replace(DOT, (_, X, Y) => { const v = (Z, n) => value(tidy(axis(Z, n)), () => axisEnv(E, n), x, x); return `(${[0, 1, 2].reduce((t, n) => t + v(X, n) * v(Y, n), 0).toFixed(9)})`; });
 // The standard formulas are quoted as they are. What is put into them is checked.
 const LAWS = new Set(['F=ma', '\\mathbf{F}=m\\mathbf{a}', 'v=u+at', 'v^2=u^2+2as', 's=ut+\\frac{1}{2}at^2', 's=vt-\\frac{1}{2}at^2', 's=\\frac{1}{2}(u+v)t']);
 
@@ -98,7 +101,7 @@ function chain1(s, q, part, prev, sf3) {
   if (s.includes('\\pm')) { try { return chain(s.replace(/\\pm/g, '+'), q, part, prev, sf3); } catch { return chain(s.replace(/\\pm/g, '-'), q, part, prev, sf3); } }
   if (LAWS.has(tidy(s).replace(/\s/g, ''))) return prev;
   const E0 = q.env((q.at || [1])[0], part), isM = E0.mat && (/\\begin\{pmatrix\}/.test(s) || /\\mathbf\{/.test(s.replace(/\\det\s*\\mathbf/g, '')) || (/^\s*=/.test(s) && prev?.mat)); if (!isM && isVec(s, E0.vec || {})) {
-    s = sizes(s, E0, (q.at || [1])[0]); if (isVec(s, E0.vec || {})) { let r; const before = prev?.vec; for (const n of [0, 1, 2]) r = chain(axis(before && /^\s*=/.test(s) ? before + s : s, n), { ...q, env: (x, i) => axisEnv(q.env(x, i), n) }, part, null, sf3); return { ...r, vec: sides(s)[0].pop() }; }
+    s = dots(s, E0, (q.at || [1])[0]); s = sizes(s, E0, (q.at || [1])[0]); if (isVec(s, E0.vec || {})) { let r; const before = prev?.vec; for (const n of [0, 1, 2]) r = chain(axis(before && /^\s*=/.test(s) ? before + s : s, n), { ...q, env: (x, i) => axisEnv(q.env(x, i), n) }, part, null, sf3); return { ...r, vec: sides(s)[0].pop() }; }
   }
   const [p, ops] = sides(tidy(s)); let on = false;
   if (!ops.length) return { last: p[0], diff: /\\int(?!\s*_)/.test(p[0]) };
@@ -124,7 +127,7 @@ function atRoots(s, q, part, prev, sf3) {
   try { return chain(s, q, part, prev, sf3); } catch (e) { for (const at of q.env((q.at || [1])[0], part).roots || []) try { return chain(s, { ...q, at: [at] }, part, prev, sf3); } catch { /* try the next one */ } throw e; }
 }
 // “Let y = 0” is a choice (and “from r = 1” is a range), not a fact, so it does not have to be true for the values in env.
-const SET = /^\\?[a-zA-Z]+(_\w|_\{\w+\})?\s*=\s*[^=]+$/, WHEN = /\b([Ll]et|[Ww]hen|[Ff]or|[Aa]t|[Pp]ut|[Ii]f|with|[Uu]ses?|limit,|assume that|reflection in the (line|plane))\s*$/i;
+const SET = /^\d*\\?[a-zA-Z]+(_\w|_\{\w+\})?\s*=\s*[^=]+$/, WHEN = /\b([Ll]et|[Ww]hen|[Ff]or|[Aa]t|[Pp]ut|[Ii]f|with|[Uu]ses?|limit,|assume that|reflection in the (line|plane))\s*$/i;
 function read(text, q, part, prev) {
   const b = text.replace(/\$\^\{?-?\d\}?\$/g, '').split('$'); let cond = false; // without the powers of units, as in m s$^{-1}$
   for (let i = 1; i < b.length; i += 2) {
@@ -143,7 +146,7 @@ function read(text, q, part, prev) {
     const K = /^(-?[\d.]+)\s*\\leq?\s*([a-z])\s*<\s*(-?[\d.]+)$/.exec(s.trim()); if (K && !(K[2] in E)) { if (!(+K[1] < +K[3])) throw new Error(`$${s}$ is not a class`); continue; }
     // Words and then "=", as in P(both red) = ... The words name the value, so there is nothing before the "=" to compare with.
     if (s.trim()[0] === '=' && (i === 1 ? /[a-zA-Z]/.test(before) : /^(M1 |A1 |B1 )?P\(.*\) $/.test(b.slice(0, i).join('$')))) {
-      const t = s.trim().slice(1); try { value(sides(tidy(t))[0][0], x => q.env(x, part), (q.at || [1])[0], 0); prev = chain(t, q, part, null); } catch (e) { throw new Error(`$${s}$: ${e.message}`); }
+      let t = s.trim().slice(1); const E1 = q.env(1, part); if (!E1.mat && isVec(t, E1.vec || {})) t = sizes(dots(t, E1, 1), E1, 1); try { value(sides(tidy(t))[0][0], x => q.env(x, part), (q.at || [1])[0], 0); prev = chain(t, q, part, null); } catch (e) { throw new Error(`$${s}$: ${e.message}`); }
       continue;
     }
     try { prev = atRoots(s, q, part, prev, /^-?[\d.]+(\^\\circ)?$/.test(sides(tidy(s))[0].pop()) && Number(/^[^$]{0,12}\(([234]) s\.f\.\)/.exec(b[i + 1] || '')?.[1])); } catch (e) { if (!cond) throw new Error(`$${s}$: ${e.message}`); }

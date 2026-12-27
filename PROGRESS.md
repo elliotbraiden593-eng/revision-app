@@ -140,6 +140,7 @@ The owner's rules: one line for the method and why, every step on its own line, 
 - A written proof (`t.w`) can have full working too: give it as `{ s: { use, a, env } }` in the last argument. `UN(a, b)` in `working.js` adds "Use the unrounded value." to a reason if one of the values was rounded.
 - The check can also read vectors (`env.vec`), derivatives in $t$ (`t: t => t` in `env`) and equations that are only true at certain values (`env.roots`). Well-known formulas such as $v^2 = u^2 + 2as$ may be quoted as they are. Where friction is called $F$, write "resultant force = $ma$".
 - For Core Pure the check reads complex numbers (`[re, im]` in `env`, `z^*`, `\arg`), sums over the roots (`env.sym` holds all the roots, for `\sum\alpha\beta`), derivatives `f'` as functions in `fn`, `d2y` and `d3y`, and matrices (`env.mat`, see `tests/matrix.mjs`). A product of matrices with every entry written out is too wide for a phone, so write it one row at a time (`mW` in `core-pure-1.js`).
+- `js/core/solve.js` writes steps that many solutions share: `sim2` (two equations with two letters), `normal2` (a normal to two vectors), `dotw` and `lenw` (a scalar product and a length with the numbers in). The check reads vectors (`env.vec`), scalar products of them, and integrals with $d\theta$.
 
 | Batch | Rewritten | Short ones left |
 |---|---|---|
@@ -149,6 +150,7 @@ The owner's rules: one line for the method and why, every step on its own line, 
 | Mechanics, part 2 | Everything else in Maths Mechanics: `astar-mech.js`, `mech-plus-1.js`, the Mechanics types in `more-applied-1.js`, `more-applied-2.js`, `more-applied-3.js`, `more-pure-3.js` and `long-applied.js` | 1,363 |
 | Further Mechanics 1 | Every FM1 question type: `further-mechanics.js`, `fm-plus-1.js`, and the FM1 types in `astar-further.js`, `long-further.js`, `more-core-5.js`, `more-core-6.js`, `more-extra.js` and `more-applied-1.js` | 1,281 |
 | Core Pure, part 1 | Everything in `core-pure-1.js`: proof by induction, complex numbers, matrices, roots of polynomials, series (2.7 is in `loci.js`, still to do) | 1,200 |
+| Core Pure, part 2 | Everything in `core-pure-2.js`: volumes, improper integrals, mean values, inverse trig functions, vectors, polar coordinates | 1,148 |
 
 ## Practise more like this
 Asked for by the owner after batch 23. No question was changed.
