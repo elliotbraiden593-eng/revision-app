@@ -30,7 +30,7 @@ const sides = s => {
   }
   return [o.map(x => x.trim()), ops];
 };
-const tidy = s => s.replace(/\\dfrac|\\tfrac/g, '\\frac').replace(/\\frac(\d)(\d)/g, '\\frac{$1}{$2}').replace(/\\dbinom/g, '\\binom').replace(/\\displaystyle|\\limits/g, '').replace(/\\([gln]e)q(?![a-z])/g, '\\$1').replace(/\\mathrm\{P\}/g, 'P').replace(/(\d)\\%/g, '$1 \\cdot 0.01').replace(/(?<!\\)\\(?=\s)/g, '').replace(/\\Big(?=[[\]])/g, '').trim();
+const tidy = s => (/\\times 100(?!\d)/.test(s) ? s.replace(/\\%/g, '') : s).replace(/\\dfrac|\\tfrac/g, '\\frac').replace(/\\frac(\d)(\d)/g, '\\frac{$1}{$2}').replace(/\\dbinom/g, '\\binom').replace(/\\displaystyle|\\limits/g, '').replace(/\\([gln]e)q(?![a-z])/g, '\\$1').replace(/\\mathrm\{P\}/g, 'P').replace(/(\d)\\%/g, '$1 \\cdot 0.01').replace(/(?<!\\)\\(?=\s)/g, '').replace(/\\Big(?=[[\]])/g, '').trim();
 const deriv = (f, x, h = 1e-4) => (f(x - 2 * h) - 8 * f(x - h) + 8 * f(x + h) - f(x + 2 * h)) / 12 / h;
 const simpson = (f, a, b, n = 60) => { let s = f(a) + f(b); for (let i = 1; i < n; i++) s += f(a + (b - a) * i / n) * (i % 2 ? 4 : 2); return s * (b - a) / n / 3; };
 
@@ -141,7 +141,7 @@ function read(text, q, part, prev) {
     const s = b[i], before = b[i - 1];
     cond = SET.test(s.trim()) && (WHEN.test(before) || (/^r\s*=/.test(s) && /\b(from|to)\s*$/.test(before)) || (cond && /^(,| and)\s*$/.test(before)));
     // The sign alone, as in: a constraint with \ge. There is nothing to work out.
-    if (/^\\[gl]e$/.test(s.trim())) continue;
+    if (/^\\[gl]eq?$/.test(s.trim())) continue;
     // Hypotheses and distributions: H0 and H1 are tested with mu and mu1, and N(a, b) with dist: [a, b].
     const H = /^(?:\\mathrm\{H\}|H)_([01]):\s*(.*)$/.exec(s), dist = /\\sim\s*\\mathrm\{N\}(?:\\left)?\((.*),(.*?)(?:\\right)?\)$/.exec(s), bin = /^(.*?)\\sim\s*\\mathrm\{B\}(?:\\left)?\((.*),(.*?)(?:\\right)?\)$/.exec(s);
     if (H) { const e = q.env(1, part); chain(H[2], { ...q, at: [1], env: () => Object.fromEntries(Object.entries(e).map(([k, v]) => [k, +H[1] && `${k}1` in e ? e[`${k}1`] : v])) }, part, null); continue; }
