@@ -13,7 +13,7 @@
 
 Rules for all stages: no question may be lost or changed (`node tests/bank.mjs`), everything that works offline must keep working offline, an account is never needed, progress is never reset, and no made-up statistics.
 
-**Work on it now:** full working in the solutions, resumed on 27 December 2026 at the owner's request (see "Full working" for what is done; next is `long-core.js`). Stage 5, the final audit, waits until this is done. **Paused:** adding questions.
+**Work on it now:** full working in the solutions, resumed on 27 December 2026 at the owner's request (see "Full working" for what is done; next is `d1-plus-1.js`). Stage 5, the final audit, waits until this is done. **Paused:** adding questions.
 
 The three things from before the upgrade:
 1. Save a question for later: done (see "Saved questions").
@@ -175,6 +175,8 @@ The owner's rules: one line for the method and why, every step on its own line, 
 | Core Pure, part 9 | Everything in `more-core-1.js` and `more-core-2.js`: 69 kinds, from induction, complex numbers and Argand diagrams to matrices, planes, roots of polynomials, sums and Maclaurin series | 881 |
 | Core Pure, part 10 | Everything in `more-core-3.js` and `more-core-4.js`: 54 kinds, from planes, polar curves and hyperbolic functions to further calculus and differential equations | 827 |
 | Core Pure, part 11 | Everything in `more-core-5.js` and `more-core-6.js`: 31 kinds, from complex numbers, matrices, vectors and polar curves to mean values, differential equations and oscillations | 796 |
+| Core Pure, part 12 | Everything in `long-core.js`: the 17 long exam questions. The Further Maths core is complete | 779 |
+| Decision, part 1 | Everything in `decision.js`: 59 kinds, from algorithms, graphs and networks to critical path analysis, linear programming and the simplex method | 720 |
 
 After each batch also run the generator test for the changed ids (`node tests/generators.mjs 0 1 out.json <id-start>`, then read `fails` in the results file: nothing is printed on the screen). It finds long decimals in the solutions, which `steps.mjs` does not.
 

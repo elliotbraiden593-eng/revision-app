@@ -38,3 +38,5 @@ export function normal2(u, v, m, n = ['a', 'b', 'c']) {
 }
 /** The exact value of a sine or cosine of a special angle, in brackets if it is negative. */
 export const exact = v => { const t = [[0, '0'], [.5, '\\frac12'], [Math.SQRT1_2, '\\frac{\\sqrt2}{2}'], [Math.sqrt(3) / 2, '\\frac{\\sqrt3}{2}'], [1, '1']].find(x => Math.abs(x[0] - Math.abs(v)) < 1e-9)[1]; return v < -1e-9 ? (t.includes('frac') ? `\\left(-${t}\\right)` : `(-${t})`) : t; };
+/** The minor of row i and column j of a 3 by 3 matrix: written out, and its value. */
+export const minorw = (M, i, j) => { const [a, b] = [0, 1, 2].filter(x => x !== i), [p, q] = [0, 1, 2].filter(x => x !== j); return [`${M[a][p]} \\times ${fb(M[b][q])} - ${fb(M[a][q])} \\times ${fb(M[b][p])}`, M[a][p] * M[b][q] - M[a][q] * M[b][p]]; };

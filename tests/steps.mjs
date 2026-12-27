@@ -140,6 +140,8 @@ function read(text, q, part, prev) {
   for (let i = 1; i < b.length; i += 2) {
     const s = b[i], before = b[i - 1];
     cond = SET.test(s.trim()) && (WHEN.test(before) || (/^r\s*=/.test(s) && /\b(from|to)\s*$/.test(before)) || (cond && /^(,| and)\s*$/.test(before)));
+    // The sign alone, as in: a constraint with \ge. There is nothing to work out.
+    if (/^\\[gl]e$/.test(s.trim())) continue;
     // Hypotheses and distributions: H0 and H1 are tested with mu and mu1, and N(a, b) with dist: [a, b].
     const H = /^(?:\\mathrm\{H\}|H)_([01]):\s*(.*)$/.exec(s), dist = /\\sim\s*\\mathrm\{N\}(?:\\left)?\((.*),(.*?)(?:\\right)?\)$/.exec(s), bin = /^(.*?)\\sim\s*\\mathrm\{B\}(?:\\left)?\((.*),(.*?)(?:\\right)?\)$/.exec(s);
     if (H) { const e = q.env(1, part); chain(H[2], { ...q, at: [1], env: () => Object.fromEntries(Object.entries(e).map(([k, v]) => [k, +H[1] && `${k}1` in e ? e[`${k}1`] : v])) }, part, null); continue; }
@@ -147,16 +149,17 @@ function read(text, q, part, prev) {
     if (dist) { const E = q.env(1, part), n = s.split('\\sim')[0].trim(), v = E.rv?.[n.replace(/\\bar\{?\s*(\w)\}?/, 'bar $1')]?.nor, e = v ? [v[0], v[1] ** 2] : n === 'Z' ? [0, 1] : E.dist; chain(`${dist[1]} = ${e[0]}`, q, part, null); chain(`${dist[2]} = ${e[1].toFixed(9)}`, q, part, null); continue; }
     if (/\\sim|^\\mathrm\{H\}_[01]$/.test(s)) { if (/\\sim/.test(s)) throw new Error(`cannot check $${s}$`); continue; }
     // An event such as X > 3 is not a statement about a number. It only has to be readable.
+    const rounded = z => /^-?[\d.]+(\^\\circ)?$/.test(sides(tidy(z))[0].pop()) && Number(/^[^$]{0,12}\(([234]) s\.f\.\)/.exec(b[i + 1] || '')?.[1]);
     const E = q.env(1, part), rv = Object.keys(E.rv || {}).find(k => new RegExp(`(^|[^a-zA-Z{])${k.startsWith('bar ') ? `\\\\bar\\{${k.slice(4)}\\}` : k}(?![a-zA-Z(_])`).test(s));
     if (rv && !(rv in E) && !/\(|\\mathrm/.test(s) && sides(tidy(s))[1].length) { prob(s, E); continue; }
     // The name of a class in a table, such as 10 <= x < 20.
     const K = /^(-?[\d.]+)\s*\\leq?\s*([a-z])\s*<\s*(-?[\d.]+)$/.exec(s.trim()); if (K && !(K[2] in E)) { if (!(+K[1] < +K[3])) throw new Error(`$${s}$ is not a class`); continue; }
     // Words and then "=", as in P(both red) = ... The words name the value, so there is nothing before the "=" to compare with.
     if (s.trim()[0] === '=' && (i === 1 ? /[a-zA-Z]/.test(before) : /^(M1 |A1 |B1 )?P\(.*\) $/.test(b.slice(0, i).join('$')))) {
-      let t = s.trim().slice(1); const E1 = q.env(1, part); if (!E1.mat && isVec(t, E1.vec || {})) t = sizes(dots(t, E1, 1), E1, 1); try { value(sides(tidy(t))[0][0], x => q.env(x, part), (q.at || [1])[0], 0); prev = chain(t, q, part, null); } catch (e) { throw new Error(`$${s}$: ${e.message}`); }
+      let t = s.trim().slice(1); const E1 = q.env(1, part); if (!E1.mat && isVec(t, E1.vec || {})) t = sizes(dots(t, E1, 1), E1, 1); try { value(sides(tidy(t))[0][0], x => q.env(x, part), (q.at || [1])[0], 0); prev = chain(t, q, part, null, rounded(s)); } catch (e) { throw new Error(`$${s}$: ${e.message}`); }
       continue;
     }
-    try { prev = atRoots(s, q, part, prev, /^-?[\d.]+(\^\\circ)?$/.test(sides(tidy(s))[0].pop()) && Number(/^[^$]{0,12}\(([234]) s\.f\.\)/.exec(b[i + 1] || '')?.[1])); } catch (e) { if (!cond) throw new Error(`$${s}$: ${e.message}`); }
+    try { prev = atRoots(s, q, part, prev, rounded(s)); } catch (e) { if (!cond) throw new Error(`$${s}$: ${e.message}`); }
   }
   return prev;
 }
