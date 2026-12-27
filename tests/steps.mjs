@@ -47,9 +47,9 @@ function value(src, env, x, x0) {
   // An integral without limits goes from x0 to x, so that the constant drops out.
   for (let m; (m = /\\int(?!\s*_)/.exec(s));) {
     let d = 0, i = m.index + 4;
-    for (; i < s.length; i++) { if ('{('.includes(s[i])) d++; if ('})'.includes(s[i])) d--; if (!d && s[i] === 'd' && /[a-z\\]/.test(s[i + 1] || '') && s[i - 1] !== '\\') break; }
+    for (; i < s.length; i++) { if ('{('.includes(s[i])) d++; if ('})'.includes(s[i])) d--; if (!d && s[i] === 'd' && /[a-zA-Z\\]/.test(s[i + 1] || '') && s[i - 1] !== '\\') break; }
     if (i >= s.length) throw new Error('no dx');
-    const body = s.slice(m.index + 4, i), nm = /^\\?([a-z]+)/.exec(s[i + 1] === '\\' ? s.slice(i + 1) : s[i + 1]), v = nm[1], g = t => (v === 'x' ? t : env(t)[v](t));
+    const body = s.slice(m.index + 4, i), nm = /^\\?([a-zA-Z]+)/.exec(s[i + 1] === '\\' ? s.slice(i + 1) : s[i + 1]), v = nm[1], g = t => (v === 'x' ? t : env(t)[v](t));
     s = s.slice(0, m.index) + put(simpson(t => value(body, env, t, x0) * (v === 'x' ? 1 : deriv(g, t)), x0, x)) + s.slice(i + 1 + nm[0].length);
   }
   // dv/dx, or dv/dt if env gives t as a function: t: t => t. A vector is written as \text{vecr} here.

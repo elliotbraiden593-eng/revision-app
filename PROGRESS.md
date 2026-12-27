@@ -181,6 +181,7 @@ The owner's rules: one line for the method and why, every step on its own line, 
 | Decision, part 3 | The long exam questions and the challenge questions in `long-further.js` and `astar-further.js`: 33 kinds | 625 |
 | Pure, part 1 | All the questions in `pure-1.js`: proof, algebra, functions, coordinate geometry and parametric equations (63 kinds) | 562 |
 | Pure, part 2 | All the questions in `pure-2.js`: sequences and series, trigonometry, exponentials and logarithms (67 kinds) | 495 |
+| Pure, part 3 | All the questions in `pure-3.js`: differentiation, integration, numerical methods, vectors (92 kinds) | 421 |
 
 After each batch also run the generator test for the changed ids (`node tests/generators.mjs 0 1 out.json <id-start>`, then read `fails` in the results file: nothing is printed on the screen). It finds long decimals in the solutions, which `steps.mjs` does not.
 
