@@ -13,7 +13,7 @@
 
 Rules for all stages: no question may be lost or changed (`node tests/bank.mjs`), everything that works offline must keep working offline, an account is never needed, progress is never reset, and no made-up statistics.
 
-**Work on it now:** full working in the solutions, resumed on 27 December 2026 at the owner's request (see "Full working" for what is done; next is `core-plus-1.js`). Stage 5, the final audit, waits until this is done. **Paused:** adding questions.
+**Work on it now:** full working in the solutions, resumed on 27 December 2026 at the owner's request (see "Full working" for what is done; next is `more-core-1.js`). Stage 5, the final audit, waits until this is done. **Paused:** adding questions.
 
 The three things from before the upgrade:
 1. Save a question for later: done (see "Saved questions").
@@ -171,6 +171,7 @@ The owner's rules: one line for the method and why, every step on its own line, 
 | Core Pure, part 5 | Sections 1.1 to 2.11 of `astar-core-1.js`: 18 kinds, with new Argand diagrams | 1,063 |
 | Core Pure, part 6 | Sections 3.1 to 4.6 of `astar-core-1.js`: 18 kinds, so this file is finished. One number question can have two right answers (`also` in the answer), and both are now marked right | 1,045 |
 | Core Pure, part 7 | Everything in `astar-core-2.js`, sections 5.1 to 9.7: 43 kinds, from volumes and mean values to differential equations and simple harmonic motion | 1,002 |
+| Core Pure, part 8 | Everything in `core-plus-1.js` and `core-plus-2.js`: 54 kinds, from induction, complex numbers and matrices to polar curves, hyperbolic functions and differential equations | 950 |
 
 ## Practise more like this
 Asked for by the owner after batch 23. No question was changed.
