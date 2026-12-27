@@ -58,9 +58,11 @@ const openNew = uid => { const name = `${MAIN}-${uid}`; write(DBS, JSON.stringif
 export async function connect() { const u = await user(); if (!u) return tell('login'); await join(u); await sync(0); }
 /** Leaves the progress on this device alone, and starts with only what is in the account. */
 export async function separate() { const u = await user(); if (!u) return tell('login'); openNew(u.id); }
+/** `remove`: also take the progress off this device. Only after a last sync that really worked, so that nothing is lost. */
 export async function signOut(remove) {
+  if (remove) { await busy; await sync(); if (status.is !== 'ok') return false; }
   const uid = meta?.uid; clearTimeout(timer); try { await (await auth()).signOut({ scope: 'local' }); } catch { /* signed out here in any case */ } write(KEY, null); tell('off');
-  if (!remove) return; const { [uid]: _, ...rest } = dbs(); write(DBS, JSON.stringify(rest)); await wipe(); useDb(MAIN);
+  if (!remove) return true; const { [uid]: _, ...rest } = dbs(); write(DBS, JSON.stringify(rest)); await wipe(); useDb(MAIN); return true;
 }
 /** Deletes the account and everything in it. The progress on this device stays. */
 export async function deleteAccount(password) { await checkPassword(password); await rpc('delete_account', {}); const uid = meta?.uid; await setMeta(null); const { [uid]: _, ...rest } = dbs(); write(DBS, JSON.stringify(rest)); try { await (await auth()).signOut({ scope: 'local' }); } catch { /* the account is gone */ } write(KEY, null); clearTimeout(timer); tell('off'); }

@@ -15,7 +15,7 @@ The app works without an account and without internet. An account copies the pro
 - **Mastery and statistics are not stored.** They are worked out from the answers on each device, so they are always the same as the answers.
 
 ## Database
-`supabase/migrations/20261227150000_accounts_and_sync.sql`:
+`supabase/migrations/` (both files are applied to the real project):
 
 | Table | What it holds | Who can use it |
 |---|---|---|
@@ -34,7 +34,7 @@ Email addresses and passwords are kept by Supabase Auth, not by this app. There 
 
 ## Tests
 - `tests/sync.test.mjs`: the rules for putting devices together, with 40 random stories of three devices. No network needed.
-- `supabase/tests/security.sql`: 41 checks of the database rules. Everything is undone at the end.
+- `supabase/tests/security.sql`: 43 checks of the database rules. Everything is undone at the end.
 - `tests/cloud.cjs`: the real app in a browser against a real Supabase on this computer. It needs Docker:
 
       npx supabase start -x studio,realtime,storage-api,imgproxy,edge-runtime,logflare,vector,postgres-meta,supavisor
@@ -42,3 +42,8 @@ Email addresses and passwords are kept by Supabase Auth, not by this app. There 
       node tests/cloud.cjs
 
   `node tests/run.mjs` includes it, and says "NOT CHECKED" if there is no local Supabase.
+
+## Good to know
+- After an account is deleted, other devices are told "Sign in again" at their next sync. Their progress stays on them.
+- Removing the progress from a device while signing out only happens after a last sync that worked.
+- Supabase's own check of the project gives two warnings about `rls_auto_enable()`. Supabase made that function itself. It only works as a trigger inside the database, and calling it from outside gives an error.

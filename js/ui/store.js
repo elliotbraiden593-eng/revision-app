@@ -19,7 +19,7 @@ export const MAIN = 'revision';
 export function dbName() { try { return localStorage.getItem('revision-db') || MAIN; } catch { return MAIN; } }
 const open = () => new Promise((res, rej) => { const r = indexedDB.open(dbName(), 1); r.onupgradeneeded = () => { r.result.createObjectStore('kv'); r.result.createObjectStore('ink'); }; r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); r.onblocked = () => rej(new Error('blocked')); });
 const tx = (store, mode, f) => new Promise((res, rej) => { if (!db) return res(undefined); const t = db.transaction(store, mode), r = f(...[store].flat().map(x => t.objectStore(x))); t.oncomplete = () => res(r && r.result); t.onerror = t.onabort = () => rej(t.error); });
-export async function load() {
+export async function load() { listen();
   try { db = await open(); const s = await tx('kv', 'readonly', o => o.get('state')); if (s) state = { ...fresh(), ...s }; keepScores(); session = (await tx('kv', 'readonly', o => o.get('session'))) || null; }
   catch { db = null; saved = false; }
 }
@@ -30,8 +30,8 @@ let edits = 0;
 const told = () => { edits++; document.dispatchEvent(new Event('progress-saved')); tabs?.postMessage('saved'); };
 export const save = () => { told(); return tx('kv', 'readwrite', o => o.put(state, 'state')).catch(failed); };
 // Another tab of the app saved something: this one reads it, so that it never saves old progress over new.
-const tabs = typeof BroadcastChannel === 'function' ? new BroadcastChannel(`revision:${dbName()}`) : null; let soon = 0;
-if (tabs) tabs.onmessage = e => { if (e.data === 'wiped') return location.reload(); clearTimeout(soon); soon = setTimeout(reread, 150); };
+let tabs = null, soon = 0;
+function listen() { if (tabs || typeof BroadcastChannel !== 'function') return; tabs = new BroadcastChannel(`revision:${dbName()}`); tabs.onmessage = e => { if (e.data === 'wiped') return location.reload(); clearTimeout(soon); soon = setTimeout(reread, 150); }; }
 async function reread() { const was = edits, s = await tx('kv', 'readonly', o => o.get('state')).catch(() => null); if (!s) return; if (was !== edits) return void (soon = setTimeout(reread, 150)); state = { ...fresh(), ...s }; keepScores(); if (meta) meta = (await tx('kv', 'readonly', o => o.get('sync')).catch(() => null)) || meta; document.dispatchEvent(new Event('progress-changed')); }
 export const saveSession = () => tx('kv', 'readwrite', o => o.put(session, 'session')).catch(failed);
 /** Changes the session. A "Practise more like this" set keeps the session it came from in `back`, so the pen working of both is kept. All other pen working is cleared, in the same step as the save, so closing the app cannot leave one without the other. */
