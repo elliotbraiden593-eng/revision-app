@@ -66,8 +66,8 @@ function value(src, env, x, x0) {
   s = s.replace(/\\sum\s*([a-z]{1,2})(\^2|\^\{2\})?(?![_a-z])/g, (_, v, sq) => put(raw[`sum${v}${sq ? 2 : ''}`]));
   s = s.replace(/\\mathrm\{(E|Var)\}\(([^()]*)\)/g, (_, k, a) => { const n = k + a.replace(/[^A-Za-z0-9]/g, ''); if (n in raw) return put(raw[n]); const v = Object.keys(raw.rv || {}).find(z => new RegExp(`${z}(?![a-z])`).test(a)), t = v && support(raw.rv[v]); if (!t) throw new Error(`no value for ${n}`); const f = x1 => val(ev(a, { ...raw, [v]: x1 })), m = t.reduce((z, [y, p]) => z + p * f(y), 0); return put(k === 'E' ? m : t.reduce((z, [y, p]) => z + p * (f(y) - m) ** 2, 0)); });
   // [F(x)] with two limits
-  const m = /^([^[]*)\[(.*)\]_\{(.*)\}\^\{(.*)\}$/.exec(s);
-  if (m) { const [p, q] = [m[3], m[4]].map(z => val(ev(z, at(x)))); s = m[1] + put(value(m[2], env, q, x0) - value(m[2], env, p, x0)); }
+  const m = /^([^[]*)\[(.*)\]_\{(.*)\}\^\{(.*)\}$/.exec(s) || /^([^[]*)\[([^\]]*)\]_\{([^{}]*)\}\^\{([^{}]*)\}(.*)$/.exec(s);
+  if (m) { const [p, q] = [m[3], m[4]].map(z => val(ev(z, at(x)))); s = m[1] + put(value(m[2], env, q, x0) - value(m[2], env, p, x0)) + (m[5] || ''); }
   if (Object.values(extra).some(v => !Number.isFinite(v))) throw new Error('a derivative or an integral has no value');
   return val(ev(s, { ...at(x), ...extra }));
 }
