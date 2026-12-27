@@ -11,8 +11,8 @@ export function h(tag, props, ...kids) {
   e.append(...kids.flat(9).filter(k => k != null && k !== false)); return e;
 }
 export const tex = (s, display) => katex.renderToString(s, { throwOnError: false, displayMode: !!display });
-/** Question text (our own HTML with $maths$) to safe-to-insert HTML. Code blocks and diagrams are left alone. */
-export const render = s => s.split(/(<pre[\s\S]*?<\/pre>|<svg[\s\S]*?<\/svg>)/).map((x, i) => (i % 2 ? x : x.replace(/\$([^$]+)\$([.,;:?!)%”]+)?/g, (_, m, e) => (e && m.length < 22 ? `<span class="nb">${tex(m)}${e}</span>` : tex(m) + (e || ''))))).join('');
+/** Question text (our own HTML with $maths$) to safe-to-insert HTML. Code blocks and diagrams are left alone. A unit such as m s$^{-1}$ stays on one line. */
+export const render = s => s.split(/(<pre[\s\S]*?<\/pre>|<svg[\s\S]*?<\/svg>)/).map((x, i) => (i % 2 ? x : x.replace(/((?:[A-Za-z]+ )?[A-Za-z]+(?=\$\^))?\$([^$]+)\$([.,;:?!)%”]+)?/g, (_, u = '', m, e = '') => (u || (e && m.length < 22) ? `<span class="nb">${u}${tex(m)}${e}</span>` : tex(m) + e)))).join('');
 export const T = (s, tag = 'div', cls) => h(tag, { class: cls, html: render(s) });
 export const btn = (label, onclick, cls = '', props = {}) => h('button', { type: 'button', class: `btn ${cls}`, onclick, ...props }, label);
 export const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;

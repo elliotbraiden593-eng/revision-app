@@ -89,7 +89,7 @@ function chain(s, q, part, prev, sf3) {
   const diff = on || p.some(x => /\\int(?!\s*_)/.test(x)), at = q.at || [1], env = x => q.env(x, part), x0 = at[0] * .8;
   for (const x of at) {
     const r = p.map(t => slack(t, z => value(z, env, x, x0) - (diff ? value(z, env, x0, x0) : 0)));
-    if (sf3 && r[r.length - 1][0]) r[r.length - 1][1] += .501 * 10 ** (Math.floor(Math.log10(Math.abs(r[r.length - 1][0]))) + 1 - sf3); // “(3 s.f.)” or “(2 s.f.)” is written after it
+    const dg = /\^\\circ\s*$/.test(p[p.length - 1]) ? Math.PI / 180 : 1; if (sf3 && r[r.length - 1][0]) r[r.length - 1][1] += dg * .501 * 10 ** (Math.floor(Math.log10(Math.abs(r[r.length - 1][0]) / dg + 1e-12)) + 1 - sf3); // “(3 s.f.)” or “(2 s.f.)” is written after it
     ops.forEach((o, i) => { const [a, e] = r[i], [b, g] = r[i + 1]; if (!HOLDS[o](a, b, e + g + 2e-6 * Math.max(1, Math.abs(a)))) throw new Error(`${p[i]} is ${a}, but ${p[i + 1]} is ${b}`); });
   }
   checked++; return { last: p[p.length - 1], diff };
@@ -121,7 +121,7 @@ function read(text, q, part, prev) {
       const t = s.trim().slice(1); try { value(sides(tidy(t))[0][0], x => q.env(x, part), (q.at || [1])[0], 0); prev = chain(t, q, part, null); } catch (e) { throw new Error(`$${s}$: ${e.message}`); }
       continue;
     }
-    try { prev = atRoots(s, q, part, prev, /^-?[\d.]+$/.test(sides(tidy(s))[0].pop()) && Number(/^[^$]{0,12}\(([234]) s\.f\.\)/.exec(b[i + 1] || '')?.[1])); } catch (e) { if (!cond) throw new Error(`$${s}$: ${e.message}`); }
+    try { prev = atRoots(s, q, part, prev, /^-?[\d.]+(\^\\circ)?$/.test(sides(tidy(s))[0].pop()) && Number(/^[^$]{0,12}\(([234]) s\.f\.\)/.exec(b[i + 1] || '')?.[1])); } catch (e) { if (!cond) throw new Error(`$${s}$: ${e.message}`); }
   }
   return prev;
 }
