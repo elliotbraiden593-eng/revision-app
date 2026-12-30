@@ -3,6 +3,7 @@ export const FURTHER = String.raw`
 # further:1.1
 indsteps ¦ L? ¦ The four steps of proof by induction ¦ 1. Basis: show that it is true for $n = 1$.<br>2. Assumption: assume that it is true for $n = k$.<br>3. Induction: use this to show that it is true for $n = k + 1$.<br>4. Conclusion: "If it is true for $n = k$, it is true for $n = k + 1$. It is true for $n = 1$, so it is true for all positive integers $n$."
 indsum ¦ L? ¦ Induction with a sum: how do you get from $n = k$ to $n = k + 1$? ¦ Add term $k + 1$ to the formula for the sum of $k$ terms. Then factorise it into the formula with $k + 1$ in place of $k$.
+# further:1.1c
 indmat ¦ L? ¦ Induction with a matrix power: how do you get from $n = k$ to $n = k + 1$? ¦ $\mathbf{M}^{k+1} = \mathbf{M}^k\mathbf{M}$. Multiply the assumed matrix by $\mathbf{M}$.
 # further:2.1
 conjroots ¦ L ¦ A polynomial equation with real coefficients has the root $p + qi$. Which other root must it have? ¦ The conjugate, $p - qi$
@@ -52,6 +53,7 @@ matrot ¦ B17 ¦ The matrix of a rotation anticlockwise through $\theta$ about $
 matref ¦ B17 ¦ The matrix of a reflection in the line $y = (\tan\theta)x$ ¦ $\begin{pmatrix} \cos 2\theta & \sin 2\theta \\ \sin 2\theta & -\cos 2\theta \end{pmatrix}$
 matscale ¦ L ¦ What does the matrix $\begin{pmatrix} a & 0 \\ 0 & b \end{pmatrix}$ do? ¦ A stretch with scale factor $a$ parallel to the $x$-axis and scale factor $b$ parallel to the $y$-axis. If $a = b$, it is an enlargement with centre $O$.
 matorder ¦ L ¦ Which transformation comes first in $\mathbf{AB}$? ¦ $\mathbf{B}$ first, then $\mathbf{A}$
+# further:3.3b
 matrotx ¦ L ¦ The matrix of a rotation through $\theta$ about the $x$-axis ¦ $\begin{pmatrix} 1 & 0 & 0 \\ 0 & \cos\theta & -\sin\theta \\ 0 & \sin\theta & \cos\theta \end{pmatrix}$
 matroty ¦ L ¦ The matrix of a rotation through $\theta$ about the $y$-axis ¦ $\begin{pmatrix} \cos\theta & 0 & \sin\theta \\ 0 & 1 & 0 \\ -\sin\theta & 0 & \cos\theta \end{pmatrix}$
 matrotz ¦ L ¦ The matrix of a rotation through $\theta$ about the $z$-axis ¦ $\begin{pmatrix} \cos\theta & -\sin\theta & 0 \\ \sin\theta & \cos\theta & 0 \\ 0 & 0 & 1 \end{pmatrix}$
@@ -68,6 +70,7 @@ det3 ¦ L ¦ The determinant of $\begin{pmatrix} a & b & c \\ d & e & f \\ g & h
 inv2 ¦ L ¦ The inverse of $\begin{pmatrix} a & b \\ c & d \end{pmatrix}$ ¦ $\frac{1}{ad - bc}\begin{pmatrix} d & -b \\ -c & a \end{pmatrix}$
 invprod ¦ L ¦ $(\mathbf{AB})^{-1}$ ¦ $(\mathbf{AB})^{-1} = \mathbf{B}^{-1}\mathbf{A}^{-1}$
 singular ¦ L ¦ When is a matrix singular, and what does that mean? ¦ When its determinant is $0$. It has no inverse.
+# further:3.6b
 inv3 ¦ L? ¦ The steps to find the inverse of a $3 \times 3$ matrix by hand ¦ 1. Find the determinant.<br>2. Replace each element by its minor.<br>3. Change signs in the pattern $+ - +$, $- + -$, $+ - +$.<br>4. Swap the rows and the columns (transpose).<br>5. Divide by the determinant.
 # further:3.7
 solve3 ¦ L ¦ Solve $\mathbf{M}\begin{pmatrix} x \\ y \\ z \end{pmatrix} = \mathbf{v}$, when $\mathbf{M}$ has an inverse. ¦ $\begin{pmatrix} x \\ y \\ z \end{pmatrix} = \mathbf{M}^{-1}\mathbf{v}$
@@ -135,6 +138,7 @@ angleplanes ¦ L ¦ The acute angle $\theta$ between planes with normals $\mathb
 # further:6.4
 perpdot ¦ L ¦ When are non-zero vectors $\mathbf{a}$ and $\mathbf{b}$ perpendicular? ¦ When $\mathbf{a}\cdot\mathbf{b} = 0$
 # further:6.5
+# further:6.5b
 pointplane ¦ B18 ¦ The distance from $(\alpha, \beta, \gamma)$ to the plane $n_1x + n_2y + n_3z + d = 0$ ¦ $\frac{|n_1\alpha + n_2\beta + n_3\gamma + d|}{\sqrt{n_1^2 + n_2^2 + n_3^2}}$
 pointline ¦ L? ¦ How do you find the shortest distance from a point $P$ to a line? ¦ Write a general point $Q$ on the line with $\lambda$. Solve $\overrightarrow{PQ}\cdot\mathbf{b} = 0$, where $\mathbf{b}$ is the direction of the line. Then find $|\overrightarrow{PQ}|$.
 # further:7.1
@@ -145,6 +149,7 @@ polarcurves ¦ L ¦ Describe the polar curves $r = a$ and $\theta = \alpha$. ¦ 
 polarcos ¦ L ¦ Describe the polar curve $r = 2a\cos\theta$. ¦ A circle through $O$ with centre $(a, 0)$ and radius $a$
 # further:7.3
 polararea ¦ B17 ¦ The area enclosed by a polar curve ¦ $A = \frac{1}{2}\int r^2\,d\theta$
+# further:7.3b
 polartan ¦ L? ¦ Where is the tangent to a polar curve parallel to the initial line, and where is it perpendicular to it? ¦ Parallel: $\frac{dy}{d\theta} = 0$, with $y = r\sin\theta$<br>Perpendicular: $\frac{dx}{d\theta} = 0$, with $x = r\cos\theta$
 # further:8.1
 hypdefs ¦ L ¦ Define $\sinh x$ and $\cosh x$ with exponentials. ¦ $\sinh x = \frac{e^x - e^{-x}}{2}$<br>$\cosh x = \frac{e^x + e^{-x}}{2}$
@@ -212,8 +217,9 @@ impvec ¦ L ¦ Impulse as a vector ¦ $\mathbf{I} = m\mathbf{v} - m\mathbf{u}$
 ke ¦ L ¦ Kinetic energy ¦ $\frac{1}{2}mv^2$
 gpe ¦ L ¦ Gravitational potential energy ¦ $mgh$, where $h$ is the height above a fixed level
 workdone ¦ L ¦ The work done by a constant force $F$ that acts at an angle $\theta$ to the direction of motion, over a distance $d$ ¦ $Fd\cos\theta$
-power ¦ L ¦ The power of an engine with driving force $F$ at speed $v$ ¦ $P = Fv$
 workenergy ¦ L? ¦ State the work-energy principle. ¦ The change in the total energy of a particle equals the work done on it by the external forces, other than its weight. Work against resistance reduces the energy.
+# fm1:2.1b
+power ¦ L ¦ The power of an engine with driving force $F$ at speed $v$ ¦ $P = Fv$
 maxspeed ¦ L? ¦ What is true when a vehicle moves at its greatest speed? ¦ The acceleration is $0$, so the driving force $\frac{P}{v}$ balances all the resistances.
 # fm1:3.1
 hooke ¦ L ¦ Hooke's law for a string with natural length $l$ and modulus of elasticity $\lambda$ ¦ $T = \frac{\lambda x}{l}$, where $x$ is the extension
@@ -234,12 +240,13 @@ twowalls ¦ L ¦ A sphere hits a smooth wall and then a second smooth wall at ri
 algorithm ¦ L? ¦ What is an algorithm? ¦ A finite sequence of clear steps that solves a problem.
 algorder ¦ L? ¦ What does the order of an algorithm tell you? ¦ How the number of steps grows with the size of the problem $n$. For order $n^2$, twice the size takes about four times as long.
 # d1:1.2
-bubble ¦ L? ¦ Describe a bubble sort. ¦ Compare each pair of neighbours from the start and swap them if they are in the wrong order. Repeat passes until there is a pass with no swaps.
-bubblecount ¦ L ¦ The greatest number of comparisons in a bubble sort of $n$ items ¦ $\frac{1}{2}n(n - 1)$
-quicksort ¦ L? ¦ Describe a quick sort. ¦ Choose the middle item of the list as the pivot (the right one of two). Write the smaller items before it and the larger ones after it, and keep their order. Repeat for each part until every item has been a pivot.
 binlower ¦ L ¦ The lower bound for the number of bins ¦ $\frac{\text{total size of the items}}{\text{size of one bin}}$, rounded up
 firstfit ¦ L? ¦ The difference between first-fit and first-fit decreasing bin packing ¦ First-fit: take the items in the given order and put each one in the first bin where it fits.<br>First-fit decreasing: put the items in decreasing order first, then use first-fit.
 fullbin ¦ L? ¦ What is full-bin packing? Give one advantage and one disadvantage. ¦ Look for groups of items that fill a bin exactly, then use first-fit for the rest.<br>Advantage: it usually gives a good solution.<br>Disadvantage: it is hard to do with many items.
+# d1:1.2b
+bubble ¦ L? ¦ Describe a bubble sort. ¦ Compare each pair of neighbours from the start and swap them if they are in the wrong order. Repeat passes until there is a pass with no swaps.
+bubblecount ¦ L ¦ The greatest number of comparisons in a bubble sort of $n$ items ¦ $\frac{1}{2}n(n - 1)$
+quicksort ¦ L? ¦ Describe a quick sort. ¦ Choose the middle item of the list as the pivot (the right one of two). Write the smaller items before it and the larger ones after it, and keep their order. Repeat for each part until every item has been a pivot.
 # d1:1.3
 graphwords ¦ L? ¦ What are a walk, a trail, a path and a cycle in a graph? ¦ Walk: a route along arcs from node to node.<br>Trail: a walk with no repeated arc.<br>Path: a walk with no repeated node.<br>Cycle: a closed path. The end is the start, and no other node is repeated.
 degree ¦ L? ¦ What is the degree (valency) of a node? ¦ The number of arcs that meet at the node.
@@ -260,6 +267,7 @@ primkruskal ¦ L? ¦ Give two differences between Prim's and Kruskal's algorithm
 # d1:2.2
 dijkstra ¦ L? ¦ What does Dijkstra's algorithm find, and when does it not work? ¦ The shortest path from one start node to the other nodes. It does not work with negative weights.
 dijkstralabel ¦ L? ¦ In Dijkstra's algorithm, which node gets the next final value? ¦ The node with the smallest working value that does not have a final value yet.
+# d1:2.2b
 floyd ¦ L? ¦ What does Floyd's algorithm find? ¦ The shortest distance between every pair of nodes. It also gives a route table to find the paths.
 # d1:3.1
 inspection ¦ L? ¦ Route inspection: what do you do when all nodes are even, and when there are odd nodes? ¦ All even: the length is the total weight of the arcs.<br>Odd nodes: pair them in the way with the least total distance, and repeat those paths.

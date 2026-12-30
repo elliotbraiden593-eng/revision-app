@@ -30,7 +30,7 @@ export function targetLevel(state, topic) {
   for (let l = 1; l <= 3; l++) if ((recent(l) ?? 0) >= 0.7) lvl = l + 1;
   return lvl;
 }
-export const matching = (state, f) => available(state).filter(c => (!f.subject || c.subject === f.subject) && (!f.unit || TOPICS[c.topic].unit === f.unit) && (!f.topic || c.topic === f.topic) && (!f.level || c.level === f.level) && (!f.maxMinutes || minutes(c) <= f.maxMinutes) && (f.theory !== false || !c.theory));
+export const matching = (state, f) => available(state).filter(c => (!f.subject || c.subject === f.subject) && (!f.unit || TOPICS[c.topic].unit === f.unit || TOPICS[c.topic].part === f.unit) && (!f.topic || c.topic === f.topic) && (!f.level || c.level === f.level) && (!f.maxMinutes || minutes(c) <= f.maxMinutes) && (f.theory !== false || !c.theory));
 /** Mistakes that are due and whose topic is still switched on. */
 export function dueNow(state, now = Date.now()) { const on = new Set(available(state).map(c => `${c.typeId}|${c.variantId}`)); return dueReviews(state.reviews || {}, now).filter(r => on.has(`${r.typeId}|${r.variantId}`)); }
 export function practice(state, f, rand = Math.random) {

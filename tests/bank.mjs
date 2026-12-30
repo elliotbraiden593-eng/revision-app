@@ -6,16 +6,19 @@ import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
 import { cpus } from 'node:os';
-import { CATALOGUE, TYPES, build } from '../js/core/registry.js';
+import { CATALOGUE, TYPES, TOPICS, build } from '../js/core/registry.js';
+import { PART } from '../js/core/split.js';
 
 const FILE = new URL('./bank.json', import.meta.url), SEEDS = [1, 2, 3];
 // The wording of a worked solution may be improved, so it is not part of the fingerprint. The marks are.
 const LOOSE = new Set(['solution', 'markScheme', 'work', 'env', 'at', 'solutionDiagram', 'solutionSvg', 'sd', 'attempts']);
+// Questions that moved to a topic of their own when a specification point was split (js/core/split.js). Their fingerprints were made with the older topic, so they are compared with it: only the topic may differ.
+const WAS = { 'pu7_3-inflect': 'pure:7.3', 'stats-w-approxok': 'stats:4.3', 'as-error': 'stats:4.3', 'rf4_3-conditions': 'stats:4.3', 'ra2_9-series': 'further:2.9' }, home = c => (Object.hasOwn(PART, c.typeId) ? WAS[c.typeId] || PART[c.typeId].slice(0, -1) : c.topic);
 const key = c => `${c.typeId}|${c.variantId}|${c.contextId}`;
 function print(c) {
-  const h = createHash('sha256').update(`${c.topic}|${c.subject}|${c.level}|${c.marks}|${c.theory}|`), proof = c.typeId.includes('-w-');
+  const h = createHash('sha256').update(`${home(c)}|${c.subject}|${c.level}|${c.marks}|${c.theory}|`), proof = c.typeId.includes('-w-');
   for (const seed of SEEDS) {
-    const q = build(c.typeId, c.variantId, c.contextId, seed);
+    const q = build(c.typeId, c.variantId, c.contextId, seed); if (q && home(c) !== c.topic) { q.topic = home(c); q.ref = TOPICS[q.topic].ref; }
     // The model answer of a written proof is made from its mark scheme.
     h.update(q ? JSON.stringify(q, (k, v) => (LOOSE.has(k) || (proof && k === 'model') ? undefined : typeof v === 'function' ? String(v) : v)) + q.markScheme.map(m => `${m.part}${m.code}`).join(' ') : 'none');
   }

@@ -2,6 +2,7 @@
 import { RNG, hash } from './rng.js';
 import { ALL_TOPICS, UNITS } from './topics.js';
 import { MARKS } from './marks.js';
+import { PART } from './split.js';
 import packs from '../topics/index.js';
 import friction from '../topics/friction.js';
 import loci from '../topics/loci.js';
@@ -16,6 +17,7 @@ export const SUBJECTS = {
 };
 export const LEVELS = ['', 'Foundation', 'Standard', 'Exam-style', 'A* challenge'];
 export const TYPES = [...friction, ...loci, ...binary, ...binaryTheory, ...csharp, ...packs];
+for (const t of TYPES) if (Object.hasOwn(PART, t.id)) t.topic = PART[t.id];
 // Marks come from each question's own mark scheme. "npm run build" records them in marks.js.
 for (const t of TYPES) for (const v of t.variants) v.marks ??= MARKS[`${t.id}|${v.id}`] ?? 1;
 const used = new Set(TYPES.flatMap(t => t.variants.map(v => v.topic || t.topic)));

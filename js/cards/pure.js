@@ -5,8 +5,9 @@ export const PURE = String.raw`
 deduct ¦ L? ¦ What is proof by deduction? ¦ You start from facts that are known to be true. You use logical steps to reach the statement.
 exhaust ¦ L? ¦ What is proof by exhaustion? ¦ You split the statement into a finite number of cases that cover every possibility. You prove each case.
 counterex ¦ L? ¦ How do you use a counter-example? ¦ You give one example where the statement is false. One example is enough to disprove the statement.
-contradict ¦ L? ¦ What are the steps in proof by contradiction? ¦ 1. Assume that the statement is false.<br>2. Use logical steps to reach something impossible.<br>3. Say that the assumption was wrong, so the statement is true.
 evenodd ¦ L ¦ How do you write any even number and any odd number in a proof? ¦ Even: $2n$<br>Odd: $2n + 1$<br>where $n$ is an integer.
+# pure:1.1b
+contradict ¦ L? ¦ What are the steps in proof by contradiction? ¦ 1. Assume that the statement is false.<br>2. Use logical steps to reach something impossible.<br>3. Say that the assumption was wrong, so the statement is true.
 rational ¦ L? ¦ How do you write a rational number at the start of a proof by contradiction? ¦ $\frac{a}{b}$, where $a$ and $b$ are integers with no common factors and $b \ne 0$.
 # pure:2.1
 idxmul ¦ L ¦ $a^x \times a^y$ ¦ $a^x \times a^y = a^{x+y}$
@@ -37,9 +38,10 @@ ineqneg ¦ L? ¦ What must you do when you multiply or divide an inequality by a
 factorthm ¦ L ¦ State the factor theorem. ¦ If $f(a) = 0$, then $(x - a)$ is a factor of $f(x)$. If $(x - a)$ is a factor of $f(x)$, then $f(a) = 0$.
 factorthm2 ¦ L ¦ $(ax - b)$ is a factor of $f(x)$. Which value of $f$ is $0$? ¦ $f\left(\frac{b}{a}\right) = 0$
 # pure:2.7
-modulus ¦ L ¦ Write $|x|$ without modulus signs. ¦ $x$ when $x \ge 0$<br>$-x$ when $x < 0$
 propdirect ¦ L? ¦ $y$ is proportional to $x^n$. Write an equation. ¦ $y = kx^n$, where $k$ is a constant.
 propinv ¦ L? ¦ $y$ is inversely proportional to $x$. Write an equation and name the asymptotes of its graph. ¦ $y = \frac{k}{x}$. The asymptotes are $x = 0$ and $y = 0$.
+# pure:2.7b
+modulus ¦ L ¦ Write $|x|$ without modulus signs. ¦ $x$ when $x \ge 0$<br>$-x$ when $x < 0$
 # pure:2.8
 fg ¦ L? ¦ What does $fg(x)$ mean? ¦ $fg(x) = f(g(x))$. Do $g$ first, then $f$.
 invexist ¦ L? ¦ When does a function have an inverse? ¦ When it is one-to-one: each output comes from exactly one input.
@@ -73,6 +75,7 @@ paramcircle ¦ L ¦ Parametric equations of the circle with centre $(a, b)$ and 
 # pure:4.1
 binom ¦ B5 ¦ The expansion of $(a + b)^n$ for a positive integer $n$: the first three terms and the general term ¦ $(a + b)^n = a^n + \binom{n}{1}a^{n-1}b + \binom{n}{2}a^{n-2}b^2 + \dots$<br>General term: $\binom{n}{r}a^{n-r}b^r$
 ncr ¦ B5 ¦ $\binom{n}{r}$ in factorials ¦ $\binom{n}{r} = \frac{n!}{r!(n - r)!}$
+# pure:4.1b
 binomrat ¦ B5 ¦ The expansion of $(1 + x)^n$ when $n$ is not a positive integer, up to $x^3$ ¦ $1 + nx + \frac{n(n - 1)}{2!}x^2 + \frac{n(n - 1)(n - 2)}{3!}x^3 + \dots$
 binomvalid ¦ B5 ¦ When is the expansion of $(1 + x)^n$ valid, if $n$ is not a positive integer? ¦ When $|x| < 1$
 binomfactor ¦ L ¦ What do you do first to expand $(a + bx)^n$ when $n$ is not a positive integer? ¦ Take out $a^n$:<br>$(a + bx)^n = a^n\left(1 + \frac{bx}{a}\right)^n$
@@ -98,6 +101,7 @@ sinerule ¦ L ¦ The sine rule ¦ $\frac{a}{\sin A} = \frac{b}{\sin B} = \frac{c
 cosrule ¦ L ¦ The cosine rule, to find a side ¦ $a^2 = b^2 + c^2 - 2bc\cos A$
 cosruleangle ¦ L ¦ The cosine rule, to find an angle ¦ $\cos A = \frac{b^2 + c^2 - a^2}{2bc}$
 triarea ¦ L ¦ The area of a triangle from two sides and the angle between them ¦ $\text{Area} = \frac{1}{2}ab\sin C$
+# pure:5.1b
 radian ¦ L ¦ $180^\circ$ in radians ¦ $180^\circ = \pi$
 arc ¦ L ¦ The length of an arc with radius $r$ and angle $\theta$ in radians ¦ $s = r\theta$
 sector ¦ L ¦ The area of a sector with radius $r$ and angle $\theta$ in radians ¦ $A = \frac{1}{2}r^2\theta$
@@ -131,8 +135,9 @@ tanadd ¦ B6 ¦ $\tan(A + B)$ and $\tan(A - B)$ ¦ $\tan(A + B) \equiv \frac{\ta
 sin2 ¦ L ¦ $\sin 2A$ ¦ $\sin 2A \equiv 2\sin A\cos A$
 cos2 ¦ L ¦ $\cos 2A$: three forms ¦ $\cos 2A \equiv \cos^2 A - \sin^2 A$<br>$\cos 2A \equiv 2\cos^2 A - 1$<br>$\cos 2A \equiv 1 - 2\sin^2 A$
 tan2 ¦ L ¦ $\tan 2A$ ¦ $\tan 2A \equiv \frac{2\tan A}{1 - \tan^2 A}$
-rform ¦ L ¦ $a\sin x + b\cos x \equiv R\sin(x + \alpha)$, with $a, b > 0$. Find $R$ and $\tan\alpha$. ¦ $R = \sqrt{a^2 + b^2}$<br>$\tan\alpha = \frac{b}{a}$
 factorform ¦ B6 ¦ $\sin A + \sin B$ and $\cos A + \cos B$ as products ¦ $\sin A + \sin B \equiv 2\sin\frac{A + B}{2}\cos\frac{A - B}{2}$<br>$\cos A + \cos B \equiv 2\cos\frac{A + B}{2}\cos\frac{A - B}{2}$
+# pure:5.6b
+rform ¦ L ¦ $a\sin x + b\cos x \equiv R\sin(x + \alpha)$, with $a, b > 0$. Find $R$ and $\tan\alpha$. ¦ $R = \sqrt{a^2 + b^2}$<br>$\tan\alpha = \frac{b}{a}$
 # pure:5.7
 trigcancel ¦ L? ¦ Why must you not divide both sides of a trig equation by $\sin x$ or $\cos x$? ¦ You lose the solutions where it is $0$. Take everything to one side and factorise.
 triginterval ¦ L ¦ You solve $\sin(2x + 30^\circ) = k$ for $0^\circ \le x \le 360^\circ$. Which interval do you use for $2x + 30^\circ$? ¦ $30^\circ \le 2x + 30^\circ \le 750^\circ$
@@ -160,6 +165,7 @@ loglin ¦ L ¦ $y = kb^x$. What do you plot to get a straight line, and what are
 axtoe ¦ B5 ¦ Write $a^x$ as a power of $e$. ¦ $a^x = e^{x\ln a}$
 # pure:7.1
 firstprin ¦ B6 ¦ The definition of $f'(x)$ from first principles ¦ $f'(x) = \lim_{h \to 0} \frac{f(x + h) - f(x)}{h}$
+# pure:7.1b
 convex ¦ L ¦ What is the sign of $f''(x)$ where a curve is convex, and where it is concave? ¦ Convex: $f''(x) \ge 0$<br>Concave: $f''(x) \le 0$
 inflect ¦ L? ¦ What happens at a point of inflection? ¦ The curve changes between convex and concave, so $f''(x)$ changes sign. $f''(x) = 0$ alone is not enough.
 # pure:7.2
@@ -174,21 +180,25 @@ dsec ¦ B6 ¦ Differentiate $\sec kx$ ¦ $k\sec kx\tan kx$
 dcot ¦ B6 ¦ Differentiate $\cot kx$ ¦ $-k\operatorname{cosec}^2 kx$
 dcosec ¦ B6 ¦ Differentiate $\operatorname{cosec} kx$ ¦ $-k\operatorname{cosec} kx\cot kx$
 # pure:7.3
+normalgrad ¦ L ¦ The gradient of the normal to $y = f(x)$ at $x = a$ ¦ $-\frac{1}{f'(a)}$, if $f'(a) \ne 0$
+# pure:7.3b
 statpt ¦ L ¦ What is true at a stationary point of $y = f(x)$? ¦ $f'(x) = 0$
 maxmin ¦ L ¦ How does $f''(x)$ show the type of a stationary point? ¦ Minimum: $f''(x) > 0$<br>Maximum: $f''(x) < 0$<br>If $f''(x) = 0$, look at the sign of $f'(x)$ on each side.
 increasing ¦ L ¦ When is $f(x)$ increasing, and when is it decreasing? ¦ Increasing: $f'(x) \ge 0$<br>Decreasing: $f'(x) \le 0$
-normalgrad ¦ L ¦ The gradient of the normal to $y = f(x)$ at $x = a$ ¦ $-\frac{1}{f'(a)}$, if $f'(a) \ne 0$
 # pure:7.4
-product ¦ L ¦ The product rule: differentiate $f(x)g(x)$ ¦ $f'(x)g(x) + f(x)g'(x)$
-quotient ¦ B6 ¦ The quotient rule: differentiate $\frac{f(x)}{g(x)}$ ¦ $\frac{f'(x)g(x) - f(x)g'(x)}{(g(x))^2}$
 chain ¦ L ¦ The chain rule: differentiate $f(g(x))$ ¦ $f'(g(x))g'(x)$
 dlnf ¦ L ¦ Differentiate $\ln(f(x))$ ¦ $\frac{f'(x)}{f(x)}$
 dinverse ¦ L ¦ $\frac{dy}{dx}$ in terms of $\frac{dx}{dy}$ ¦ $\frac{dy}{dx} = 1 \div \frac{dx}{dy}$
+# pure:7.4c
 rates ¦ L? ¦ You know $\frac{dV}{dt}$ and $V$ in terms of $r$. How do you find $\frac{dr}{dt}$? ¦ $\frac{dr}{dt} = \frac{dV}{dt} \div \frac{dV}{dr}$. It comes from the chain rule: $\frac{dV}{dt} = \frac{dV}{dr} \times \frac{dr}{dt}$.
+# pure:7.4b
+product ¦ L ¦ The product rule: differentiate $f(x)g(x)$ ¦ $f'(x)g(x) + f(x)g'(x)$
+quotient ¦ B6 ¦ The quotient rule: differentiate $\frac{f(x)}{g(x)}$ ¦ $\frac{f'(x)g(x) - f(x)g'(x)}{(g(x))^2}$
 # pure:7.5
-paramdiff ¦ L ¦ $\frac{dy}{dx}$ for a curve with parameter $t$ ¦ $\frac{dy}{dx} = \frac{dy}{dt} \div \frac{dx}{dt}$
 implicitpow ¦ L ¦ Differentiate $y^n$ with respect to $x$ ¦ $ny^{n-1}\frac{dy}{dx}$
 implicitprod ¦ L ¦ Differentiate $xy$ with respect to $x$ ¦ $x\frac{dy}{dx} + y$
+# pure:7.5b
+paramdiff ¦ L ¦ $\frac{dy}{dx}$ for a curve with parameter $t$ ¦ $\frac{dy}{dx} = \frac{dy}{dt} \div \frac{dx}{dt}$
 # pure:7.6
 rateprop ¦ L? ¦ The rate of decrease of $N$ is proportional to $N$. Write a differential equation. ¦ $\frac{dN}{dt} = -kN$, where $k > 0$.
 # pure:8.1
@@ -206,6 +216,7 @@ itan ¦ B7 ¦ $\int \tan kx\,dx$ ¦ $\frac{1}{k}\ln|\sec kx| + c$
 icot ¦ B7 ¦ $\int \cot kx\,dx$ ¦ $\frac{1}{k}\ln|\sin kx| + c$
 isec ¦ B7 ¦ $\int \sec kx\,dx$ ¦ $\frac{1}{k}\ln|\sec kx + \tan kx| + c$
 icosec ¦ B7 ¦ $\int \operatorname{cosec} kx\,dx$ ¦ $-\frac{1}{k}\ln|\operatorname{cosec} kx + \cot kx| + c$
+# pure:8.2b
 sinsq ¦ L ¦ Rewrite $\sin^2 x$ so that you can integrate it. ¦ $\sin^2 x \equiv \frac{1}{2}(1 - \cos 2x)$
 cossq ¦ L ¦ Rewrite $\cos^2 x$ so that you can integrate it. ¦ $\cos^2 x \equiv \frac{1}{2}(1 + \cos 2x)$
 tansq ¦ L ¦ Rewrite $\tan^2 x$ so that you can integrate it. ¦ $\tan^2 x \equiv \sec^2 x - 1$
@@ -217,10 +228,11 @@ areaneg ¦ L ¦ What does a definite integral give where the curve is below the 
 # pure:8.4
 limitsum ¦ L ¦ $\lim_{\delta x \to 0} \sum_{x=a}^{b} f(x)\,\delta x$ ¦ $\int_a^b f(x)\,dx$
 # pure:8.5
-iparts ¦ B7 ¦ Integration by parts: $\int u\frac{dv}{dx}\,dx$ ¦ $uv - \int v\frac{du}{dx}\,dx$
 ifoverf ¦ L ¦ $\int \frac{f'(x)}{f(x)}\,dx$ ¦ $\ln|f(x)| + c$
 ichain ¦ L ¦ $\int f'(g(x))g'(x)\,dx$ ¦ $f(g(x)) + c$
 sublimits ¦ L? ¦ You use a substitution in a definite integral. Which three things must you change? ¦ The expression, the $dx$ and the limits.
+# pure:8.5b
+iparts ¦ B7 ¦ Integration by parts: $\int u\frac{dv}{dx}\,dx$ ¦ $uv - \int v\frac{du}{dx}\,dx$
 # pure:8.6
 ipartial ¦ L ¦ $\int \left(\frac{A}{x + a} + \frac{B}{x + b}\right)dx$ ¦ $A\ln|x + a| + B\ln|x + b| + c$
 # pure:8.7

@@ -44,15 +44,17 @@ condprob ¦ B7 ¦ $P(A \cap B)$ with a conditional probability, and $P(B \mid A)
 bayes ¦ B7 ¦ $P(A \mid B)$ from $P(B \mid A)$ and $P(B \mid A')$ ¦ $P(A \mid B) = \frac{P(B \mid A)P(A)}{P(B \mid A)P(A) + P(B \mid A')P(A')}$
 condindep ¦ B7 ¦ How do conditional probabilities show that $A$ and $B$ are independent? ¦ $P(A \mid B) = P(A)$ and $P(B \mid A) = P(B)$
 # stats:4.1
+unifdisc ¦ L ¦ $X$ has a discrete uniform distribution with $n$ values. What is $P(X = x)$? ¦ $\frac{1}{n}$ for each value
+probsum ¦ L ¦ What do all the probabilities of a discrete random variable add up to? ¦ $\sum P(X = x) = 1$
+# stats:4.1b
 binomcond ¦ L? ¦ The four conditions for a binomial distribution ¦ 1. There is a fixed number of trials.<br>2. Each trial has two outcomes, success or failure.<br>3. The trials are independent.<br>4. The probability of success is constant.
 binompmf ¦ B8 ¦ $X \sim B(n, p)$. What is $P(X = x)$? ¦ $P(X = x) = \binom{n}{x}p^x(1 - p)^{n-x}$
 binommean ¦ B8 ¦ The mean and the variance of $B(n, p)$ ¦ Mean: $np$<br>Variance: $np(1 - p)$
-unifdisc ¦ L ¦ $X$ has a discrete uniform distribution with $n$ values. What is $P(X = x)$? ¦ $\frac{1}{n}$ for each value
-probsum ¦ L ¦ What do all the probabilities of a discrete random variable add up to? ¦ $\sum P(X = x) = 1$
 # stats:4.2
 normalshape ¦ L ¦ Where are the points of inflection of the $N(\mu, \sigma^2)$ curve? ¦ At $x = \mu - \sigma$ and $x = \mu + \sigma$
 normal68 ¦ L ¦ About how much of a normal distribution is within $1$, $2$ and $3$ standard deviations of the mean? ¦ $1$: about $68\%$<br>$2$: about $95\%$<br>$3$: about $99.7\%$
 zscore ¦ L ¦ Change $X \sim N(\mu, \sigma^2)$ to the standard normal variable $Z$. ¦ $Z = \frac{X - \mu}{\sigma}$
+# stats:4.2b
 normapprox ¦ L ¦ Which normal distribution approximates $B(n, p)$? ¦ $N(\mu, \sigma^2)$ with $\mu = np$ and $\sigma^2 = np(1 - p)$
 normcond ¦ L? ¦ When can a normal distribution approximate $B(n, p)$ well? ¦ When $n$ is large and $p$ is close to $0.5$.
 contcorr ¦ L ¦ $X$ is binomial and $Y$ is its normal approximation. Use a continuity correction for $P(X \le k)$ and $P(X \ge k)$. ¦ $P(X \le k) \approx P(Y < k + 0.5)$<br>$P(X \ge k) \approx P(Y > k - 0.5)$
@@ -131,5 +133,6 @@ moment ¦ L ¦ The moment of a force $F$ about a point ¦ $\text{moment} = F \ti
 rigideq ¦ L? ¦ When is a rigid body in equilibrium? ¦ When the resultant force is zero in every direction, and the total moment about any point is zero.
 uniform ¦ L? ¦ What does "uniform" mean for a rod or a ladder? ¦ The weight acts at the middle.
 tilting ¦ L? ¦ A beam on two supports is about to tilt about one of them. What do you know? ¦ The reaction at the other support is $0$.
+# maths:9.1b
 smoothwall ¦ L? ¦ A ladder leans on a smooth wall. Which force does the wall give? ¦ Only a normal reaction, perpendicular to the wall. There is no friction there.
 `;

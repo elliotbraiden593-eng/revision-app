@@ -15,6 +15,7 @@ import { cleanEntry } from './mistakes.js';
 import { cleanSaved, cleanMock, MOCKS } from './saved.js';
 import { cleanSettings } from './settings.js';
 import { cleanCode, mergeRecord } from './code.js';
+import { retopic } from './split.js';
 
 export const SEP = '\n';
 export const nameOf = (kind, id) => `${kind}${SEP}${id}`;
@@ -104,6 +105,7 @@ export function apply(state, changes) {
   list('saved', () => state.saved, x => (state.saved = x.map(y => ({ link: '', ...y }))), id, old); list('mock', () => state.mocks, x => (state.mocks = x), id, (a, b) => b.at - a.at); state.mocks = state.mocks.slice(0, MOCKS);
   if (by.plan) { const P = state.planner; for (const [k, v] of by.plan) if (k === 'prefs') P.prefs = v; else if (k === 'made') P.made = v?.date || ''; else { const d = k.slice(4), had = new Map(P.tasks.map(t => [t.id, t])); P.tasks = P.tasks.filter(t => t.date !== d); if (v?.off) P.off[d] = v.off; else delete P.off[d]; for (const t of v?.tasks || []) { const o = had.get(t.id); if (o && o.date === d) { for (const x of Object.keys(o)) if (!(x in t)) delete o[x]; P.tasks.push(Object.assign(o, t)); } else P.tasks.push({ ...t }); } } P.tasks = oneOfEach(P.tasks); }
   for (const [k, v] of by.setting || []) if (v === null) { if (k === 'theme') state.settings.theme = 'auto'; else delete state.settings[k]; } else state.settings[k] = v.is;
+  retopic(state); // from a device that still has an older version of the app
 }
 /** A session that was moved on one device can still be on its old day on the other one. The last change counts. */
 function oneOfEach(tasks) { const best = new Map(); for (const t of tasks) { const o = best.get(t.id); if (!o || t.at > o.at || (t.at === o.at && t.date > o.date)) best.set(t.id, t); } return tasks.filter(t => best.get(t.id) === t); }
