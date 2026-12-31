@@ -34,7 +34,7 @@ Email addresses and passwords are kept by Supabase Auth, not by this app. There 
 
 ## Tests
 - `tests/sync.test.mjs`: the rules for putting devices together, with 40 random stories of three devices. No network needed.
-- `supabase/tests/security.sql`: 44 checks of the database rules. Everything is undone at the end.
+- `supabase/tests/security.sql`: 46 checks of the database rules. Everything is undone at the end.
 - `tests/cloud.cjs`: the real app in a browser against a real Supabase on this computer. It needs Docker:
 
       npx supabase start -x studio,realtime,storage-api,imgproxy,edge-runtime,logflare,vector,postgres-meta,supavisor
