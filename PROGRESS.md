@@ -13,7 +13,7 @@
 
 Rules for all stages: no question may be lost or changed (`node tests/bank.mjs`), everything that works offline must keep working offline, an account is never needed, progress is never reset, and no made-up statistics.
 
-**Work on it now:** nothing open. The owner asked on 29 December 2026 to split combined topics and to check that all of Further Maths is there: done, see "Split topics". Full working is finished for Maths and Further Maths. Stage 5, the final audit, waits for the owner. **Paused:** adding questions towards 5,000.
+**Work on it now:** nothing open. The owner asked at the end of December 2026 to split combined topics and to check that all of Further Maths is there: done, see "Split topics". Full working is finished for Maths and Further Maths. Stage 5, the final audit, waits for the owner. **Paused:** adding questions towards 5,000.
 
 The three things from before the upgrade:
 1. Save a question for later: done (see "Saved questions").
@@ -104,10 +104,10 @@ The earlier work on question depth is finished: every topic has at least 8 separ
 | 56 | Computer Science 4.6, 4.9 and 4.10, a second round: which job should be first, a small virtual machine, a circuit that chooses an input, a rule that is too long, will the film stop, a DNS server that remembers, how many keys, which line of the routing table fits, equivalent SQL conditions, repairing a query, a query without its link | 4,424 |
 
 ## Split topics
-Some specification points hold two or three separate skills, for example 8.5 with substitution and parts. 27 new topics were made from 24 such points: 13 in Pure, 3 in Statistics, 1 in Mechanics, 7 in Core Pure, 1 in Further Mechanics 1, 2 in Decision.
+Some specification points hold two or three separate skills, for example 8.5 with substitution and parts. 27 new topics were made from 25 such points: 13 in Pure, 3 in Statistics, 1 in Mechanics, 7 in Core Pure, 1 in Further Mechanics 1, 2 in Decision.
 - `js/core/split.js` says which older questions belong to which part. No question was changed. Old results, mistakes and saved questions get the topic that their question has now, also when an older device sends them.
 - A new part starts switched on or off like the point it comes from.
-- 135 new question types (286 distinct questions) in `js/topics/part-*.js`, all with full working, so that every topic has at least 8 separate structures again.
+- 177 new question types (286 distinct questions) in `js/topics/part-*.js`, all with full working, so that every topic has at least 8 separate structures again.
 - Practice groups the topics by chapter, and says how many topics are switched off. Several Further Maths names now say what the topic is about.
 - Further Maths was compared with the specification: every numbered point of Core Pure, Further Mechanics 1 and Decision 1 is there. Some were easy to miss, because they are switched off (not taught yet) or had unclear names.
 
