@@ -4,6 +4,7 @@ import * as P from '../js/core/papers.js'; import * as L from '../js/core/learn.
 import { evidence, topicStats, PAPERS, whatNow } from '../js/core/plan.js'; import { readiness, mastery } from '../js/core/stats.js';
 import { TOPICS, CATALOGUE } from '../js/core/registry.js'; import { lostByReason } from '../js/core/mistakes.js'; import katex from '../vendor/katex/katex.js';
 
+import { PAST, pastPaper, pastRows } from '../js/core/pastpapers.js';
 const NOW = new Date(2027, 0, 6, 16).getTime(), row = (n, topic, marks, got, why = '') => ({ n, topic, marks, got, why });
 const paper = (qs, x = {}) => ({ ...P.newPaper({ paper: '9MA0/01', name: 'June 2023', date: '2027-01-04', timed: true, ...x }, NOW), qs });
 const state = papers => ({ attempts: [], reviews: {}, notTaught: [], mistakes: [], reports: [], approved: {}, scores: [], mocks: [], papers, cards: { seen: {}, own: [], round: null }, planner: { ...Plan.freshPlanner(), prefs: { ...Plan.defaultPrefs(), subjects: ['maths'] } } });
@@ -44,3 +45,14 @@ test('learn: every topic that starts switched off has a complete page', async ()
   }
 });
 test('learn: written steps are not shown for another version', async () => { const l = await L.lesson('cs:4.1.1.16'), e = L.example(l); for (let i = 0; i < 20; i++) assert.notEqual(L.print(L.another(l, e)), L.print(e)); assert.equal(L.stepsFor(l, L.example(l, 500)).length, 0); assert.equal(await L.lesson('pure:7.1'), null); assert.equal(L.canLearn('pure:7.1'), false); });
+test('past papers: every one has all its marks, once each, on topics that can come up in it', () => {
+  assert.equal(PAST.length, 66); assert.equal(PAST.reduce((n, x) => n + x.qs.length, 0), 2036, 'no question is dropped because its topic does not exist'); assert.equal(new Set(PAST.map(x => x.id)).size, PAST.length); assert.equal(new Set(PAST.map(x => x.paper + x.name)).size, PAST.length);
+  for (const x of PAST) { const all = P.topicsOf(x); assert.equal(x.qs.reduce((n, q) => n + q.marks, 0), P.fullMarks(x), x.id); assert.equal(new Set(x.qs.map(q => q.n)).size, x.qs.length, x.id); assert.ok(x.qs.length <= P.MOST.rows && x.name.length <= P.MOST.name, x.id);
+    for (const q of x.qs) assert.ok(all.has(q.topic) && q.marks > 0 && q.marks <= P.MOST.marks && q.n.length <= P.MOST.n && /^[SM]?\d/.test(q.n), `${x.id} ${q.n}`); let last = 0; for (const q of x.qs.filter(q => q.n[0] !== 'M')) { const n = parseInt(q.n.replace(/^S/, ''), 10); assert.ok(n === last || n === last + 1, `${x.id}: question ${last + 1} is missing`); last = n; } }
+  for (const p of PAPERS) assert.ok(PAST.filter(x => x.paper === p.id).length >= 7, p.id); for (const x of PAST.filter(x => x.paper === '9MA0/03' && x.links.length > 2)) for (const k of 'SM') assert.equal(x.qs.filter(q => q.n[0] === k).reduce((n, q) => n + q.marks, 0), 50, `${x.id} ${k}`);
+});
+test('past papers: the links only go to the exam boards, each file once', () => { const all = PAST.flatMap(x => x.links.map(l => l[1])); assert.equal(all.length, 146); assert.equal(new Set(all).size, all.length); for (const u of all) assert.match(u, /^https:\/\/(qualifications\.pearson\.com|filestore\.aqa\.org\.uk|cdn\.sanity\.io\/files\/p28bar15\/green)\/[\w./-]+\.pdf$/i); });
+test('past papers: a paper from the list counts nothing until the marks are in, and stays the same after cleaning', () => {
+  const x = pastPaper('9ma0-03-2024'), p = P.newPaper({ paper: x.paper, name: x.name, from: x.id, date: '2027-01-04', qs: pastRows(x) }, NOW); assert.equal(P.totals(p).max, 0); assert.equal(evidence(state([p])).length, 0); assert.deepEqual(P.cleanPaper(p), p); assert.equal(P.cleanPaper({ ...p, from: '<b>' }).from, undefined);
+  assert.ok(!('from' in P.cleanPaper(paper([]))), 'older papers do not change'); p.qs.forEach(q => (q.got = q.marks)); assert.ok(P.totals(p).whole); assert.equal(evidence(state([p])).length, p.qs.length); assert.notEqual(pastRows(x)[0], pastRows(x)[0]); assert.equal(pastRows(x)[0].got, null);
+});
