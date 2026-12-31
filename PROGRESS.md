@@ -13,7 +13,7 @@
 
 Rules for all stages: no question may be lost or changed (`node tests/bank.mjs`), everything that works offline must keep working offline, an account is never needed, progress is never reset, and no made-up statistics.
 
-**Work on it now:** the owner asked on 31 December 2026 for every past paper. The app now lists all 66 public papers of the courses with links, questions, marks and topics (`js/core/pastpapers.js`, see `docs/ARCHITECTURE.md`). It is on the branch `platform-upgrade`. It goes live when the owner says so.
+**Work on it now:** the owner asked on 31 December 2026 for every past paper. The app now lists all 66 public papers of the courses with links, questions, marks and topics (`js/core/pastpapers.js`, see `docs/ARCHITECTURE.md`). Live since 31 December 2026. Not yet tried by the owner on the real tablet.
 
 **Just before that:** the owner asked for a log of real past papers and for "Learn it" pages. Both are done and live since 31 December 2026 (see `docs/ARCHITECTURE.md`). The real database accepts the kind `paper` (migration `20261231223955_past_papers.sql`). Not yet tried by the owner on the real tablet.
 
