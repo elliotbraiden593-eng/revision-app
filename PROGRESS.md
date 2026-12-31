@@ -13,7 +13,7 @@
 
 Rules for all stages: no question may be lost or changed (`node tests/bank.mjs`), everything that works offline must keep working offline, an account is never needed, progress is never reset, and no made-up statistics.
 
-**Work on it now:** the owner asked on 31 December 2026 for a log of real past papers and for "Learn it" pages. Both are built and tested on `platform-upgrade` (see `docs/ARCHITECTURE.md`). To go live: first apply `supabase/migrations/20261231200000_past_papers.sql` to the real project, then push to `main`. Both need the owner's OK.
+**Work on it now:** the owner asked on 31 December 2026 for a log of real past papers and for "Learn it" pages. Both are done and live since 31 December 2026 (see `docs/ARCHITECTURE.md`). The real database accepts the kind `paper` (migration `20261231223955_past_papers.sql`). Not yet tried by the owner on the real tablet.
 
 **Before that:** The owner asked at the end of December 2026 to split combined topics and to check that all of Further Maths is there: done, see "Split topics". Full working is finished for Maths and Further Maths. Stage 5, the final audit, waits for the owner. **Paused:** adding questions towards 5,000.
 

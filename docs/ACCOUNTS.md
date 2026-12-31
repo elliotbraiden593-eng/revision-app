@@ -15,7 +15,7 @@ The app works without an account and without internet. An account copies the pro
 - **Mastery and statistics are not stored.** They are worked out from the answers on each device, so they are always the same as the answers.
 
 ## Database
-`supabase/migrations/` (all files are applied to the real project, except `20261231200000_past_papers.sql`, which must be applied before the past papers go live):
+`supabase/migrations/` (all files are applied to the real project):
 
 | Table | What it holds | Who can use it |
 |---|---|---|
