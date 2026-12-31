@@ -53,7 +53,7 @@ function value(src, env, x, x0) {
     s = s.slice(0, m.index) + put(simpson(t => value(body, env, t, x0) * (own ? 1 : deriv(g, t)), x0, x)) + s.slice(i + 1 + nm[0].length);
   }
   // dv/dx, or dv/dt if env gives t as a function: t: t => t. A vector is written as \text{vecr} here.
-  s = s.replace(/\\frac\{d(?:(?:\\(?=theta|phi))?([a-zA-Z]|theta|phi)|\\text\{(\w+)\})\}\{d\\?([a-z]+)\}/g, (_, v, w, u) => { const f = raw[v || w]; return put(w && f === 0 ? 0 : typeof f === 'function' && (u === 'x' || typeof raw[u] === 'function') ? deriv(f, x) / (u === 'x' ? 1 : deriv(raw[u], x)) : NaN); });
+  s = s.replace(/\\frac\{d(?:(?:\\(?=theta|phi))?([a-zA-Z]|theta|phi)|\\text\{(\w+)\})\}\{d\\?([a-zA-Z]+)\}/g, (_, v, w, u) => { const f = raw[v || w]; return put(w && f === 0 ? 0 : typeof f === 'function' && (u === 'x' || typeof raw[u] === 'function') ? deriv(f, x) / (u === 'x' ? 1 : deriv(raw[u], x)) : NaN); });
   // d2y/dx2 and d3y/dx3: env has the functions d2y and d3y.
   // Any other letters: the function in env is differentiated twice.
   s = s.replace(/\\frac\{d\^(\d)([a-zA-Z])\}\{d([a-z])\^\1\}/g, (_, n, v, u) => { if (raw[`d${n}${v}`]) return put(raw[`d${n}${v}`](x)); let f = raw[v]; if (typeof f !== 'function' || (u !== 'x' && typeof raw[u] !== 'function')) return put(NaN); for (let k = 0; k < +n; k++) { const g = f; f = z => deriv(g, z, 2e-3) / (u === 'x' ? 1 : deriv(raw[u], z)); } return put(f(x)); });
