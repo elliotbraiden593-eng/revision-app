@@ -11,7 +11,7 @@ Written before the platform upgrade (December 2026), and updated after each stag
 | Folder | What it has |
 |---|---|
 | `js/core/` | Logic without a page: question types, choosing questions, marking, repeats, mistakes, flashcards, the planner |
-| `js/topics/` | The question bank: 4,424 questions in 3,022 types, made from code with new numbers each time |
+| `js/topics/` | The question bank: 4,710 questions in 3,199 types, made from code with new numbers each time |
 | `js/cards/`, `js/methods/` | Flashcards, and the data for "Pick the method" |
 | `js/ui/` | The pages |
 | `js/code/` | The C# exercises |

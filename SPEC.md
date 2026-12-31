@@ -107,7 +107,7 @@ Then stop for feedback.
 
 ## 9. Topic checklist
 
-321 points: Maths 89 (Pure 62, Statistics 14, Mechanics 13), Further Maths 81 (Core Pure 54, FM1 9, D1 18), Computer Science 151. References are the official ones and were compared with the PDFs by script. Wording is shortened. Tick a point when its questions are built and pass every check.
+321 points: Maths 89 (Pure 62, Statistics 14, Mechanics 13), Further Maths 81 (Core Pure 54, FM1 9, D1 18), Computer Science 151. References are the official ones and were compared with the PDFs by script. Wording is shortened. Tick a point when its questions are built and pass every check. Some points hold two or three separate skills. The app shows these as separate topics, and here they are indented with a letter after the number (`js/core/split.js`).
 
 ### 9MA0 Maths
 
@@ -115,7 +115,8 @@ Then stop for feedback.
 
 **1 Proof**
 
-- [x] 1.1 Proof by deduction, exhaustion, counter-example and contradiction
+- [x] 1.1 Proof by deduction, exhaustion and counter-example
+  - [x] 1.1b Proof by contradiction
 
 **2 Algebra and functions**
 
@@ -124,8 +125,10 @@ Then stop for feedback.
 - [x] 2.3 Quadratics: graphs, discriminant, completing the square, quadratics in a function of x
 - [x] 2.4 Simultaneous equations, linear and quadratic
 - [x] 2.5 Linear and quadratic inequalities, set notation, shaded regions
-- [x] 2.6 Polynomials, factor theorem, algebraic division, rational expressions
-- [x] 2.7 Curve sketching, modulus of a linear function, reciprocal graphs, proportion
+- [x] 2.6 Polynomials, factor theorem, algebraic division
+  - [x] 2.6b Algebraic fractions (rational expressions)
+- [x] 2.7 Curve sketching, reciprocal graphs, proportion
+  - [x] 2.7b The modulus function: graphs, equations and inequalities
 - [x] 2.8 Composite and inverse functions, domain and range
 - [x] 2.9 Graph transformations and combinations of them
 - [x] 2.10 Partial fractions
@@ -140,7 +143,8 @@ Then stop for feedback.
 
 **4 Sequences and series**
 
-- [x] 4.1 Binomial expansion, positive integer and rational n, range of validity
+- [x] 4.1 Binomial expansion, positive integer n
+  - [x] 4.1b Binomial expansion, rational n and range of validity
 - [x] 4.2 Sequences by formula or recurrence; increasing, decreasing, periodic
 - [x] 4.3 Sigma notation
 - [x] 4.4 Arithmetic sequences and series, with proof of the sum
@@ -149,12 +153,14 @@ Then stop for feedback.
 
 **5 Trigonometry**
 
-- [x] 5.1 Sine and cosine rules, area of a triangle, radians, arcs and sectors
+- [x] 5.1 Sine rule, cosine rule, area of a triangle
+  - [x] 5.1b Radians, arcs, sectors and segments
 - [x] 5.2 Small angle approximations
 - [x] 5.3 Trig graphs, symmetry, period, exact values
 - [x] 5.4 Sec, cosec, cot; arcsin, arccos, arctan
 - [x] 5.5 Tan and Pythagorean identities
-- [x] 5.6 Compound and double angles, R cos and R sin form
+- [x] 5.6 Compound and double angle formulae
+  - [x] 5.6b The form R cos(x ± α) or R sin(x ± α)
 - [x] 5.7 Solving trig equations in an interval
 - [x] 5.8 Proving trig identities
 - [x] 5.9 Trig in context
@@ -171,20 +177,27 @@ Then stop for feedback.
 
 **7 Differentiation**
 
-- [x] 7.1 Derivative as gradient and limit, first principles, second derivative, convex and concave, inflection
+- [x] 7.1 Differentiation from first principles, gradient as a limit
+  - [x] 7.1b Second derivative, convex and concave, points of inflection
 - [x] 7.2 Differentiating powers, exponentials, trig and ln
-- [x] 7.3 Tangents, normals, stationary points, optimisation, increasing and decreasing
-- [x] 7.4 Product, quotient and chain rules, connected rates, inverse functions
-- [x] 7.5 Implicit and parametric differentiation
+- [x] 7.3 Tangents and normals
+  - [x] 7.3b Stationary points, optimisation, increasing and decreasing
+- [x] 7.4 Chain rule, and the derivative of an inverse function
+  - [x] 7.4b Product rule and quotient rule
+  - [x] 7.4c Connected rates of change
+- [x] 7.5 Implicit differentiation
+  - [x] 7.5b Parametric differentiation
 - [x] 7.6 Forming differential equations
 
 **8 Integration**
 
 - [x] 8.1 Fundamental Theorem of Calculus
-- [x] 8.2 Integrating standard functions, using trig identities
+- [x] 8.2 Integrating standard functions
+  - [x] 8.2b Integrating with trig identities
 - [x] 8.3 Definite integrals, area under and between curves, parametric areas
 - [x] 8.4 Integration as the limit of a sum
-- [x] 8.5 Substitution and integration by parts
+- [x] 8.5 Integration by substitution, and the reverse chain rule
+  - [x] 8.5b Integration by parts
 - [x] 8.6 Integration using partial fractions
 - [x] 8.7 Separable differential equations
 - [x] 8.8 Interpreting solutions of differential equations
@@ -221,13 +234,16 @@ Then stop for feedback.
 **3 Probability**
 
 - [x] 3.1 Mutually exclusive and independent events
-- [x] 3.2 Conditional probability, trees, Venn diagrams, two-way tables
+- [x] 3.2 Tree diagrams
+  - [x] 3.2c Venn diagrams and two-way tables
 - [x] 3.3 Modelling with probability and critiquing assumptions
 
 **4 Statistical distributions**
 
-- [x] 4.1 Discrete distributions, discrete uniform, binomial
-- [x] 4.2 Normal distribution, finding mean and s.d., approximating the binomial with continuity correction
+- [x] 4.1 Discrete random variables, discrete uniform distribution
+  - [x] 4.1b Binomial distribution
+- [x] 4.2 Normal distribution, finding the mean and s.d.
+  - [x] 4.2b Normal approximation to the binomial, continuity correction
 - [x] 4.3 Choosing a suitable distribution
 
 **5 Hypothesis testing**
@@ -261,7 +277,8 @@ Then stop for feedback.
 
 **9 Moments**
 
-- [x] 9.1 Moments and equilibrium of rigid bodies, including ladders
+- [x] 9.1 Moments and equilibrium of beams and rods
+  - [x] 9.1b Ladders and hinged rods
 
 ### 9FM0 Further Maths
 
@@ -269,7 +286,9 @@ Then stop for feedback.
 
 **1 Proof**
 
-- [x] 1.1 Proof by induction: series, divisibility, matrix powers
+- [x] 1.1 Induction: sums of series and recurrence relations
+  - [x] 1.1b Induction: divisibility
+  - [x] 1.1c Induction: powers of a matrix
 
 **2 Complex numbers**
 
@@ -280,7 +299,8 @@ Then stop for feedback.
 - [x] 2.5 Modulus-argument form
 - [x] 2.6 Multiplying and dividing in modulus-argument form
 - [x] 2.7 Loci and regions
-- [x] 2.8 De Moivre's theorem, multiple angles, sums of series
+- [x] 2.8 De Moivre's theorem, multiple angles, powers of sine and cosine
+  - [x] 2.8b Sums of sine and cosine series, C + iS
 - [x] 2.9 Exponential form
 - [x] 2.10 nth roots of a complex number
 - [x] 2.11 Roots of unity in geometry
@@ -289,10 +309,12 @@ Then stop for feedback.
 
 - [x] 3.1 Matrix arithmetic
 - [x] 3.2 Zero and identity matrices
-- [x] 3.3 Transformations in 2D and 3D, successive transformations
+- [x] 3.3 Transformations in 2D, successive transformations
+  - [x] 3.3b Transformations in 3D
 - [x] 3.4 Invariant points and lines
 - [x] 3.5 Determinants as scale factors, orientation
-- [x] 3.6 Singular matrices and inverses, 2x2 and 3x3
+- [x] 3.6 Singular matrices, inverse of a 2 by 2 matrix
+  - [x] 3.6b Inverse of a 3 by 3 matrix
 - [x] 3.7 Solving three simultaneous equations with an inverse
 - [x] 3.8 Geometry of three planes
 
@@ -320,13 +342,15 @@ Then stop for feedback.
 - [x] 6.2 Planes in vector and Cartesian form
 - [x] 6.3 Scalar product, r.n = k, angles between lines and planes
 - [x] 6.4 Perpendicularity
-- [x] 6.5 Line-plane intersection and perpendicular distances
+- [x] 6.5 Where lines and planes meet, reflections in a plane
+  - [x] 6.5b Perpendicular distances: points, lines and planes
 
 **7 Polar coordinates**
 
 - [x] 7.1 Polar and Cartesian conversion
 - [x] 7.2 Sketching polar curves
-- [x] 7.3 Areas and tangents for polar curves
+- [x] 7.3 Areas enclosed by polar curves
+  - [x] 7.3b Tangents to polar curves
 
 **8 Hyperbolic functions**
 
@@ -357,7 +381,8 @@ Then stop for feedback.
 
 **2 Work, energy and power**
 
-- [x] 2.1 Work-energy principle, conservation of energy, power, variable resistance
+- [x] 2.1 Work, energy and the work-energy principle
+  - [x] 2.1b Power, driving force and variable resistance
 
 **3 Elastic strings and springs**
 
@@ -379,14 +404,16 @@ Then stop for feedback.
 **1 Algorithms and graph theory**
 
 - [x] 1.1 Running algorithms from flow charts or text, order of an algorithm
-- [x] 1.2 Bin packing, bubble sort, quick sort (middle pivot)
+- [x] 1.2 Bin packing
+  - [x] 1.2b Bubble sort and quick sort
 - [x] 1.3 Eulerian and semi-Eulerian graphs; complete, planar, isomorphic
 - [x] 1.4 Planarity algorithm, Hamiltonian cycles
 
 **2 Algorithms on graphs**
 
 - [x] 2.1 Prim's (including matrix form) and Kruskal's algorithms
-- [x] 2.2 Dijkstra's and Floyd's algorithms
+- [x] 2.2 Dijkstra's algorithm (shortest path)
+  - [x] 2.2b Floyd's algorithm (all shortest paths)
 
 **3 Algorithms on graphs II**
 

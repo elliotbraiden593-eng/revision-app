@@ -13,15 +13,15 @@
 
 Rules for all stages: no question may be lost or changed (`node tests/bank.mjs`), everything that works offline must keep working offline, an account is never needed, progress is never reset, and no made-up statistics.
 
-**Work on it now:** full working in the solutions, resumed on 27 December 2026 at the owner's request (see "Full working" for what is done; all of Statistics, Mechanics and Further Maths is finished; next is Pure). Stage 5, the final audit, waits until this is done. **Paused:** adding questions.
+**Work on it now:** nothing open. The owner asked on 29 December 2026 to split combined topics and to check that all of Further Maths is there: done, see "Split topics". Full working is finished for Maths and Further Maths. Stage 5, the final audit, waits for the owner. **Paused:** adding questions towards 5,000.
 
 The three things from before the upgrade:
 1. Save a question for later: done (see "Saved questions").
 2. Solutions in mocks, and past mocks: done (see "Mock modes and past mocks").
-3. Full working in the Maths and Further Maths solutions: partly done, in small batches in the order Statistics, Mechanics, Further Maths, Pure. Questions, numbers, answers, marks and difficulty must not change.
+3. Full working in the Maths and Further Maths solutions: done and live. Questions, numbers, answers, marks and difficulty did not change.
 
-Adding questions is paused at 4,424 of 5,000, after batch 56.
-- **Waiting for the owner:** the result of "Test my pen button" in Settings, from the real tablet. The pen button has not been confirmed on a real S Pen yet. Do not say that it works before that.
+Adding questions is paused at 4,710 of 5,000 (batch 56, and then 286 for the split topics).
+- The owner has tested everything on the real tablet, with the pen button, and says that it works.
 - **Go back to adding questions only when the owner says so.**
 
 How to add them, towards 5,000 distinct ones (the target in SPEC.md). Every topic had 8 separate structures at the start (3,676 distinct questions).
@@ -102,6 +102,14 @@ The earlier work on question depth is finished: every topic has at least 8 separ
 | 54 | Computer Science 4.4, 4.11, 4.12 and 4.13: who has what, a simulation step by step, a machine from daily life, all possible pairs, how many orders, comparing everything with everything, a quick choice and the best choice, Turing machines that change bits, data that arrives, a function with one value fixed, which function comes first, counting with map and fold, planning a file, how many tests, is it fast enough | 4,343 |
 | 55 | Pure Mathematics, a second round with problems from real life: a pattern in a table of numbers, lengths with surds, from a story to a quadratic, comparing offers, small changes with the binomial expansion, catching up as a series, measuring what you cannot reach, the area that something can reach, the best place to look from, a hanging chain, the largest rectangle under a curve, an angle that changes, from a cross-section to a volume, light under water, when a straight thing bends, following a ray of light | 4,391 |
 | 56 | Computer Science 4.6, 4.9 and 4.10, a second round: which job should be first, a small virtual machine, a circuit that chooses an input, a rule that is too long, will the film stop, a DNS server that remembers, how many keys, which line of the routing table fits, equivalent SQL conditions, repairing a query, a query without its link | 4,424 |
+
+## Split topics
+Some specification points hold two or three separate skills, for example 8.5 with substitution and parts. 27 new topics were made from 24 such points: 13 in Pure, 3 in Statistics, 1 in Mechanics, 7 in Core Pure, 1 in Further Mechanics 1, 2 in Decision.
+- `js/core/split.js` says which older questions belong to which part. No question was changed. Old results, mistakes and saved questions get the topic that their question has now, also when an older device sends them.
+- A new part starts switched on or off like the point it comes from.
+- 135 new question types (286 distinct questions) in `js/topics/part-*.js`, all with full working, so that every topic has at least 8 separate structures again.
+- Practice groups the topics by chapter, and says how many topics are switched off. Several Further Maths names now say what the topic is about.
+- Further Maths was compared with the specification: every numbered point of Core Pure, Further Mechanics 1 and Decision 1 is there. Some were easy to miss, because they are switched off (not taught yet) or had unclear names.
 
 ## Pen and eraser
 - **Code:** `js/core/eraser.js` has the maths of cutting a stroke, `js/core/penbutton.js` decides when the button was pressed, and `js/ui/ink.js` is the working space.
@@ -286,5 +294,5 @@ C# tasks are in `js/topics/csharp.js` and `js/topics/cs-tasks.js`. `tests/csharp
 - The second method for stage 1 topics is Python with SymPy (`tests/check.py`). For all other topics it is inside each question (`ok`): numerical differentiation and integration, brute force, simulation, or substitution. It runs again on the device before a question is shown.
 - The app has a strict security policy, so `eval` and `Function()` do not work. Use `F()` from `js/core/numeric.js`.
 - Changing a generator changes what an old seed produces, so a mistake waiting for review may come back with different numbers.
-- The pen, its button and handwriting into the answer box have only been tested with simulated events here, not on a real tablet.
+- The pen, its button and handwriting into the answer box can only be tested with simulated events here. The owner tested them on the real tablet, and they work.
 - Playwright's own `waitForFunction` does not wait for an async function. `tests/e2e.cjs` replaces it with a version that does.
