@@ -154,6 +154,7 @@ const shots = process.env.SHOTS; if (shots) mkdirSync(shots, { recursive: true }
   };
   Object.assign(checks, require('./e2e-saved.cjs')({ url, open, begin, current, sess, stateOf, answer, solve, inks, stored, scribble, drawn, overflow, serve, b, errors }));
   Object.assign(checks, require('./e2e-dash.cjs')({ url, open, begin, stateOf, solve, stored, overflow, contrast, serve, errors, CATALOGUE }));
+  Object.assign(checks, require('./e2e-papers.cjs')({ url, open, current, stateOf, solve, stored, overflow, contrast, serve, errors }));
   Object.assign(checks, require('./e2e-plan.cjs')({ url, open, begin, current, sess, stateOf, solve, stored, overflow, contrast, serve, errors }));
   Object.assign(checks, require('./e2e-tools.cjs')({ url, open, begin, current, sess, stateOf, inks, solve, stored, overflow, build, CATALOGUE, serve, b, errors }));
   // Layout: every page at every size, both themes.

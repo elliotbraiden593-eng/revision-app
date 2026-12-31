@@ -6,7 +6,7 @@
 //   off    minutes on a date that stay free, because its owner moved a session away from it
 //   made   the date when the plan was last brought up to date
 import { SUBJECTS, TOPICS } from './registry.js';
-import { PAPERS, available, dueItems, minutes, targetLevel, topicStats } from './plan.js';
+import { PAPERS, available, evidence, dueItems, minutes, targetLevel, topicStats } from './plan.js';
 import { addDays, dayStart, dueReviews } from './schedule.js';
 import { dueCards, cardPool, LEARNED } from './cards.js';
 import { hash } from './rng.js';
@@ -52,12 +52,12 @@ const short = date => new Date(timeOf(date)).toLocaleDateString('en-GB', { day: 
 
 /** Every topic that can be revised, the one that needs most work first, with the true reasons for it.
  *  Each result counts: marks won (recent ones more), the time since the last question, mistakes that are not fixed,
- *  marks lost in mocks, the level reached compared with the target grade, and the next exam. */
+ *  marks lost in mocks and in real past papers, the level reached compared with the target grade, and the next exam. */
 export const needs = (state, prefs, now = Date.now(), date = dateOf(now)) => forDate(results(state, prefs, dateOf(now)), prefs, date);
 /** The part of `needs` that comes from the results. */
 function results(state, prefs, date) {
-  const stats = topicStats(state), last = {}, open = {}, mock = {}, on = new Set(available(state).map(c => c.topic));
-  for (const a of state.attempts) { last[a.topic] = Math.max(last[a.topic] || 0, a.at); if (a.mode === 'mock' || a.mode === 'mockp') { const m = (mock[a.topic] ||= { lost: 0, marks: 0 }); m.lost += a.marks - a.score; m.marks += a.marks; } }
+  const stats = topicStats(state), last = {}, open = {}, mock = {}, paper = {}, on = new Set(available(state).map(c => c.topic));
+  for (const a of evidence(state)) { last[a.topic] = Math.max(last[a.topic] || 0, a.at); if (a.mode === 'mock' || a.mode === 'mockp' || a.mode === 'paper') { const m = ((a.mode === 'paper' ? paper : mock)[a.topic] ||= { lost: 0, marks: 0 }); m.lost += a.marks - a.score; m.marks += a.marks; } }
   for (const m of state.mistakes) if (!m.fixed) open[m.topic] = (open[m.topic] || 0) + 1;
   return [...on].filter(k => prefs.subjects.includes(TOPICS[k].subject)).map(topic => {
     const s = stats[topic], subject = TOPICS[topic].subject, reasons = [];
@@ -68,6 +68,7 @@ function results(state, prefs, date) {
     const idle = s.tries ? Math.max(0, daysTo(dateOf(last[topic]), date)) : 0; score += add(Math.min(idle / 28, 1) * 0.3, idle >= 7 ? `Last practised ${idle} days ago` : '');
     const n = open[topic] || 0; score += add(Math.min(n, 5) * 0.06, n ? `${n} ${n === 1 ? 'mistake' : 'mistakes'} not fixed yet` : '');
     const m = mock[topic]; if (m?.lost) score += add(m.lost / m.marks * 0.25, `${m.lost} of ${m.marks} marks lost in mocks`);
+    const r = paper[topic]; if (r?.lost) score += add(r.lost / r.marks * 0.35, `${r.lost} of ${r.marks} marks lost in real papers`);
     const level = targetLevel(state, topic), reach = REACH[prefs.targets[subject]] || 3; if (s.tries && level < reach) score += (reach - level) * 0.06;
     return { topic, subject, score, level, tries: s.tries, reasons };
   });

@@ -15,7 +15,7 @@ The app works without an account and without internet. An account copies the pro
 - **Mastery and statistics are not stored.** They are worked out from the answers on each device, so they are always the same as the answers.
 
 ## Database
-`supabase/migrations/` (both files are applied to the real project):
+`supabase/migrations/` (all files are applied to the real project, except `20261231200000_past_papers.sql`, which must be applied before the past papers go live):
 
 | Table | What it holds | Who can use it |
 |---|---|---|
@@ -34,7 +34,7 @@ Email addresses and passwords are kept by Supabase Auth, not by this app. There 
 
 ## Tests
 - `tests/sync.test.mjs`: the rules for putting devices together, with 40 random stories of three devices. No network needed.
-- `supabase/tests/security.sql`: 43 checks of the database rules. Everything is undone at the end.
+- `supabase/tests/security.sql`: 44 checks of the database rules. Everything is undone at the end.
 - `tests/cloud.cjs`: the real app in a browser against a real Supabase on this computer. It needs Docker:
 
       npx supabase start -x studio,realtime,storage-api,imgproxy,edge-runtime,logflare,vector,postgres-meta,supavisor

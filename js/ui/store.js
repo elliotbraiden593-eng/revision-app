@@ -9,9 +9,10 @@ import { cleanPlanner, freshPlanner } from '../core/planner.js';
 import { cleanSettings } from '../core/settings.js';
 import { cleanCode } from '../core/code.js';
 import { parentOf, retopic } from '../core/split.js';
+import { cleanPapers } from '../core/papers.js';
 import { packInk, unpackInk, toText, cleanEntry, cleanBody, cleanPen } from '../core/mistakes.js';
 import { cleanSaved, cleanWork, cleanMock, cleanMockBody, MOCKS } from '../core/saved.js';
-const fresh = () => ({ v: 1, attempts: [], reviews: {}, notTaught: [], known: [], reports: [], approved: {}, mistakes: [], saved: [], mocks: [], scores: [], methods: { log: [], round: null }, cards: { seen: {}, own: [], round: null }, planner: freshPlanner(), code: {}, settings: { theme: 'auto' }, lastBackup: 0 });
+const fresh = () => ({ v: 1, attempts: [], reviews: {}, notTaught: [], known: [], reports: [], approved: {}, mistakes: [], saved: [], mocks: [], scores: [], papers: [], methods: { log: [], round: null }, cards: { seen: {}, own: [], round: null }, planner: freshPlanner(), code: {}, settings: { theme: 'auto' }, lastBackup: 0 });
 export let state = fresh();
 export let session = null;
 export let saved = true;
@@ -102,15 +103,15 @@ export function readBackup(text) {
   const kept = Array.isArray(s.saved) ? once(s.saved.map(cleanSaved).filter(Boolean)) : null, mocks = Array.isArray(s.mocks) ? once(s.mocks.map(cleanMock).filter(Boolean)).filter(m => { const items = cleanMockBody(at(`x:${m.id}`), m.n); if (!items) return false; works.set(`x:${m.id}`, { items: items.map(({ body, pen, ...it }) => ({ ...it, ...body })) }); items.forEach((x, k) => { if (x.pen) works.set(`y:${m.id}:${k}`, x.pen); }); return true; }).sort((a, b) => b.at - a.at).slice(0, MOCKS) : null;
   for (const x of kept || []) { const w = cleanWork(at(`s:${x.id}`), false); x.pen = !!w.pen; works.set(`s:${x.id}`, w.body); if (w.pen) works.set(`t:${x.id}`, w.pen); }
   const scores = Array.isArray(s.scores) ? once(s.scores.map(cleanMock).filter(Boolean)).map(({ size, ...m }) => m) : null;
-  return { book, works, state: { ...fresh(), mistakes, saved: kept, mocks, scores,
+  return { book, works, state: { ...fresh(), mistakes, saved: kept, mocks, scores, papers: Array.isArray(s.papers) ? cleanPapers(s.papers) : null,
     attempts: arr(s.attempts).filter(a => a && typeof a.topic === 'string' && n(a.marks) && n(a.score) && n(a.at)),
     reviews: Object.fromEntries(Object.entries(obj(s.reviews)).filter(([, r]) => r && n(r.due) && n(r.stage) && typeof r.typeId === 'string')),
     notTaught: arr(s.notTaught).filter(x => typeof x === 'string'), known: arr(s.known).filter(x => typeof x === 'string'), reports: arr(s.reports).filter(r => r && typeof r.typeId === 'string'),
     approved: obj(s.approved), methods: s.methods ? { log: cleanLog(s.methods.log), round: null } : null, cards: s.cards ? cleanCards(s.cards) : null, planner: s.planner ? cleanPlanner(s.planner) : null, code: s.code ? cleanCode(s.code) : null, settings: cleanSettings(s.settings), lastBackup: n(s.lastBackup) ? s.lastBackup : 0 } };
 }
-/** Puts an imported backup in place, all in one step. A backup from before the Mistake book, "Pick the method", the flashcards, saved questions, past mocks, the planner or the C# exercises leaves those parts on this device as they are. Returns false, with nothing changed, if there is not enough space. */
+/** Puts an imported backup in place, all in one step. A backup from before the Mistake book, "Pick the method", the flashcards, saved questions, past mocks, the planner, the C# exercises or the real past papers leaves those parts on this device as they are. Returns false, with nothing changed, if there is not enough space. */
 export async function replaceAll({ state: s, book, works = new Map() }) {
-  const before = state; state = { ...s, settings: { ...before.settings, ...s.settings }, methods: s.methods || before.methods, cards: s.cards || before.cards, planner: s.planner || before.planner, code: s.code || before.code, saved: s.saved || before.saved, mocks: s.mocks || before.mocks, scores: s.scores || (s.mocks ? [] : before.scores), ...(book ? {} : { mistakes: before.mistakes }) }; keepScores(); retopic(state); told();
+  const before = state; state = { ...s, settings: { ...before.settings, ...s.settings }, methods: s.methods || before.methods, cards: s.cards || before.cards, planner: s.planner || before.planner, code: s.code || before.code, papers: s.papers || before.papers, saved: s.saved || before.saved, mocks: s.mocks || before.mocks, scores: s.scores || (s.mocks ? [] : before.scores), ...(book ? {} : { mistakes: before.mistakes }) }; keepScores(); retopic(state); told();
   try { await tx('kv', 'readwrite', kv => { if (book) { kv.delete(BOOK()); for (const [id, x] of book) { kv.put(x.body, `m:${id}`); if (x.pen) kv.put(x.pen, `p:${id}`); } } for (const k of [...(s.saved ? ['s', 't'] : []), ...(s.mocks ? ['x', 'y'] : [])]) kv.delete(IDBKeyRange.bound(`${k}:`, `${k};`, false, true)); for (const [k, v] of works) kv.put(v, k); kv.put(state, 'state'); }); return true; } catch { state = before; return false; }
 }
 /** Topics met for the first time take their starting position: off if not taught yet. A topic that was split off from another one starts like that one. */
@@ -145,7 +146,7 @@ export const syncStore = {
   }
 };
 /** Is there anything on this device that its owner would miss? */
-export const hasProgress = () => !!(state.attempts.length || state.mistakes.length || state.saved.length || state.scores.length || state.cards.own.length || Object.keys(state.cards.seen).length || state.methods.log.length || state.planner.prefs || Object.keys(state.code).length);
+export const hasProgress = () => !!(state.attempts.length || state.mistakes.length || state.saved.length || state.scores.length || state.papers.length || state.cards.own.length || Object.keys(state.cards.seen).length || state.methods.log.length || state.planner.prefs || Object.keys(state.code).length);
 /** Opens another database from the next start on. */
 export function useDb(name) { try { if (name === MAIN) localStorage.removeItem('revision-db'); else localStorage.setItem('revision-db', name); } catch { /* the main one is used */ } location.reload(); }
 /** Deletes the progress in this database, and only this. */

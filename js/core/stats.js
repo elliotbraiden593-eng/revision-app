@@ -1,6 +1,7 @@
 // The numbers on the Progress page. All of them are worked out from the saved results each time. Nothing is estimated or made up.
 import { CATALOGUE, LEVELS, SUBJECTS, TOPICS } from './registry.js';
-import { PAPERS } from './plan.js';
+import { PAPERS, evidence } from './plan.js';
+import { scored } from './papers.js';
 import { addDays, dayStart } from './schedule.js';
 
 export const DAY = 864e5;
@@ -60,7 +61,7 @@ export function masteryOf(topic, list, now = Date.now()) {
   return { topic, tries, value, group: GROUPS.filter(g => g[0] !== 'none' && value >= g[2]).at(-1)[0], missing, last };
 }
 /** Mastery of every topic in the specification that has questions. */
-export function mastery(state, now = Date.now()) { const by = {}; for (const a of state.attempts) (by[a.topic] ||= []).push(a); return Object.fromEntries(Object.keys(TOPICS).map(k => [k, masteryOf(k, by[k] || [], now)])); }
+export function mastery(state, now = Date.now()) { const by = {}; for (const a of evidence(state)) (by[a.topic] ||= []).push(a); return Object.fromEntries(Object.keys(TOPICS).map(k => [k, masteryOf(k, by[k] || [], now)])); }
 export const groupName = k => GROUPS.find(g => g[0] === k)[1];
 /** How many topics of a subject are in each group. */
 export const groupCounts = (M, subject) => { const l = Object.values(M).filter(m => !subject || TOPICS[m.topic].subject === subject); return GROUPS.map(([key, name]) => ({ key, name, n: l.filter(m => m.group === key).length })); };
@@ -73,9 +74,9 @@ export const paperOf = m => PAPERS.find(p => p.name === m.title) || null;
 export const mockScores = (state, f = {}, now = Date.now()) => state.scores.filter(m => m.marked && m.max > 0 && (!f.subject || paperOf(m)?.subject === f.subject) && (f.practice === undefined || m.practice === f.practice) && (!f.days || m.at >= addDays(now, 1 - f.days))).sort((a, b) => a.at - b.at);
 export const ENOUGH = 20; // questions in a subject before it gets a readiness score
 /** An indication of how ready a subject is, from 0 to 100, and never a grade: 60% is the average mastery of all its specification points
- *  (0 for the ones not started), 15% is how many of them were practised, and 25% is the average of the last three mocks in Exam mode. */
+ *  (0 for the ones not started), 15% is how many of them were practised, and 25% is the average of the last three mocks in Exam mode and real papers in exam time. */
 export function readiness(state, subject, M = mastery(state), now = Date.now()) {
-  const l = Object.values(M).filter(m => TOPICS[m.topic].subject === subject), n = of(state.attempts, subject).length, started = l.filter(m => m.tries).length, mocks = mockScores(state, { subject, practice: false }, now).slice(-3);
+  const l = Object.values(M).filter(m => TOPICS[m.topic].subject === subject), n = of(state.attempts, subject).length, started = l.filter(m => m.tries).length, mocks = [...mockScores(state, { subject, practice: false }, now), ...scored(state.papers || [], { subject, timed: true })].sort((a, b) => a.at - b.at).slice(-3);
   const know = l.reduce((t, m) => t + m.value, 0) / l.length / 100, cover = started / l.length, mock = mocks.length ? mocks.reduce((t, m) => t + m.got / m.max, 0) / mocks.length : null;
   return { subject, n, missing: Math.max(0, ENOUGH - n), started, all: l.length, know, cover, mock, mocks: mocks.length, value: n >= ENOUGH ? Math.round(100 * (0.6 * know + 0.15 * cover + 0.25 * (mock ?? 0))) : null };
 }

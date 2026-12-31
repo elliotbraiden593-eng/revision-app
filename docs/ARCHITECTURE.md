@@ -14,6 +14,7 @@ Written before the platform upgrade (December 2026), and updated after each stag
 | `js/topics/` | The question bank: 4,710 questions in 3,199 types, made from code with new numbers each time |
 | `js/cards/`, `js/methods/` | Flashcards, and the data for "Pick the method" |
 | `js/ui/` | The pages |
+| `js/learn/` | The texts of the 157 "Learn it" pages. The format is described in `js/core/learn.js` |
 | `js/code/` | The C# exercises |
 | `js/run/` | Runs C# programs: the page side, the worker, and the list of the compiler's files |
 | `tools/` | The sources of the C# runner and of the editor, with the commands that build them into `vendor/` |
@@ -36,7 +37,7 @@ IndexedDB, database `revision`, version 1, with two stores: `kv` and `ink` (pen 
 | `s:<id>`, `t:<id>` | A saved question, and its pen working |
 | `x:<id>`, `y:<id>:<k>` | A past mock, and the pen working of question k |
 
-`state` has: `attempts` (one entry for each answered question), `reviews` (the repeats after 1, 3, 7 and 21 days), `notTaught` and `known` (topics), `mistakes`, `saved`, `mocks`, `cards`, `methods`, `planner`, `code`, `scores`, `reports`, `approved`, `settings`, `lastBackup`. A part that is missing in older progress gets an empty start value in `fresh()` in `js/ui/store.js`, so old progress always loads.
+`state` has: `attempts` (one entry for each answered question), `reviews` (the repeats after 1, 3, 7 and 21 days), `notTaught` and `known` (topics), `mistakes`, `saved`, `mocks`, `cards`, `methods`, `planner`, `code`, `papers`, `scores`, `reports`, `approved`, `settings`, `lastBackup`. A part that is missing in older progress gets an empty start value in `fresh()` in `js/ui/store.js`, so old progress always loads.
 
 ## How progress moves
 1. `record()` in `js/ui/session.js` runs once for each finished question. It adds the attempt, updates the repeats, and adds a mistake if marks were lost.
@@ -62,6 +63,12 @@ The C# compiler (8 MB) is not in that store. It has its own (`csharp-<hash>`), w
 
 ## C# practice (upgrade stage 4)
 See `docs/CSHARP.md`.
+
+## Real past papers
+`js/core/papers.js` (rules) and `js/ui/papers.js` (pages `#/papers` and `#/paper?id=`). One paper has a row for each question: number, topic, marks available, marks won and the reason for lost marks. Only finished rows count. `evidence()` in `js/core/plan.js` adds them to the answers from the app, so they count for the strength of a topic, mastery, the plan (reason "x of y marks lost in real papers") and, for a whole paper in exam time, readiness. The app does not contain any real exam questions, only links to the exam boards.
+
+## Learn it pages
+One page for each of the 157 topics that start switched off (`#/learn`, `#/lesson?topic=`). Each has the key idea, a common mistake, an example made by a question generator, and three easy questions. 31 examples from Computer Science also have steps that were written by hand. They belong to one version of the example: the topic line in `js/learn/` ends with a mark of that version, and a test fails if the generator changes. The three questions count like all others, but a topic is only turned on by the user.
 
 ## Accounts and sync (upgrade stage 3)
 See `docs/ACCOUNTS.md`. Without an account none of it runs.

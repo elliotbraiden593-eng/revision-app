@@ -42,7 +42,7 @@ export async function mistakePage(main, query) {
 /** Progress page: marks lost for each reason, for the chosen subject. */
 export function reasonsSection(subject) {
   const list = state.mistakes, r = lostByReason(list, subject), name = subject ? SUBJECTS[subject].name : 'all subjects', most = Math.max(1, ...r.rows.map(x => x.marks)), row = x => h('li', {}, h('span', { class: 'name' }, x.name), h('span', { class: 'track' }, x.marks ? h('i', { style: `width:${x.marks / most * 100}%`, class: x.key ? '' : 'none' }) : null, h('span', { class: 'val' }, String(x.marks))), h('span', { class: 'sr' }, ` marks in ${plural(x.count, 'question')}`));
-  return h('section', { class: 'card lostby' }, h('h2', {}, 'Marks lost by reason'), h('p', { class: 'muted' }, r.total ? `${plural(r.total, 'mark')} lost in ${name}, from your Mistake book.` : `No lost marks in ${name} yet.`),
+  return h('section', { class: 'card lostby' }, h('h2', {}, 'Marks lost by reason'), h('p', { class: 'muted' }, r.total ? `${plural(r.total, 'mark')} lost in ${name}, from your Mistake book.` : `No lost marks in ${name} yet.${state.papers.length ? ' Marks lost in real past papers are on their own page.' : ''}`),
     r.total ? h('ul', { class: 'plain reasonbars' }, r.rows.filter(x => x.key || x.marks).map(row)) : null,
     !r.total ? null : r.advice ? h('p', { class: 'advice' }, h('b', {}, `${r.advice.name}: ${r.advice.share}% of the marks with a reason. `), r.advice.tip) : h('p', { class: 'muted' }, `Add a reason to ${plural(r.missing, 'more mistake')} to get advice here.`));
 }

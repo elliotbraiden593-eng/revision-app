@@ -10,6 +10,7 @@ import { plannedMock } from '../core/planner.js';
 import { mockEntry, MOCKS } from '../core/saved.js';
 import { newAnswer, doneView, score } from './question.js';
 import { inkView } from './ink.js';
+import { paperCard } from './papers.js';
 import { saveButton } from './saved.js';
 import { start, liveMock, questionAt } from './session.js';
 const date = t => new Date(t).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
@@ -35,7 +36,7 @@ export function mocks(main) {
       h('fieldset', { class: 'choices' }, h('legend', {}, 'How do you want to do it?'), choice('exam', 'Exam mode', 'No solutions until you finish, like the real exam.'), choice('practice', 'Practice mode', 'Every question has a “Show solution” button. The clock stops while a solution is open.'))),
       [['Not now'], ['Start the clock', () => start(p.name, m.questions, { session: { mode: 'exam', exam: true, ...(mode === 'practice' ? { practice: true } : {}), ...planOf(p.id), minutes: m.minutes, endsAt: Date.now() + m.minutes * 60000 } }), 'primary']]);
   };
-  main.replaceChildren(h('h1', { tabIndex: -1 }, 'Mock papers'), h('p', { class: 'lead' }, 'Each paper matches the real length and marks.'),
+  main.replaceChildren(h('h1', { tabIndex: -1 }, 'Mock papers'), h('p', { class: 'lead' }, 'Each paper matches the real length and marks.'), paperCard(),
     state.mocks.length ? h('section', { class: 'pastmocks' }, h('h2', {}, 'Past mocks'), pastList(all ? state.mocks : state.mocks.slice(0, 3)), state.mocks.length > 3 ? btn(all ? 'Show the last 3' : `Show all ${state.mocks.length}`, () => { all = !all; mocks(main); }, 'small') : null, h('p', { class: 'muted' }, `The last ${MOCKS} are kept.`)) : '',
     h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: everything, onchange: e => { everything = e.target.checked; mocks(main); } }), 'Include topics I have switched off'),
     ...Object.entries(SUBJECTS).map(([k, s]) => h('section', {}, h('h2', {}, s.name), h('ul', { class: 'papers' }, PAPERS.filter(p => p.subject === k).map(p => { const total = p.sections.reduce((n, x) => n + x.marks, 0), c = coverage(state, p, everything);

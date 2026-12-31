@@ -35,7 +35,7 @@ export function cardSection(subject) {
 // Rounds ----------
 const start = async (main, f, n) => { const r = newRound(state, f, n); if (!r) return; askToKeep(); state.cards.round = r; dropCardInk(); await save(); go(main); };
 export function cardsPage(main) { inkEl?.stop(); inkEl = null; const r = tidyRound(state); if (!r) setup(main); else if (!r.queue.length) summary(main, r); else card(main, r); }
-const topicOptions = (keys, val) => UNITS.map(u => { const ks = u.t.map(([x]) => `${u.p}:${x}`).filter(k => keys.has(k)); return ks.length ? h('optgroup', { label: u.unit }, ks.map(k => h('option', { value: k, selected: k === val }, `${TOPICS[k].ref} ${TOPICS[k].name}`))) : null; }).filter(Boolean);
+export const topicOptions = (keys, val) => UNITS.map(u => { const ks = u.t.map(([x]) => `${u.p}:${x}`).filter(k => keys.has(k)); return ks.length ? h('optgroup', { label: u.unit }, ks.map(k => h('option', { value: k, selected: k === val }, `${TOPICS[k].ref} ${TOPICS[k].name}`))) : null; }).filter(Boolean);
 const field = (id, label, control) => h('div', { class: 'field' }, h('label', { for: id }, label), control);
 const select = (id, label, opts, val, on) => field(id, label, h('select', { id, onchange: e => on(e.target.value) }, opts.map(([v, l]) => h('option', { value: String(v), selected: String(v) === String(val) }, l))));
 function setup(main) {

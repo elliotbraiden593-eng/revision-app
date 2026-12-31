@@ -16,6 +16,7 @@ import { cleanSaved, cleanMock, MOCKS } from './saved.js';
 import { cleanSettings } from './settings.js';
 import { cleanCode, mergeRecord } from './code.js';
 import { retopic } from './split.js';
+import { cleanPaper } from './papers.js';
 
 export const SEP = '\n';
 export const nameOf = (kind, id) => `${kind}${SEP}${id}`;
@@ -57,6 +58,7 @@ export function pieces(state) {
   for (const { link, ...x } of state.saved) put('saved', x.id, x);
   for (const m of state.mocks) put('mock', m.id, m);
   for (const m of state.scores) put('score', m.id, m);
+  for (const p of state.papers || []) put('paper', p.id, p);
   once(state.methods.log, methodId, (id, x) => put('method', id, x));
   for (const [k, r] of Object.entries(state.cards.seen)) put('card', k, r);
   for (const c of state.cards.own) put('owncard', c.id, c);
@@ -81,6 +83,7 @@ export function clean(kind, id, v) {
     case 'saved': { const x = cleanSaved(v); if (!x || x.id !== id) return null; delete x.link; return { ...x, pen: v.pen === true, ...(v.blank === true ? { blank: true } : {}) }; }
     case 'mock': { const m = cleanMock(v); return m && m.id === id ? m : null; }
     case 'score': { const m = cleanMock(v); if (!m || m.id !== id) return null; delete m.size; return m; }
+    case 'paper': { const p = cleanPaper(v); return p && p.id === id ? p : null; }
     case 'method': return cleanLog([v])[0] || null;
     case 'card': return cleanCards({ seen: { [id]: v } }).seen[id] || null;
     case 'owncard': return cleanCards({ own: [v] }).own.find(c => c.id === id) || null;
@@ -101,7 +104,7 @@ export function apply(state, changes) {
   const map = (kind, o) => { for (const [k, v] of by[kind] || []) if (v === null) delete o[k]; else if (isObj(o[k]) && isObj(v)) { for (const x of Object.keys(o[k])) if (!(x in v)) delete o[k][x]; Object.assign(o[k], v); } else o[k] = v; }, old = (a, b) => a.at - b.at, id = x => x.id;
   list('attempt', () => state.attempts, x => (state.attempts = x), attemptId, old); map('review', state.reviews); map('approved', state.approved); map('card', state.cards.seen); if (by.code) map('code', (state.code ||= {}));
   if (by.topic) { const off = new Set(state.notTaught), known = new Set(state.known); for (const [k, v] of by.topic) if (v === null) { off.delete(k); known.delete(k); } else { known.add(k); if (v.on) off.delete(k); else off.add(k); } state.notTaught = [...off]; state.known = [...known]; }
-  list('report', () => state.reports, x => (state.reports = x), reportId); list('mistake', () => state.mistakes, x => (state.mistakes = x), id, old); list('score', () => state.scores, x => (state.scores = x), id, old); list('method', () => state.methods.log, x => (state.methods.log = x), methodId, old); list('owncard', () => state.cards.own, x => (state.cards.own = x), id);
+  list('report', () => state.reports, x => (state.reports = x), reportId); list('mistake', () => state.mistakes, x => (state.mistakes = x), id, old); list('score', () => state.scores, x => (state.scores = x), id, old); list('method', () => state.methods.log, x => (state.methods.log = x), methodId, old); list('owncard', () => state.cards.own, x => (state.cards.own = x), id); list('paper', () => state.papers || [], x => (state.papers = x), id, old);
   list('saved', () => state.saved, x => (state.saved = x.map(y => ({ link: '', ...y }))), id, old); list('mock', () => state.mocks, x => (state.mocks = x), id, (a, b) => b.at - a.at); state.mocks = state.mocks.slice(0, MOCKS);
   if (by.plan) { const P = state.planner; for (const [k, v] of by.plan) if (k === 'prefs') P.prefs = v; else if (k === 'made') P.made = v?.date || ''; else { const d = k.slice(4), had = new Map(P.tasks.map(t => [t.id, t])); P.tasks = P.tasks.filter(t => t.date !== d); if (v?.off) P.off[d] = v.off; else delete P.off[d]; for (const t of v?.tasks || []) { const o = had.get(t.id); if (o && o.date === d) { for (const x of Object.keys(o)) if (!(x in t)) delete o[x]; P.tasks.push(Object.assign(o, t)); } else P.tasks.push({ ...t }); } } P.tasks = oneOfEach(P.tasks); }
   for (const [k, v] of by.setting || []) if (v === null) { if (k === 'theme') state.settings.theme = 'auto'; else delete state.settings[k]; } else state.settings[k] = v.is;
@@ -135,7 +138,7 @@ function joinDay(here, there) {
 
 // What one device remembers about its account ----------
 /** Goes up when the app learns a new kind of piece. An older version of the app has read past these pieces, so everything is read once more, see engine.js. */
-export const KNOWS = 2;
+export const KNOWS = 3;
 /** True for something that was already read, when everything is read once more. Pieces that an older version could not use have an empty code. */
 export const seenBefore = (was, r, d) => !!was && was[0] >= r && !(was[1] === '' && d !== null);
 export const freshMeta = uid => ({ uid, knows: KNOWS, cursor: 0, base: {}, at: {}, gen: '', ok: 0, first: 0 });

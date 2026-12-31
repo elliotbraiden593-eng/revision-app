@@ -39,6 +39,9 @@ Status: approved. Every topic in the checklist is built, with at least three que
 - **C# tasks** can't be compiled on an offline tablet without a very large download. You write the code, then compare it with a tested solution and a mark scheme. Every solution is compiled and run in the test suite.
 - **Reports** from "Report this question" are saved on the device with the question's type and seed, and go into the export file so the exact question can be rebuilt and fixed.
 
+- **Real past papers** (added December 2026): the owner types in the marks and the reasons. Lost marks lead the plan. No real exam questions are stored.
+- **Learn it** (added December 2026): every topic that starts switched off has a page with the key idea, one full example and three easy questions. The texts are our own and have not been checked by a teacher; the page says so.
+
 ## 3. How questions are counted
 
 Two figures are reported, both produced by a script:

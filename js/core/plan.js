@@ -2,6 +2,7 @@
 import { CATALOGUE, SUBJECTS, TOPICS, ALL_TOPICS, build } from './registry.js';
 import { randomSeed } from './rng.js';
 import { dueReviews } from './schedule.js';
+import { paperResults } from './paperrows.js';
 
 const key = c => `${c.typeId}|${c.variantId}|${c.contextId}`;
 export const minutes = c => Math.max(1, Math.round(c.marks * SUBJECTS[c.subject].minPerMark));
@@ -10,11 +11,13 @@ export function available(state) {
   // A question that mixes topics needs all of them to be switched on.
   return CATALOGUE.filter(c => !off.has(c.topic) && !c.also?.some(k => off.has(k)) && !hidden.has(`${c.typeId}|${c.variantId}`));
 }
+/** Every result that says something about a topic, oldest first: the answers in the app, and the questions of real past papers. */
+export function evidence(state) { const l = state.attempts || [], r = paperResults(state.papers); return r.length ? [...l, ...r].sort((a, b) => a.at - b.at) : l; }
 /** Score per topic: marks won / marks tried, most recent attempts counting more. */
 export function topicStats(state) {
   const out = {};
   for (const k of Object.keys(TOPICS)) out[k] = { topic: k, tries: 0, got: 0, max: 0, w: 0, s: 0 };
-  const list = state.attempts || [];
+  const list = evidence(state);
   list.forEach((a, i) => {
     const o = out[a.topic]; if (!o) return;
     const w = Math.pow(0.93, list.length - 1 - i);
@@ -25,7 +28,7 @@ export function topicStats(state) {
 }
 /** The level to aim at next in a topic. A* only opens once Exam-style is going well. */
 export function targetLevel(state, topic) {
-  const recent = l => { const a = (state.attempts || []).filter(x => x.topic === topic && x.level === l).slice(-5); return a.length < 2 ? null : a.reduce((s, x) => s + x.score, 0) / a.reduce((s, x) => s + x.marks, 0); };
+  const all = evidence(state), recent = l => { const a = all.filter(x => x.topic === topic && x.level === l).slice(-5); return a.length < 2 ? null : a.reduce((s, x) => s + x.score, 0) / a.reduce((s, x) => s + x.marks, 0); };
   let lvl = 1;
   for (let l = 1; l <= 3; l++) if ((recent(l) ?? 0) >= 0.7) lvl = l + 1;
   return lvl;

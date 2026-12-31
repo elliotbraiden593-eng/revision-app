@@ -3,9 +3,9 @@ import test from 'node:test'; import assert from 'node:assert/strict';
 import * as Y from '../js/core/sync.js'; import { run } from '../js/core/engine.js';
 import { CATALOGUE, TOPICS, build } from '../js/core/registry.js';
 import { updateReviews } from '../js/core/schedule.js'; import { answer, makeOwn, CARDS } from '../js/core/cards.js'; import { entry, freeze, packInk, toText } from '../js/core/mistakes.js'; import { savedEntry, MOCKS } from '../js/core/saved.js';
-import * as P from '../js/core/planner.js'; import { PAPERS } from '../js/core/plan.js';
+import * as P from '../js/core/planner.js'; import { newPaper } from '../js/core/papers.js'; import { PAPERS } from '../js/core/plan.js';
 
-const T0 = new Date(2027, 0, 6, 9).getTime(), fresh = () => ({ v: 1, attempts: [], reviews: {}, notTaught: [], known: [], reports: [], approved: {}, mistakes: [], saved: [], mocks: [], scores: [], methods: { log: [], round: null }, cards: { seen: {}, own: [], round: null }, planner: P.freshPlanner(), code: {}, settings: { theme: 'auto' }, lastBackup: 0 });
+const T0 = new Date(2027, 0, 6, 9).getTime(), fresh = () => ({ v: 1, attempts: [], reviews: {}, notTaught: [], known: [], reports: [], approved: {}, mistakes: [], saved: [], mocks: [], scores: [], papers: [], methods: { log: [], round: null }, cards: { seen: {}, own: [], round: null }, planner: P.freshPlanner(), code: {}, settings: { theme: 'auto' }, lastBackup: 0 });
 const copy = x => JSON.parse(JSON.stringify(x));
 /** The account: the same rules as private.sync_push and sync_pull. */
 function account(limit = Infinity) {
@@ -35,6 +35,7 @@ function full(d, clock, rnd) {
   for (let i = 0; i < 3; i++) { clock.t += 1000; const m = entry(q(i + 1), { ...work(), reason: 'slip', note: 'a note' }, 0, 'practice', clock.t, rnd); m.pen = i > 0; m.size = 99; s.mistakes.push(m); d.store.set(`m:${m.id}`, { q: freeze(q(i + 1)), a: work() }); if (m.pen) d.store.set(`p:${m.id}`, pen(i)); const x = savedEntry(q(i + 9), clock.t, 'session:1', rnd); s.saved.push(x); d.store.set(`s:${x.id}`, { q: freeze(q(i + 9)), a: { ...work(), open: false } }); }
   mock(d, clock); s.methods.log.push({ at: clock.t, key: 'a|b', topic: 'pure:1.1', right: 'x', picked: 'y', ok: false }); s.cards.seen[CARDS[3].id] = answer(null, true, clock.t); s.cards.own.push(makeOwn({ subject: 'maths', topic: '', front: 'f $x$', back: 'b' }, null, clock.t)); s.reports.push({ typeId: 't', variantId: 'v', contextId: 'plain', seed: 1, note: 'n', at: clock.t }); s.approved['card:x'] = clock.t; s.settings.theme = 'dark'; s.settings.practice = { by: 'time', count: 10, minutes: 30 }; s.settings.keys = 'pad';
   s.code.greet = { at: clock.t, text: 'class A { }', tries: 2, best: 1, of: 4, hints: 1 }; s.code.shift = { at: clock.t, cells: [['3', '4']], done: clock.t, log: clock.t };
+  s.papers.push({ ...newPaper({ paper: PAPERS[0].id, name: 'June 2024', date: P.dateOf(clock.t), timed: true }, clock.t), qs: [{ n: '1', topic: 'pure:7.1', marks: 5, got: 3, why: 'slip' }] });
   s.planner.prefs = { ...P.defaultPrefs(), at: clock.t }; P.refresh(s, clock.t, true); P.setStatus(s.planner, s.planner.tasks[0].id, 'done', clock.t); P.moveTask(s.planner, s.planner.tasks[1].id, P.plus(P.dateOf(clock.t), 1), clock.t);
 }
 function mock(d, clock) { const id = String(clock.t), m = { id, at: clock.t, title: PAPERS[0].name, practice: false, minutes: 90, used: 80, n: 2, marked: 2, got: 4, max: 9, seen: [1], size: 10 }; d.state.mocks = [m, ...d.state.mocks]; const drop = d.state.mocks.slice(MOCKS); d.state.mocks = d.state.mocks.slice(0, MOCKS); const { size, ...score } = m; d.state.scores.push(score); d.store.set(`x:${id}`, { items: [1, 2].map(k => ({ typeId: 'b-unsigned', variantId: 'b2d', contextId: 'plain', seed: k, done: true, q: freeze(q(k)), a: work() })) }); d.store.set(`y:${id}:0`, pen(7)); for (const o of drop) for (const k of [...d.store.keys()]) if (k === `x:${o.id}` || k.startsWith(`y:${o.id}:`)) d.store.delete(k); }
@@ -72,6 +73,14 @@ test('sync: an older version of the app has read past the C# exercises: the new 
   clock.t += 5000; b.between = null; await b.sync(); assert.equal(b.meta.knows, Y.KNOWS); assert.deepEqual(b.state.code, a.state.code); assert.equal(b.state.planner.prefs.length, 40); assert.ok(Object.keys(at).length); await a.sync(); equal(a, b, 'afterwards'); const n = acc.rows.size; await b.sync(); assert.equal(acc.rows.size, n);
   // No connection in the middle: the next try starts again.
   const d = device(acc, clock); await d.sync(); d.state.code = {}; for (const [k, v] of Object.entries(d.meta.base)) if (k.startsWith('code')) d.meta.base[k] = [v[0], '']; delete d.meta.knows; const pull = d.io.pull; let calls = 0; d.io.pull = async x => { if (++calls === 2) throw new Error('no connection'); return pull(x); }; await assert.rejects(d.sync()); assert.equal(d.meta.knows, undefined); d.io.pull = pull; await d.sync(); equal(a, d, 'after a lost connection');
+});
+test('sync: past papers: the newer marks count, new papers of both devices stay, and a deletion reaches the other device', async () => {
+  const acc = account(), clock = clockAt(T0), a = device(acc, clock), b = device(acc, clock); full(a, clock, rng(9)); await a.sync(); await b.sync(); assert.deepEqual(b.state.papers, a.state.papers); const add = d => { clock.t += 1000; d.state.papers.push(newPaper({ paper: PAPERS[1].id, name: '', date: P.dateOf(clock.t), timed: false }, clock.t)); d.changed(); };
+  clock.t += 5000; const [x, y] = [a.state.papers[0], b.state.papers[0]]; x.qs[0].got = 1; x.at = clock.t; a.changed(); clock.t += 5000; y.qs[0].got = 4; y.at = clock.t; b.changed(); add(a); add(b); await a.sync(); await b.sync(); await a.sync(); equal(a, b, 'both'); assert.equal(a.state.papers.length, 3); assert.equal(a.state.papers.find(p => p.id === x.id).qs[0].got, 4);
+  clock.t += 5000; b.state.papers = b.state.papers.filter(p => p.id !== x.id); b.changed(); await b.sync(); await a.sync(); assert.equal(a.state.papers.length, 2); equal(a, b, 'deleted');
+});
+test('sync: a version of the app without past papers has read past them: the new one gets them', async () => {
+  const acc = account(), clock = clockAt(T0), a = device(acc, clock), b = device(acc, clock); full(a, clock, rng(9)); await a.sync(); await b.sync(); b.state.papers = []; for (const [k, v] of Object.entries(b.meta.base)) if (k.startsWith('paper')) b.meta.base[k] = [v[0], '']; b.meta.knows = 2; clock.t += 5000; await b.sync(); equal(a, b, 'read once more'); assert.equal(b.state.papers.length, 1);
 });
 test('sync: deleting', async () => {
   const acc = account(), clock = clockAt(T0), a = device(acc, clock), b = device(acc, clock); full(a, clock, rng(6)); a.changed(); await a.sync(); await b.sync(); const [x, y] = a.state.mistakes.map(m => m.id), drop = (d, id) => { d.state.mistakes = d.state.mistakes.filter(m => m.id !== id); d.store.delete(`m:${id}`); d.store.delete(`p:${id}`); };
