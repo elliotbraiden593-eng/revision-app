@@ -78,6 +78,16 @@ const topicOf = (paper, t) => (paper === '9MA0/03' ? `${t[0] === 's' ? 'stats' :
 const NAMES = [['Question paper', 'Mark scheme'], ['Statistics paper', 'Statistics mark scheme', 'Mechanics paper', 'Mechanics mark scheme']];
 export const PAST = LIST.map(([id, paper, name, files, qs]) => { const f = files.split(' '); return { id, paper, name, links: f.map((u, i) => [NAMES[f.length > 2 ? 1 : 0][i], u.startsWith('https:') ? u : PEARSON + u]), qs: qs.split(', ').map(q => { const [n, m, t] = q.split(' '); return { n, marks: +m, topic: topicOf(paper, t) }; }).filter(q => TOPICS[q.topic]) }; });
 const BY = new Map(PAST.map(x => [x.id, x]));
+let WORTH = null;
+/** What a topic is worth in the exam, from the real papers: { share: percent of all marks of its subject, size: 0 to 1, where 1 is four times an average topic or more }. Only the main topic of each question part is counted. */
+export function worth(topic) {
+  if (!WORTH) {
+    const sum = {}, mine = {}, n = {}; for (const k of Object.keys(TOPICS)) n[TOPICS[k].subject] = (n[TOPICS[k].subject] || 0) + 1;
+    for (const x of PAST) for (const q of x.qs) { const s = TOPICS[q.topic].subject; sum[s] = (sum[s] || 0) + q.marks; mine[q.topic] = (mine[q.topic] || 0) + q.marks; }
+    WORTH = Object.fromEntries(Object.keys(TOPICS).map(k => { const s = TOPICS[k].subject, part = (mine[k] || 0) / sum[s]; return [k, { share: part * 100, size: Math.min(1, Math.sqrt(part * n[s]) / 2) }]; }));
+  }
+  return WORTH[topic] || { share: 0, size: 0 };
+}
 export const pastPaper = id => BY.get(id);
 /** The rows of a paper with everything filled in except the marks that were won. */
 export const pastRows = x => x.qs.map(q => ({ n: q.n, topic: q.topic, marks: q.marks, got: null, why: '' }));

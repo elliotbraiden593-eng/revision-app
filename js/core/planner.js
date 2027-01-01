@@ -12,7 +12,7 @@ import { dueCards, cardPool, LEARNED } from './cards.js';
 import { hash } from './rng.js';
 import { EXERCISES } from './code.js';
 import { canLearn } from './learn.js';
-import { PAST } from './pastpapers.js';
+import { PAST, worth } from './pastpapers.js';
 import { rowDone } from './paperrows.js';
 
 export const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
@@ -59,7 +59,7 @@ const short = date => new Date(timeOf(date)).toLocaleDateString('en-GB', { day: 
 
 /** Every topic that can be revised, the one that needs most work first, with the true reasons for it.
  *  Each result counts: marks won (recent ones more), the time since the last question, mistakes that are not fixed,
- *  marks lost in mocks and in real past papers, the level reached compared with the target grade, and the next exam. */
+ *  marks lost in mocks and in real past papers, what the topic is worth in real papers, the level reached compared with the target grade, and the next exam. */
 export const needs = (state, prefs, now = Date.now(), date = dateOf(now)) => forDate(results(state, prefs, dateOf(now)), prefs, date);
 /** The part of `needs` that comes from the results. */
 function results(state, prefs, date) {
@@ -72,11 +72,12 @@ function results(state, prefs, date) {
     // A few marks say little, so the score starts from the middle and moves with every mark tried.
     const known = s.tries ? (s.strength * s.max + 0.45 * 8) / (s.max + 8) : 0.45, pct = s.tries ? Math.round(s.strength * 100) : 0;
     let score = add(1 - known, s.tries ? `${pct}% of marks so far` : 'Not tried yet');
-    if (!s.tries) score += 0.15; // a topic that went well a month ago never comes before one that was never tried
+    if (!s.tries) score += 0.15; // a topic that went well a month ago does not come before one that was never tried and is worth as much
     const idle = s.tries ? Math.max(0, daysTo(dateOf(last[topic]), date)) : 0; score += add(Math.min(idle / 28, 1) * 0.3, idle >= 7 ? `Last practised ${idle} days ago` : '');
     const n = open[topic] || 0; score += add(Math.min(n, 5) * 0.06, n ? `${n} ${n === 1 ? 'mistake' : 'mistakes'} not fixed yet` : '');
     const m = mock[topic]; if (m?.lost) score += add(m.lost / m.marks * 0.25, `${m.lost} of ${m.marks} marks lost in mocks`);
     const r = paper[topic]; if (r?.lost) score += add(r.lost / r.marks * 0.35, `${r.lost} of ${r.marks} marks lost in real papers`);
+    const w = worth(topic); score += add(w.size * 0.35, w.share >= 1.5 ? `About ${Math.round(w.share)}% of the marks in past papers` : '');
     const level = targetLevel(state, topic), reach = REACH[prefs.targets[subject]] || 3; if (s.tries && level < reach) score += (reach - level) * 0.06;
     return { topic, subject, score, level, tries: s.tries, reasons };
   });
@@ -204,6 +205,12 @@ export const dueCount = (state, prefs, kind, now = Date.now()) => (kind === 'car
 export function mistakeItems(state, prefs, mins, now = Date.now()) {
   const pool = available(state).filter(c => !prefs || prefs.subjects.includes(c.subject)), got = dueItems(state, now, mins, pool);
   return got.length || !dueReviews(state.reviews, now).length ? got : dueItems(state, now, Infinity, pool).slice(0, 1);
+}
+/** Questions on the topics where marks were lost in real papers: the topics with the most lost marks first, one question each in turn, until the time is full. Switched-off topics are left out. lost: [{ topic, lost }] */
+export function lostItems(state, lost, mins = 30, rand = Math.random) {
+  const off = new Set(state.notTaught), sets = lost.filter(x => x.lost > 0 && !off.has(x.topic)).sort((a, b) => b.lost - a.lost).slice(0, 5).map(x => topicItems(state, x.topic, mins, rand)).filter(l => l.length), out = []; let t = 0;
+  for (let i = 0; i < 3; i++) for (const l of sets) { const c = l[i]; if (!c || (out.length && t + minutes(c) > mins)) continue; out.push(c); t += minutes(c); }
+  return out;
 }
 /** Questions on one topic at the right level for its results so far, the least practised first, to fill the time. */
 export function topicItems(state, topic, mins, rand = Math.random) {

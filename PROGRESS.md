@@ -13,7 +13,9 @@
 
 Rules for all stages: no question may be lost or changed (`node tests/bank.mjs`), everything that works offline must keep working offline, an account is never needed, progress is never reset, and no made-up statistics.
 
-**Work on it now:** the owner asked on 1 January 2027 for a planner that reaches every topic before its exam, with "learn this" sessions and a weekly real paper, then grade boundaries and a timer for real papers. Topics that are switched off are off on purpose (not learnt yet), so nothing may plan or switch them on. Live since 1 January 2027. Not yet tried by the owner on the real tablet. No database change is needed.
+**Work on it now:** on 1 January 2027 the owner chose five more improvements: topic scores that only fade with new answers on the same topic, a planner that puts topics with many exam marks first, a big Today button that starts the next planned session, practice from the marks lost in a real paper, and questions on the large data set. Built on the branch `claude/project-thread-qu7s5x`, **not live yet**: it waits for the owner's yes. No database change is needed.
+
+**Before that:** the owner asked on 1 January 2027 for a planner that reaches every topic before its exam, with "learn this" sessions and a weekly real paper, then grade boundaries and a timer for real papers. Topics that are switched off are off on purpose (not learnt yet), so nothing may plan or switch them on. Live since 1 January 2027. Not yet tried by the owner on the real tablet. No database change is needed.
 
 **Before that:** the owner asked on 1 January 2027 for a choice between a normal mock and a mock with only A* questions. This is live. After that the owner wanted normal mocks that are closer to a real paper: `MIX` in `js/core/plan.js` has the split of the levels. It is live since 1 January 2027, and scores of normal mocks from before that are from harder papers. A* questions are still missing for the sections B and C of Computer Science Paper 1 (none), and there are few for D.
 

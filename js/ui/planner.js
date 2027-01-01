@@ -155,6 +155,11 @@ function setup(el) {
 }
 
 /** The plan for today, on the Today page. */
+/** The next session of today's plan that can be started, for the big button on the Today page: { title, text, go }, or null. A session that was begun comes first. */
+export function nextPlanned() {
+  if (!state.planner.prefs) return null; const l = P.tasksOn(state.planner, today()).filter(t => t.status === 'todo' && t.kind !== 'own'), t = l.find(t => openFor(t) || t.did) || l[0];
+  return t ? { title: t.title, text: [subjectOf(t), mins(t.minutes)].filter(Boolean).join(', '), go: () => begin(t) } : null;
+}
 export function planCard() {
   const P0 = state.planner; if (!P0.prefs) return h('a', { class: 'card booklink', href: '#/planner' }, h('b', {}, 'Revision planner'), h('span', { class: 'muted' }, 'Get a plan for each day, made from your own results'));
   const ts = P.tasksOn(P0, today()), left = ts.filter(t => t.status === 'todo');

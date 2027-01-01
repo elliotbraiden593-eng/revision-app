@@ -16,7 +16,7 @@ import { learnCard, learnLink } from './learn.js';
 import { methodSection } from './methods.js';
 import { codeCard, codeSection } from './code.js';
 import { cardLine, cardSection } from './cards.js';
-import { planCard, freshPlan } from './planner.js';
+import { planCard, freshPlan, nextPlanned } from './planner.js';
 import { CARDS } from '../core/cards.js';
 import { start, startSet, openSet } from './session.js';
 import { makeSet, countOf, COUNTS, MINUTES, MOST_Q } from '../core/sets.js';
@@ -32,11 +32,12 @@ export function today(main) {
   const due = dueNow(state).length, stats = Object.values(topicStats(state)), weak = stats.filter(s => s.tries && !state.notTaught.includes(s.topic)).sort((a, b) => a.strength - b.strength).slice(0, 3), week = state.attempts.filter(a => a.at > Date.now() - 7 * 864e5);
   const why = h('p', { class: 'why' }, due ? `${plural(due, 'mistake')} due today, then your weakest topics.` : state.attempts.length ? 'Your weakest topics, at the right level.' : 'A mix of your three subjects to find out where you are.');
   const go = async () => { const s = whatNow(state); if (!s.items.length) return toast('No questions available. Turn some topics on in Topics.'); const qs = realise(s.items); await start('20-minute session', qs, { reviews: s.items.map(i => i.review) }); };
-  const old = state.attempts.length >= 20 && Date.now() - (state.lastBackup || state.attempts[0].at) > 14 * 864e5;
+  const next = nextPlanned(), old = state.attempts.length >= 20 && Date.now() - (state.lastBackup || state.attempts[0].at) > 14 * 864e5;
   main.replaceChildren(...head('Today'),
     session && (!session.done || session.back) ? h('section', { class: 'card resume' }, h('h2', {}, 'Carry on where you left off'), h('p', {}, session.back ? `${session.title}. Then back to ${session.back.title}.` : `${session.title}, question ${session.i + 1} of ${session.items.length}`), h('a', { class: 'btn primary', href: '#/session' }, 'Continue')) : '',
     clockCard(),
-    h('section', { class: 'now' }, btn([h('b', {}, 'What should I do now?'), h('span', {}, 'Start a 20-minute session')], go, 'hero'), why),
+    next ? h('section', { class: 'now' }, btn([h('b', {}, 'What should I do now?'), h('span', {}, `Next in your plan: ${next.title}. ${next.text}`)], next.go, 'hero'), h('p', { class: 'why' }, 'Not now? ', btn('Do a 20-minute mix', go, 'link')))
+      : h('section', { class: 'now' }, btn([h('b', {}, 'What should I do now?'), h('span', {}, 'Start a 20-minute session')], go, 'hero'), why),
     planCard(),
     h('a', { class: 'card booklink', href: '#/cards' }, h('b', {}, 'Flashcards'), h('span', { class: 'muted' }, cardLine())),
     h('section', { class: 'facts' }, [[due, due === 1 ? 'mistake due today' : 'mistakes due today'], [week.length, 'questions in the last 7 days'], [week.length ? `${Math.round(week.reduce((t, a) => t + a.score, 0) / week.reduce((t, a) => t + a.marks, 0) * 100)}%` : '–', 'of marks in the last 7 days']].map(([n, l]) => h('div', {}, h('b', {}, String(n)), h('span', {}, l)))),
@@ -48,6 +49,12 @@ export function today(main) {
 const unitsOf = sub => UNITS.filter(u => (!sub || u.s === sub) && u.t.some(([r]) => TOPICS[`${u.p}:${r}`]));
 let F = { subject: '', unit: '', topic: '', level: 0, maxMinutes: 0, theory: true };
 const how = () => ({ by: 'count', count: 10, minutes: 20, ...state.settings.practice });
+/** Questions on the large data set of Maths Paper 3: five at a time, the least practised first. */
+function dataSetCard() {
+  const list = matching(state, { subject: 'maths' }).filter(c => c.typeId.startsWith('lds')); if (!list.length) return '';
+  const go = async () => { const seen = {}; for (const a of state.attempts) seen[a.typeId] = (seen[a.typeId] || 0) + 1; const types = new Map(list.map(c => [c, (seen[c.typeId] || 0) + Math.random() * .9])), pick = []; for (const c of [...list].sort((a, b) => types.get(a) - types.get(b))) if (pick.length < 5 && !pick.some(x => x.typeId === c.typeId)) pick.push(c); await start('Large data set', realise(pick)); };
+  return btn([h('b', {}, 'Large data set'), h('span', { class: 'muted' }, 'The weather data of Maths Paper 3: stations, units, “tr” and “n/a”')], go, 'card booklink', { type: 'button' });
+}
 export function practicePage(main, query) {
   const t = query.get('topic'); if (t && TOPICS[t]) F = { ...F, topic: t, unit: '', subject: TOPICS[t].subject };
   const count = h('p', { 'aria-live': 'polite' }), hidden = h('p', { class: 'muted hiddentopics' }), topicSel = h('select', { id: 'f-topic', onchange: e => { const v = e.target.value; F.unit = v.startsWith('unit:') ? v.slice(5) : ''; set('topic', v.startsWith('unit:') ? '' : v); } });
@@ -73,7 +80,7 @@ export function practicePage(main, query) {
     if (focus) amount.querySelector(`[data-by="${focus}"]`).focus();
   };
   const upd = () => { const n = matching(state, F).length; count.textContent = n ? `${plural(n, 'different question')} match. Numbers change every time.` : 'Nothing matches. Try a different difficulty or a longer question length.'; go.disabled = pdf.disabled = !n; }, set = (k, v) => { F[k] = v; topics(); upd(); };
-  const rest = openSet(); topics(); main.replaceChildren(...head('Practice'), rest ? h('a', { class: 'card booklink', href: '#/session' }, h('b', {}, 'Carry on with your set'), h('span', { class: 'muted' }, rest === session ? `${rest.title}, question ${rest.i + 1} of ${rest.items.length}` : `${rest.title}, question ${rest.i + 1} of ${rest.items.length}. First you finish “${session.title}”.`)) : '', h('a', { class: 'card booklink', href: '#/saved' }, h('b', {}, `Saved questions (${state.saved.length})`), h('span', { class: 'muted' }, savedLine())), learnCard(), h('a', { class: 'card booklink', href: '#/method' }, h('b', {}, 'Pick the method'), h('span', { class: 'muted' }, state.methods.round && state.methods.round.i < state.methods.round.items.length ? `Carry on with your round, question ${state.methods.round.i + 1} of ${state.methods.round.items.length}` : 'Quick rounds of 10: see a question and choose how to start')), h('a', { class: 'card booklink', href: '#/cards' }, h('b', {}, 'Flashcards'), h('span', { class: 'muted' }, cardLine('Formulas, definitions and your own cards'))), codeCard(F.topic), h('form', { class: 'filters', onsubmit: e => e.preventDefault() },
+  const rest = openSet(); topics(); main.replaceChildren(...head('Practice'), rest ? h('a', { class: 'card booklink', href: '#/session' }, h('b', {}, 'Carry on with your set'), h('span', { class: 'muted' }, rest === session ? `${rest.title}, question ${rest.i + 1} of ${rest.items.length}` : `${rest.title}, question ${rest.i + 1} of ${rest.items.length}. First you finish “${session.title}”.`)) : '', h('a', { class: 'card booklink', href: '#/saved' }, h('b', {}, `Saved questions (${state.saved.length})`), h('span', { class: 'muted' }, savedLine())), learnCard(), dataSetCard(), h('a', { class: 'card booklink', href: '#/method' }, h('b', {}, 'Pick the method'), h('span', { class: 'muted' }, state.methods.round && state.methods.round.i < state.methods.round.items.length ? `Carry on with your round, question ${state.methods.round.i + 1} of ${state.methods.round.items.length}` : 'Quick rounds of 10: see a question and choose how to start')), h('a', { class: 'card booklink', href: '#/cards' }, h('b', {}, 'Flashcards'), h('span', { class: 'muted' }, cardLine('Formulas, definitions and your own cards'))), codeCard(F.topic), h('form', { class: 'filters', onsubmit: e => e.preventDefault() },
     sel('f-subject', 'Subject', [['', 'All subjects'], ...Object.entries(SUBJECTS).map(([k, x]) => [k, x.name])], F.subject, v => set('subject', v)), h('div', { class: 'field' }, h('label', { for: 'f-topic' }, 'Topic'), topicSel),
     sel('f-level', 'Difficulty', [[0, 'Any'], ...LEVELS.slice(1).map((l, i) => [i + 1, l])], F.level, v => set('level', +v)), sel('f-len', 'Question length', [[0, 'Any'], [3, 'Up to 3 minutes'], [6, 'Up to 6 minutes']], F.maxMinutes, v => set('maxMinutes', +v)),
     h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: F.theory, onchange: e => set('theory', e.target.checked) }), 'Include written and coding questions')), hidden, amount, count, h('div', { class: 'row' }, go, pdf)); sizes(); upd();

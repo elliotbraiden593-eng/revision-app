@@ -5,7 +5,8 @@ import * as P from '../js/core/planner.js';
 import { TOPICS, CATALOGUE } from '../js/core/registry.js';
 import { minutes, PAPERS } from '../js/core/plan.js';
 import { addDays } from '../js/core/schedule.js';
-import { PAST, pastPaper, pastRows } from '../js/core/pastpapers.js';
+import { topicStats } from '../js/core/plan.js';
+import { PAST, pastPaper, pastRows, worth } from '../js/core/pastpapers.js';
 import { newPaper } from '../js/core/papers.js';
 
 const NOW = new Date(2027, 0, 6, 16).getTime(), TODAY = '2027-01-06', D = 864e5; // a Wednesday
@@ -99,7 +100,7 @@ test('planner: every topic that is switched on has a first session before its ex
   for (let d = TODAY; d < '2027-06-16'; d = P.plus(d, 1)) { P.refresh(s, P.timeOf(d) + 6e7, true); for (const t of P.tasksOn(s.planner, d).filter(t => t.topic)) { assert.ok(!s.notTaught.includes(t.topic), t.topic); if (!seen[t.topic]) { seen[t.topic] = d; assert.ok(t.first, t.topic); } const c = one(t.topic) || CATALOGUE.find(c => c.topic === t.topic); s.attempts.push({ at: P.timeOf(d) + 6e7, topic: t.topic, typeId: c.typeId, variantId: c.variantId, contextId: c.contextId, level: 2, marks: 5, score: 3, hints: 0, sec: 60, mode: 'practice' }); P.setStatus(s.planner, t.id, 'done', P.timeOf(d) + 6e7); } }
   for (const k of on) { const e = P.nextExam(s.planner.prefs, k, TODAY); assert.ok(seen[k] && seen[k] < e.date, `${k}: ${seen[k]}, exam ${e.date}`); } assert.ok(s.planner.tasks.filter(t => t.topic && !t.first).length > 30, 'weak topics still come back');
 });
-test('planner: a topic that went well a month ago does not come before one that was never tried', () => { const s = fresh(); for (let i = 0; i < 3; i++) did(s, 'pure:8.5', .8, 31); const l = P.needs(s, s.planner.prefs, NOW), at = k => l.findIndex(x => x.topic === k); assert.ok(at('pure:6.3') < at('pure:8.5')); });
+test('planner: a topic that went well a month ago does not come before one that was never tried and is worth as much', () => { const s = fresh(); for (let i = 0; i < 3; i++) did(s, 'pure:8.5', .8, 31); const l = P.needs(s, s.planner.prefs, NOW), at = k => l.findIndex(x => x.topic === k); assert.ok(at('pure:7.4b') < at('pure:8.5')); });
 test('planner: a new topic with a page is a learn session, and the page finds it', () => {
   const s = fresh({ subjects: ['further'] }); s.notTaught = Object.keys(TOPICS).filter(k => k !== 'further:9.1'); P.refresh(s, NOW); const t = P.tasksOn(s.planner, TODAY)[0]; assert.deepEqual([t.kind, t.topic, t.first], ['learn', 'further:9.1', true]); assert.equal(P.plannedLearn(s.planner, 'further:9.1', NOW), t); assert.equal(P.plannedLearn(s.planner, 'further:9.2', NOW), null);
   assert.equal(P.outlook(s, NOW).off, Object.values(TOPICS).filter(t => t.subject === 'further').length - 1); s.notTaught = []; P.refresh(s, NOW, true); assert.ok(new Set(live(s).map(t => t.topic)).size > 5, 'topics that are turned on join the plan'); assert.equal(P.outlook(s, NOW).off, 0);
@@ -112,4 +113,20 @@ test('planner: one real paper a week, on its day, mostly on topics that are swit
   const b = past().find(t => t.status === 'todo'); P.setStatus(s.planner, b.id, 'deleted', NOW); P.refresh(s, NOW, true); assert.equal(past().length, 1, 'a deleted paper does not come back in the same week'); assert.deepEqual(P.cleanPlanner(JSON.parse(JSON.stringify(s.planner))).tasks.map(t => [t.id, t.from, t.first]), s.planner.tasks.map(t => [t.id, t.from, t.first])); assert.equal(P.cleanPlanner({ tasks: [{ ...b, from: 'x' }] }).tasks.length, 0);
   const none = fresh({ paper: -1 }); P.refresh(none, NOW); assert.ok(live(none).every(t => t.kind !== 'past')); const old = fresh(); delete old.planner.prefs.paper; P.refresh(old, NOW); assert.equal(old.planner.prefs.paper, 6, 'an older plan gets the day with the most time');
   const june = P.nextPast({ notTaught: [], papers: [], planner: P.freshPlanner() }, { ...P.defaultPrefs(), exams: EXAMS }, '2027-05-22'); assert.match(june.x.name, /2024|2025/); const off = fresh({ paper: 5 }); off.notTaught = Object.keys(TOPICS); assert.equal(P.nextPast(off, off.planner.prefs, TODAY), null);
+});
+
+// What a topic is worth, and lost marks ----------
+test('scores: answers on other topics do not make the older answers on a topic count less', () => {
+  const a = (topic, score, at) => ({ at, topic, marks: 5, score, hints: 0, level: 2, mode: 'practice' }), good = Array.from({ length: 10 }, (_, i) => a('pure:8.5', 5, i)), other = Array.from({ length: 60 }, (_, i) => a('pure:6.3', 4, 20 + i)), bad = a('pure:8.5', 0, 200);
+  const alone = topicStats({ attempts: [...good, bad] })['pure:8.5'].strength; assert.equal(topicStats({ attempts: [...good, ...other, bad] })['pure:8.5'].strength, alone); assert.ok(alone > .7 && alone < .95); assert.ok(topicStats({ attempts: [bad, ...good] })['pure:8.5'].strength > alone, 'newer answers count more'); assert.equal(topicStats({ attempts: [] })['pure:8.5'].strength, null);
+  const many = topicStats({ attempts: [good[0], ...Array.from({ length: 12000 }, (_, i) => a('pure:6.3', 4, 20 + i))] }); assert.equal(many['pure:8.5'].strength, 1, 'still a number after very many answers');
+});
+test('planner: topics that are worth more marks in real papers come first', () => {
+  for (const s of ['maths', 'further', 'cs']) { const k = Object.keys(TOPICS).filter(k => TOPICS[k].subject === s); assert.ok(Math.abs(k.reduce((n, t) => n + worth(t).share, 0) - 100) < 1e-6, s); assert.ok(k.every(t => worth(t).size >= 0 && worth(t).size <= 1)); }
+  const s = fresh(), l = P.needs(s, s.planner.prefs, NOW).filter(x => x.subject === 'maths'), top = l.slice(0, 22).reduce((n, x) => n + worth(x.topic).share, 0); assert.ok(top > 45, String(top)); assert.match(l[0].why.join(' '), /% of the marks in past papers/);
+  for (let i = 0; i < 6; i++) did(s, l[0].topic, 1, 1); assert.ok(P.needs(s, s.planner.prefs, NOW).findIndex(x => x.topic === l[0].topic) > 100, 'a topic that goes well still moves down');
+});
+test('papers: practice from lost marks uses the topics with the most lost marks, fits the time and leaves out switched-off topics', () => {
+  const s = fresh(), lost = [{ topic: 'pure:8.5', lost: 6 }, { topic: 'pure:6.3', lost: 0 }, { topic: 'pure:7.5', lost: 3 }, { topic: 'stats:4.2', lost: 9 }]; s.notTaught = ['stats:4.2']; const l = P.lostItems(s, lost, 30);
+  assert.equal(l[0].topic, 'pure:8.5'); assert.deepEqual([...new Set(l.map(c => c.topic))].sort(), ['pure:7.5', 'pure:8.5']); assert.ok(l.length >= 2 && l.reduce((n, c) => n + minutes(c), 0) <= 30); assert.equal(new Set(l.map(c => c.typeId)).size, l.length); assert.deepEqual(P.lostItems(s, [lost[3]]), []); assert.deepEqual(P.lostItems(s, []), []);
 });

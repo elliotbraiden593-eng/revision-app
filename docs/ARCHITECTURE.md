@@ -11,7 +11,7 @@ Written before the platform upgrade (December 2026), and updated after each stag
 | Folder | What it has |
 |---|---|
 | `js/core/` | Logic without a page: question types, choosing questions, marking, repeats, mistakes, flashcards, the planner |
-| `js/topics/` | The question bank: 4,710 questions in 3,199 types, made from code with new numbers each time |
+| `js/topics/` | The question bank: 4,721 questions in 3,208 types, made from code with new numbers each time |
 | `js/cards/`, `js/methods/` | Flashcards, and the data for "Pick the method" |
 | `js/ui/` | The pages |
 | `js/learn/` | The texts of the 157 "Learn it" pages. The format is described in `js/core/learn.js` |
@@ -58,6 +58,7 @@ The C# compiler (8 MB) is not in that store. It has its own (`csharp-<hash>`), w
 - **Code:** `js/core/planner.js` (rules), `js/ui/planner.js` (pages), `tests/planner.test.mjs` and `tests/e2e-plan.cjs` (checks).
 - **Data:** `state.planner` has `prefs`, `tasks`, `off` and `made`. The parts are explained at the top of the core file. Every session has an `id` that never changes and an `at` with the time of its last change, and a deleted session keeps a record for 60 days. This is for the synchronisation in stage 3.
 - **Choosing topics:** `needs()` gives each topic a score from the real results: share of marks (recent ones count more, and a few marks count little), days since the last question, mistakes that are not fixed, marks lost in mocks, the level compared with the target grade, and the next exam. The reasons that the page shows are the largest parts of that score.
+- **Exam value:** `worth()` in `js/core/pastpapers.js` gives the share of the marks that each topic has in all the real papers of its subject (only the main topic of each question part). It adds up to 0.35 to the score, so topics with many exam marks come first, and every topic still gets its first session in time.
 - **Updating:** `refresh()` runs once a day, for today up to the end of next week. It only replaces sessions that the app chose and nobody touched.
 - **Doing a session:** it is a normal session with `plan: <id>`. `record()` counts it like any other, and `toPlan()` tells the planner. A finished round of flashcards and a finished mock tick off their session for today too. A session that is ticked off by hand adds no results.
 
@@ -70,6 +71,7 @@ See `docs/CSHARP.md`.
 ## Real past papers
 
 - **Grade boundaries:** `js/core/boundaries.js` has the official boundaries of each paper, from the PDFs of Pearson and AQA. The specimen papers have none, and Pearson gave no A* for single papers in 2019 and 2020. A grade is shown only when all the marks are typed in.
+- **Practise these now:** `lostItems()` in the planner core makes a session of about 30 minutes from the five topics with the most lost marks that are switched on.
 - **Timer:** `js/core/paperclock.js` and the page `#/paperclock`. `state.paperClock` is only on this device, not in the backup or the account. The end is worked out from the start, so the clock goes on when the app is closed. A break of more than a minute means that the paper does not count as done in exam time.
 `js/core/papers.js` (rules) and `js/ui/papers.js` (pages `#/papers` and `#/paper?id=`). One paper has a row for each question: number, topic, marks available, marks won and the reason for lost marks. Only finished rows count. `evidence()` in `js/core/plan.js` adds them to the answers from the app, so they count for the strength of a topic, mastery, the plan (reason "x of y marks lost in real papers") and, for a whole paper in exam time, readiness. The app does not contain any real exam questions, only links to the exam boards.
 
@@ -77,6 +79,9 @@ See `docs/CSHARP.md`.
 - **Where the data is from:** numbers and marks were read from the question papers and checked against the total of each paper. The topics were chosen by reading each question. A teacher has not checked them.
 - **Not in the list:** summer 2026 (only for teachers for now), and AQA 2017 to 2019 (no longer public). The specimen papers of Pearson are not in it.
 - **To add a paper:** add a line to `LIST` and run the unit tests. They check the marks, the topics, the question numbers and that the links go to the exam boards. The tests do not open the links. They were all opened on 31 December 2026.
+
+## Large data set
+`js/topics/lds.js`: 9 kinds of question, 11 with their versions, on the weather data of Maths Paper 3, in the topics 1.1, 2.2, 2.3 and 2.4. They start from the card on the Practice page and also come up like all others. The facts are from Pearson's file (read on 1 January 2027). The numbers are made up in the style of the data, and the questions say so. The data itself is Crown copyright and is not in the app.
 
 ## Private exam file
 Practice for a real Skeleton Program, which must not be public. See `docs/EXAM-FILE.md`.

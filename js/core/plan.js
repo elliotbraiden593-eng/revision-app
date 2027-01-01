@@ -3,6 +3,7 @@ import { CATALOGUE, SUBJECTS, TOPICS, ALL_TOPICS, build } from './registry.js';
 import { randomSeed } from './rng.js';
 import { dueReviews } from './schedule.js';
 import { paperResults } from './paperrows.js';
+import { worth } from './pastpapers.js';
 
 const key = c => `${c.typeId}|${c.variantId}|${c.contextId}`;
 export const minutes = c => Math.max(1, Math.round(c.marks * SUBJECTS[c.subject].minPerMark));
@@ -13,16 +14,16 @@ export function available(state) {
 }
 /** Every result that says something about a topic, oldest first: the answers in the app, and the questions of real past papers. */
 export function evidence(state) { const l = state.attempts || [], r = paperResults(state.papers); return r.length ? [...l, ...r].sort((a, b) => a.at - b.at) : l; }
-/** Score per topic: marks won / marks tried, most recent attempts counting more. */
+const FADE = 0.85;
+/** Score per topic: marks won / marks tried, the most recent answers on that topic counting more. Answers on other topics change nothing. */
 export function topicStats(state) {
   const out = {};
   for (const k of Object.keys(TOPICS)) out[k] = { topic: k, tries: 0, got: 0, max: 0, w: 0, s: 0 };
-  const list = evidence(state);
-  list.forEach((a, i) => {
-    const o = out[a.topic]; if (!o) return;
-    const w = Math.pow(0.93, list.length - 1 - i);
-    o.tries++; o.got += a.score; o.max += a.marks; o.w += w * a.marks; o.s += w * a.score * (a.hints >= 3 ? 0.8 : 1);
-  });
+  for (const a of evidence(state)) {
+    const o = out[a.topic]; if (!o) continue;
+    o.w *= FADE; o.s *= FADE; // each new answer on the topic makes the older ones count a little less
+    o.tries++; o.got += a.score; o.max += a.marks; o.w += a.marks; o.s += a.score * (a.hints >= 3 ? 0.8 : 1);
+  }
   for (const o of Object.values(out)) o.strength = o.tries ? o.s / o.w : null;
   return out;
 }
@@ -71,7 +72,7 @@ export function whatNow(state, now = Date.now(), budget = 20, rand = Math.random
   const pool = available(state), items = dueItems(state, now, budget * 0.7, pool), why = []; let t = items.reduce((n, c) => n + minutes(c), 0);
   if (items.length) why.push(`${items.length} mistake${items.length > 1 ? 's' : ''} due for another go`);
   const stats = topicStats(state), names = [];
-  const topics = [...new Set(pool.map(c => c.topic))].map(k => ({ k, p: (stats[k].strength ?? 0.45) + Math.min(stats[k].tries, 6) * 0.02 + rand() * 0.12 })).sort((a, b) => a.p - b.p);
+  const topics = [...new Set(pool.map(c => c.topic))].map(k => ({ k, p: (stats[k].strength ?? 0.45) + Math.min(stats[k].tries, 6) * 0.02 - worth(k).size * 0.15 + rand() * 0.12 })).sort((a, b) => a.p - b.p);
   const lastSubject = []; 
   for (let round = 0; round < 4 && t < budget - 1; round++) for (const { k } of topics) {
     if (round === 0 && lastSubject.filter(s => s === TOPICS[k].subject).length >= 1) continue; // mix subjects first

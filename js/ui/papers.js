@@ -2,7 +2,7 @@
 import { h, btn, mins, plural, dialog, toast } from './dom.js';
 import { state, save } from './store.js';
 import { SUBJECTS, TOPICS } from '../core/registry.js';
-import { PAPERS } from '../core/plan.js';
+import { PAPERS, realise } from '../core/plan.js';
 import { REASONS, lostByReason } from '../core/mistakes.js';
 import { dateOf, timeOf, isDate } from '../core/planner.js';
 import { topicOptions } from './cards.js';
@@ -11,7 +11,8 @@ import * as P from '../core/papers.js';
 import { PAST, pastPaper, pastRows } from '../core/pastpapers.js';
 import { GRADES, boundariesOf, gradeFor } from '../core/boundaries.js';
 import * as C from '../core/paperclock.js';
-import { pastBegun, pastDone } from '../core/planner.js';
+import { pastBegun, pastDone, lostItems } from '../core/planner.js';
+import { start } from './session.js';
 const said = d => new Date(timeOf(d)).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }), pct = (a, b) => (b ? `${Math.round(a / b * 100)}%` : '–');
 const field = (id, label, el, cls = '') => h('div', { class: `field ${cls}` }, h('label', { for: id }, label), el);
 /** Saves, and lets the planner use the new marks the next time it is opened. */
@@ -21,8 +22,9 @@ const where = [['Maths and Further Maths: papers at Pearson', 'https://qualifica
 /** Marks lost in each topic, with the next step for it. */
 function topicList(list, most = 10) {
   const l = P.byTopic(list).filter(x => x.lost), off = new Set(state.notTaught); if (!l.length) return null;
-  return h('ul', { class: 'plain losttopics' }, l.slice(0, most).map(x => h('li', {}, h('div', { class: 'what' }, h('b', {}, `${TOPICS[x.topic].ref} ${TOPICS[x.topic].name}`), h('span', { class: 'muted' }, `${plural(x.lost, 'mark')} lost of ${x.max}${off.has(x.topic) ? '. This topic is switched off, so it is not in your plan' : ''}`)),
-    h('div', { class: 'row' }, learnLink(x.topic), off.has(x.topic) ? btn('Turn on', async e => { state.notTaught = state.notTaught.filter(k => k !== x.topic); state.planner.made = ''; await save(); e.target.replaceWith(h('a', { class: 'btn small', href: `#/practice?topic=${encodeURIComponent(x.topic)}` }, 'Practise')); toast('This topic is now in your practice and your plan.'); }, 'small', { 'aria-label': `Turn on: ${TOPICS[x.topic].name}` }) : h('a', { class: 'btn small', href: `#/practice?topic=${encodeURIComponent(x.topic)}`, 'aria-label': `Practise: ${TOPICS[x.topic].name}` }, 'Practise')))));
+  const go = async () => { const qs = realise(lostItems(state, l)); if (!qs.length) return toast('These topics are all switched off. You can turn them on here or in Topics.'); await start('Marks you lost', qs); };
+  return [l.some(x => !off.has(x.topic)) ? h('div', { class: 'row' }, btn('Practise these now', go, 'primary'), h('span', { class: 'muted' }, 'About 30 minutes on the topics with the most lost marks')) : null, h('ul', { class: 'plain losttopics' }, l.slice(0, most).map(x => h('li', {}, h('div', { class: 'what' }, h('b', {}, `${TOPICS[x.topic].ref} ${TOPICS[x.topic].name}`), h('span', { class: 'muted' }, `${plural(x.lost, 'mark')} lost of ${x.max}${off.has(x.topic) ? '. This topic is switched off, so it is not in your plan' : ''}`)),
+    h('div', { class: 'row' }, learnLink(x.topic), off.has(x.topic) ? btn('Turn on', async e => { state.notTaught = state.notTaught.filter(k => k !== x.topic); state.planner.made = ''; await save(); e.target.replaceWith(h('a', { class: 'btn small', href: `#/practice?topic=${encodeURIComponent(x.topic)}` }, 'Practise')); toast('This topic is now in your practice and your plan.'); }, 'small', { 'aria-label': `Turn on: ${TOPICS[x.topic].name}` }) : h('a', { class: 'btn small', href: `#/practice?topic=${encodeURIComponent(x.topic)}`, 'aria-label': `Practise: ${TOPICS[x.topic].name}` }, 'Practise')))))];
 }
 function reasonList(list) {
   const r = lostByReason(P.losses(list)), rows = r.rows.filter(x => x.marks).sort((a, b) => b.marks - a.marks); if (!rows.length) return null;
