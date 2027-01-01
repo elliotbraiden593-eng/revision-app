@@ -3,3 +3,7 @@ bin/
 obj/
 supabase/.temp/
 supabase/.branches/
+
+# Private exam files must never be in this public repository (see docs/EXAM-FILE.md)
+*Skeleton*20*.json
+*Skeleton*20*.cs

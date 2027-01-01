@@ -40,6 +40,7 @@ Status: approved. Every topic in the checklist is built, with at least three que
 - **Reports** from "Report this question" are saved on the device with the question's type and seed, and go into the export file so the exact question can be rebuilt and fixed.
 
 - **Real past papers** (added December 2026): the owner types in the marks and the reasons. Lost marks lead the plan. All 66 papers that are public are in a list, with links to the official question papers and mark schemes and with the questions, marks and topics filled in. No real exam questions are stored.
+- **Private exam file** (added January 2027): practice for the real Skeleton Program, loaded by the user and only kept on the device. Nothing from AQA is in the app or in this repository.
 - **Learn it** (added December 2026): every topic that starts switched off has a page with the key idea, one full example and three easy questions. The texts are our own and have not been checked by a teacher; the page says so.
 
 ## 3. How questions are counted

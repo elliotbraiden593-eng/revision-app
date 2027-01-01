@@ -72,6 +72,9 @@ See `docs/CSHARP.md`.
 - **Not in the list:** summer 2026 (only for teachers for now), and AQA 2017 to 2019 (no longer public). The specimen papers of Pearson are not in it.
 - **To add a paper:** add a line to `LIST` and run the unit tests. They check the marks, the topics, the question numbers and that the links go to the exam boards. The tests do not open the links. They were all opened on 31 December 2026.
 
+## Private exam file
+Practice for a real Skeleton Program, which must not be public. See `docs/EXAM-FILE.md`.
+
 ## Learn it pages
 One page for each of the 157 topics that start switched off (`#/learn`, `#/lesson?topic=`). Each has the key idea, a common mistake, an example made by a question generator, and three easy questions. 31 examples from Computer Science also have steps that were written by hand. They belong to one version of the example: the topic line in `js/learn/` ends with a mark of that version, and a test fails if the generator changes. The three questions count like all others, but a topic is only turned on by the user.
 

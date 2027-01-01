@@ -1,6 +1,7 @@
 // C# practice: the list of exercises (#/code) and one exercise with its editor, console, tests, hints and solution (#/exercise?id=...).
 import { h, btn, mins, plural, dialog, toast } from './dom.js';
-import { state, save } from './store.js';
+import { state, save as saveState, examLog, saveExam } from './store.js';
+import { examTask, nextTask, examCard, kindOf } from './exam.js';
 import { TOPICS } from '../core/registry.js';
 import * as K from '../core/code.js';
 import { codeDone } from '../core/planner.js';
@@ -9,7 +10,7 @@ import { main as program } from '../code/kit.js';
 import * as R from '../run/csharp.js';
 
 const SCRATCH = { id: 'scratch', kind: 'own', title: 'Your own program', task: 'Write and run any C# program here. It is saved on its own, and nothing is marked.', start: program('Console.Write("What is your name? ");\nstring name = Console.ReadLine();\nConsole.WriteLine("Hello " + name + "!");') };
-const href = ex => `#/exercise?id=${ex.id}`, saved = ex => state.code[ex.id] || null, pre = (s, cls = '') => h('pre', { class: cls, tabIndex: 0 }, s), html = (s, cls, tag = 'div') => h(tag, { class: cls, html: s });
+const href = ex => `#/exercise?id=${ex.id}`, bag = ex => (ex.exam ? examLog.tasks : state.code), saved = ex => bag(ex)[ex.id] || null, pre = (s, cls = '') => h('pre', { class: cls, tabIndex: 0 }, s), html = (s, cls, tag = 'div') => h(tag, { class: cls, html: s });
 const FAIL = { old: 'This browser is too old to run C#. Update it, or use another browser.', offline: 'C# is not on this device yet, and it could not be downloaded. Connect to the internet and try again.', changed: 'A newer version of the app is ready. Close the app, open it again, and choose Update.', start: 'C# could not start. Close some other tabs and try again.' };
 const solved = () => K.EXERCISES.filter(x => saved(x)?.done).length;
 /** One line for the cards on other pages. */
@@ -18,6 +19,9 @@ export const codeCard = topic => { const t = topic && K.EXERCISES.some(x => x.to
 const areaBars = () => h('ul', { class: 'plain areabars' }, K.summary(state.code).map(a => h('li', {}, h('a', { href: `#/code?area=${a.area}` }, a.name), h('progress', { max: a.all, value: a.done, 'aria-hidden': 'true' }), h('span', { class: 'muted' }, `${a.done} of ${a.all}`))));
 /** The part on the Progress page. */
 export function codeSection(subject) { if ((subject && subject !== 'cs') || !Object.keys(state.code).some(k => k !== 'scratch')) return ''; return h('section', {}, h('h2', {}, 'C# exercises'), h('p', {}, `${solved()} of ${K.EXERCISES.length} solved.`), areaBars()); }
+
+/** The changes of a solution. In a changed part, + is a new line and - is a line that goes. */
+const changesOf = ex => { const signs = c => /^[+-]/m.test(c) && c.split('\n').every(l => /^([ +-]|$)/.test(l)), any = ex.show.some(([, c]) => signs(c)); return [any ? h('p', { class: 'muted' }, 'Lines with + are new. Lines with − are taken out. The others are there to show you the place.') : null, ex.show.map(([say, c]) => [html(say), signs(c) ? h('pre', { class: 'code diff', tabIndex: 0 }, c.split('\n').map(l => h('span', { class: l[0] === '+' ? 'new' : l[0] === '-' ? 'old' : '' }, `${l.replace(/^-/, '−')}\n`))) : pre(c, 'code')])]; };
 
 // The list ----------
 let F = { area: '', kind: '', level: 0, show: '', topic: '' };
@@ -33,7 +37,7 @@ export function codePage(main, query = new URLSearchParams()) {
   const topics = [...new Set(K.EXERCISES.map(x => x.topic))].filter(t => TOPICS[t]).sort((a, b) => TOPICS[a].ref.localeCompare(TOPICS[b].ref, 'en', { numeric: true }));
   draw(); main.replaceChildren(h('h1', { tabIndex: -1 }, 'C# programming'), h('p', { class: 'lead' }, 'Write real C# programs, run them, and check them with tests. Everything runs on this device.'),
     h('section', { class: 'card' }, h('div', { class: 'row between' }, h('h2', {}, 'Your exercises'), h('span', {}, h('b', {}, `${n} of ${K.EXERCISES.length}`), ' solved')), h('progress', { max: K.EXERCISES.length, value: n, 'aria-label': 'Exercises solved' }),
-      h('div', { class: 'row' }, next ? h('a', { class: 'btn primary', href: href(next) }, `${K.status(saved(next)) === 'started' ? 'Continue' : 'Next'}: ${next.title}`) : h('p', {}, 'You have finished every exercise.'), h('a', { class: 'btn', href: href(SCRATCH) }, 'Write your own program')), offlineBox()),
+      h('div', { class: 'row' }, next ? h('a', { class: 'btn primary', href: href(next) }, `${K.status(saved(next)) === 'started' ? 'Continue' : 'Next'}: ${next.title}`) : h('p', {}, 'You have finished every exercise.'), h('a', { class: 'btn', href: href(SCRATCH) }, 'Write your own program')), offlineBox()), examCard(),
     h('div', { class: 'filters tight five' }, sel('c-area', 'Topic', [['', 'All topics'], ...Object.entries(K.AREAS)], 'area'), sel('c-kind', 'Type', [['', 'All types'], ...Object.entries(K.KINDS)], 'kind'), sel('c-level', 'Difficulty', [[0, 'Any'], ...K.LEVELS.slice(1).map((l, i) => [i + 1, l])], 'level'), sel('c-show', 'Show', [['', 'All'], ['left', 'Not solved'], ['done', 'Solved']], 'show'), sel('c-topic', 'AQA point', [['', 'All points'], ...topics.map(t => [t, `${TOPICS[t].ref} ${TOPICS[t].name}`])], 'topic')), count, listBox);
 }
 /** Is C# on this device, and a button to download it. */
@@ -49,18 +53,19 @@ let page = null;
 export function leaveCode() { page?.(); page = null; }
 const SYMBOLS = ['{', '}', '(', ')', '[', ']', ';', '"', '=', '<', '>', '+', '-', '!', '&', '|', '_', ':'];
 export function exercisePage(main, query) {
-  const ex = query.get('id') === 'scratch' ? SCRATCH : K.byId[query.get('id')]; if (!ex) return codePage(main);
+  const ex = query.get('id') === 'scratch' ? SCRATCH : K.byId[query.get('id')] || examTask(query.get('id')); if (!ex) return codePage(main);
   const own = ex === SCRATCH, code = own || K.isProgram(ex); let since = Date.now(), closed = false, ed = null, timer = 0, halt = () => {};
-  const rec = () => (state.code[ex.id] ||= { at: Date.now() }), touch = x => Object.assign(rec(), x, { at: Date.now() }), time = () => { if (own) return; if (!state.code[ex.id]) return; const s = Math.round(Math.min(900, (Date.now() - since) / 1000)); if (!s) return; since = Date.now(); state.code[ex.id].sec = (state.code[ex.id].sec || 0) + s; };
+  const save = () => { if (ex.exam) saveExam(); return saveState(); };
+  const rec = () => (bag(ex)[ex.id] ||= { at: Date.now() }), touch = x => Object.assign(rec(), x, { at: Date.now() }), time = () => { if (own) return; if (!saved(ex)) return; const s = Math.round(Math.min(900, (Date.now() - since) / 1000)); if (!s) return; since = Date.now(); rec().sec = (rec().sec || 0) + s; };
   const help = h('div', { class: 'exhelp' }), work = h('div', { class: 'exwork' }), result = h('div', { class: 'exresult', 'aria-live': 'polite' });
   const tag = (x, cls) => h('span', { class: cls }, x);
-  const task = h('div', { class: 'extask' }, h('a', { href: '#/code' }, '← All exercises'), h('h1', { tabIndex: -1 }, ex.title), own ? null : h('div', { class: 'tags' }, tag(K.KINDS[ex.kind], 'tag'), tag(K.AREAS[ex.area]), tag(K.LEVELS[ex.level]), tag(plural(ex.marks, 'mark')), tag(`about ${mins(ex.minutes)}`), tag(`${TOPICS[ex.topic].ref} ${TOPICS[ex.topic].name}`)), html(ex.task, 'stem'),
-    Object.entries(ex.files || {}).map(([f, s]) => h('div', {}, h('p', { class: 'muted' }, `The file ${f}:`), pre(s))), code && !own ? examples() : null);
+  const task = h('div', { class: 'extask' }, h('a', { href: ex.exam ? '#/exam' : '#/code' }, ex.exam ? '← Skeleton Program' : '← All exercises'), h('h1', { tabIndex: -1 }, ex.title), own ? null : h('div', { class: 'tags' }, tag(ex.exam ? kindOf(ex) : K.KINDS[ex.kind], 'tag'), ex.exam ? null : tag(K.AREAS[ex.area]), tag(K.LEVELS[ex.level]), tag(plural(ex.marks, 'mark')), tag(`about ${mins(ex.minutes)}`), tag(`${TOPICS[ex.topic].ref} ${TOPICS[ex.topic].name}`)), html(ex.task, 'stem'),
+    ex.exam ? null : Object.entries(ex.files || {}).map(([f, s]) => h('div', {}, h('p', { class: 'muted' }, `The file ${f}:`), pre(s))), code && !own ? examples() : null);
   main.replaceChildren(h('div', { class: 'ex' }, task, work, help));
 
   // Results and marks
   const log = share => { const r = rec(); if (r.log) return; const now = Date.now(), got = share === null ? K.score(ex, r) : share >= 1 ? ex.marks : Math.min(ex.marks - 1, Math.floor(ex.marks * share)); r.log = now; state.attempts.push({ at: now, topic: ex.topic, typeId: K.typeId(ex), variantId: 'c', contextId: 'plain', level: ex.level, marks: ex.marks, score: got, hints: r.hints || 0, sec: r.sec || 0, mode: 'code' }); codeDone(state.planner, { marks: ex.marks, score: got, sec: r.sec || 0 }, now); };
-  const done = () => { const off = new Set(state.notTaught), n = K.nextUp(state.code, t => !off.has(t), ex.id); return h('div', { class: 'solvednote' }, html(ex.note), h('div', { class: 'row' }, n ? h('a', { class: 'btn primary', href: href(n) }, `Next: ${n.title}`) : null, h('a', { class: 'btn', href: '#/code' }, 'All exercises'))); };
+  const done = () => { const off = new Set(state.notTaught), n = ex.exam ? nextTask(ex.id) : K.nextUp(state.code, t => !off.has(t), ex.id); return h('div', { class: 'solvednote' }, html(ex.note), h('div', { class: 'row' }, n ? h('a', { class: 'btn primary', href: href(n) }, `Next: ${n.title}`) : null, h('a', { class: 'btn', href: ex.exam ? '#/exam' : '#/code' }, ex.exam ? 'All tasks' : 'All exercises'))); };
   const answer = (cls, bold, text = '') => h('p', { class: `verdict ${cls}` }, h('b', {}, bold), text ? ` ${text}` : '');
 
   // Hints, worked example and solution
@@ -68,14 +73,14 @@ export function exercisePage(main, query) {
   const drawHelp = focus => {
     if (own) return; const r = saved(ex), n = r?.hints || 0, e = K.EXAMPLES[ex.area], ok = K.mayShow(ex, r);
     help.replaceChildren(...[h('h2', {}, 'Help'), h('div', { class: 'hints', 'aria-live': 'polite' }, ex.hints.slice(0, n).map((t, k) => h('div', { class: 'hint', tabIndex: -1 }, h('b', {}, `Hint ${k + 1}. `), html(t, '', 'span')))),
-      h('div', { class: 'row' }, n < 3 ? btn(`Hint ${n + 1} of 3`, () => { touch({ hints: n + 1 }); save(); drawHelp('.hint:last-child'); }) : null, btn(example ? 'Hide the worked example' : 'Worked example', () => { example = !example; drawHelp('[data-b=example]'); }, '', { 'aria-expanded': String(example), 'data-b': 'example' }),
+      h('div', { class: 'row' }, n < 3 ? btn(`Hint ${n + 1} of 3`, () => { touch({ hints: n + 1 }); save(); drawHelp('.hint:last-child'); }) : null, !e ? null : btn(example ? 'Hide the worked example' : 'Worked example', () => { example = !example; drawHelp('[data-b=example]'); }, '', { 'aria-expanded': String(example), 'data-b': 'example' }),
         btn(solution ? 'Hide the solution' : 'Solution', () => { if (solution || r?.done || r?.shown) { solution = !solution; return drawHelp('[data-b=solution]'); } openSolution(); }, '', { 'aria-expanded': String(solution), 'data-b': 'solution', disabled: !ok })),
       ok ? null : h('p', { class: 'muted' }, 'The solution opens after you have checked your answer twice, or after all three hints.'),
       example ? h('section', { class: 'card worked' }, h('h3', {}, `Worked example: ${e.title}`), html(e.text), pre(e.code, 'code'), h('p', { class: 'muted' }, e.in.length ? `It prints this when you type ${e.in.join(', ')}:` : 'It prints:'), pre(e.out.trimEnd())) : null, solution ? showSolution() : null].filter(Boolean));
     if (focus) help.querySelector(focus)?.focus({ preventScroll: focus.startsWith('[') });
   };
   const openSolution = () => { const r = rec(), part = r.of ? ` Right now that is ${r.best || 0} of ${r.of}.` : ''; dialog('Open the solution?', h('p', {}, `You have not solved this yet. If you open the solution, this exercise counts with your best result so far.${part} You can still go on with it afterwards.`), [['Keep trying'], ['Open it', () => { touch({ shown: Date.now() }); time(); log(null); save(); solution = true; drawHelp('.solutionbox'); }, 'primary']]); };
-  const showSolution = () => h('section', { class: 'card worked solutionbox', tabIndex: -1 }, h('h3', {}, ex.kind === 'predict' ? 'What it prints' : ex.kind === 'trace' ? 'The finished table' : 'One possible solution'), ex.kind === 'predict' ? pre(ex.out.trimEnd()) : ex.kind === 'trace' ? h('div', { class: 'scroller' }, h('table', { class: 'grid mono' }, h('thead', {}, h('tr', {}, ex.cols.map(c => h('th', {}, c)))), h('tbody', {}, ex.rows.map(r => h('tr', {}, r.map(c => h('td', {}, c))))))) : pre(ex.sol, 'code'), html(ex.note), code ? h('p', { class: 'muted' }, 'There are often several good programs. Yours is right if it passes all tests.') : null);
+  const showSolution = () => h('section', { class: 'card worked solutionbox', tabIndex: -1 }, h('h3', {}, ex.kind === 'predict' ? 'What it prints' : ex.kind === 'trace' ? 'The finished table' : 'One possible solution'), ex.kind === 'predict' ? pre(ex.out.trimEnd()) : ex.kind === 'trace' ? h('div', { class: 'scroller' }, h('table', { class: 'grid mono' }, h('thead', {}, h('tr', {}, ex.cols.map(c => h('th', {}, c)))), h('tbody', {}, ex.rows.map(r => h('tr', {}, r.map(c => h('td', {}, c))))))) : ex.show ? changesOf(ex) : pre(ex.sol, 'code'), html(ex.note), code ? h('p', { class: 'muted' }, 'There are often several good programs. Yours is right if it passes all tests.') : null);
 
   // Saving
   const keep = () => { clearTimeout(timer); timer = 0; if (ed) { const text = ed.text, r = saved(ex); if (text !== (r?.text ?? ex.start)) { if (text.length > K.MAX) return toast('This program is too long to be saved.'); touch({ text }); if (text === ex.start) delete rec().text; } } time(); return save(); };
@@ -87,7 +92,7 @@ export function exercisePage(main, query) {
   /** What the tests do, before anything is checked. Hidden ones are only counted. */
   function examples() {
     const seen = ex.tests.filter(t => !t.hide), rest = ex.tests.length - seen.length, io = seen.filter(t => !t.run);
-    return h('div', { class: 'examples' }, h('h2', {}, io.length ? 'Examples' : 'Tests'), io.length ? h('div', { class: 'scroller' }, h('table', { class: 'data' }, h('thead', {}, h('tr', {}, h('th', {}, 'You type'), h('th', {}, 'It should print'))), h('tbody', {}, io.map(t => h('tr', {}, h('td', {}, h('pre', {}, [...Object.entries(t.files || {}).map(([f, s]) => `${f} holds:\n${s.trimEnd() || '(nothing)'}`), ...(t.in || []).map(x => x || '(an empty line)')].join('\n') || '(nothing)')), h('td', {}, h('pre', {}, want(t)))))))) : null,
+    return h('div', { class: 'examples' }, h('h2', {}, io.length ? 'Examples' : 'Tests'), io.length ? h('div', { class: 'scroller' }, h('table', { class: 'data' }, h('thead', {}, h('tr', {}, h('th', {}, 'You type'), h('th', {}, 'It should print'))), h('tbody', {}, io.map(t => h('tr', {}, h('td', {}, h('pre', {}, [...Object.entries(t.files || {}).map(([f, s]) => `${f} holds:\n${s.trimEnd() || '(nothing)'}`), ...((t.in || []).length > 6 ? [`${Object.keys(t.files || {}).length ? '\nYou type: ' : ''}${t.in.map(x => x || '(an empty line)').join(', ')}`] : (t.in || []).map(x => x || '(an empty line)'))].join('\n') || '(nothing)')), h('td', {}, h('pre', {}, want(t)))))))) : null,
       seen.some(t => t.run) ? h('ul', {}, seen.filter(t => t.run).map(t => h('li', {}, t.want ? [h('code', {}, t.name), ' gives ', h('code', {}, t.want)] : t.name))) : null, h('p', { class: 'muted' }, `Your program is also checked with ${plural(rest, 'hidden test')}, for example with unusual values.${io.some(t => t.has) ? ' You may add your own words to the output.' : ''}`));
   }
   function want(t) { return t.out !== undefined ? t.out.trimEnd() || '(nothing)' : [...(t.has || []), ...Object.entries(t.left || {}).map(([f, s]) => `${f} then holds:\n${s.trimEnd() || '(nothing)'}`)].join('\n') || '(nothing)'; }
