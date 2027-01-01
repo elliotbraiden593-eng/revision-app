@@ -90,5 +90,5 @@ See `docs/ACCOUNTS.md`. Without an account none of it runs.
   - Enough: `1 - e^(-marks/20)`. Even: 0.85 to 1, from the last six questions. Recent: full for 14 days, then down to 0.7 after 120 days.
   - Foundation questions alone reach 55 at most, and Standard ones 75.
   - Groups: Learning, Developing from 40, Strong from 65, Mastered from 85. Mastered also needs 8 questions, 3 of them Exam-style or harder, on 2 different days.
-- **Readiness (0 to 100) of a subject** = 60% average mastery of all its topics (0 if not started), 15% share of topics practised, 25% average of the last three mocks in Exam mode (0 if there are none). It appears after 20 questions. The page says that it is not a grade and not a prediction.
+- **Readiness (0 to 100) of a subject** = 60% average mastery of all its topics (0 if not started), 15% share of topics practised, 25% average of the last three mocks in Exam mode (0 if there are none). A* mocks (`top: true`) do not count here. It appears after 20 questions. The page says that it is not a grade and not a prediction.
 - **Colours:** the three subject colours and the four steps of mastery were checked for colour blindness and contrast in both themes. Every chart also has a table.

@@ -70,13 +70,14 @@ export function bestAndWeakest(M, subject, n = 5) { const l = Object.values(M).f
 
 // Mocks and readiness ----------
 export const paperOf = m => PAPERS.find(p => p.name === m.title) || null;
-/** Scores of all finished mocks, oldest first. f: { subject, days, practice } */
-export const mockScores = (state, f = {}, now = Date.now()) => state.scores.filter(m => m.marked && m.max > 0 && (!f.subject || paperOf(m)?.subject === f.subject) && (f.practice === undefined || m.practice === f.practice) && (!f.days || m.at >= addDays(now, 1 - f.days))).sort((a, b) => a.at - b.at);
+/** Scores of all finished mocks, oldest first. f: { subject, days, practice, top }. top: the mocks with only A* questions. */
+export const mockScores = (state, f = {}, now = Date.now()) => state.scores.filter(m => m.marked && m.max > 0 && (!f.subject || paperOf(m)?.subject === f.subject) && (f.practice === undefined || m.practice === f.practice) && (f.top === undefined || !!m.top === f.top) && (!f.days || m.at >= addDays(now, 1 - f.days))).sort((a, b) => a.at - b.at);
 export const ENOUGH = 20; // questions in a subject before it gets a readiness score
 /** An indication of how ready a subject is, from 0 to 100, and never a grade: 60% is the average mastery of all its specification points
- *  (0 for the ones not started), 15% is how many of them were practised, and 25% is the average of the last three mocks in Exam mode and real papers in exam time. */
+ *  (0 for the ones not started), 15% is how many of them were practised, and 25% is the average of the last three mocks in Exam mode and real papers in exam time.
+ *  Mocks with only A* questions are harder than a real paper, so they do not count here. */
 export function readiness(state, subject, M = mastery(state), now = Date.now()) {
-  const l = Object.values(M).filter(m => TOPICS[m.topic].subject === subject), n = of(state.attempts, subject).length, started = l.filter(m => m.tries).length, mocks = [...mockScores(state, { subject, practice: false }, now), ...scored(state.papers || [], { subject, timed: true })].sort((a, b) => a.at - b.at).slice(-3);
+  const l = Object.values(M).filter(m => TOPICS[m.topic].subject === subject), n = of(state.attempts, subject).length, started = l.filter(m => m.tries).length, mocks = [...mockScores(state, { subject, practice: false, top: false }, now), ...scored(state.papers || [], { subject, timed: true })].sort((a, b) => a.at - b.at).slice(-3);
   const know = l.reduce((t, m) => t + m.value, 0) / l.length / 100, cover = started / l.length, mock = mocks.length ? mocks.reduce((t, m) => t + m.got / m.max, 0) / mocks.length : null;
   return { subject, n, missing: Math.max(0, ENOUGH - n), started, all: l.length, know, cover, mock, mocks: mocks.length, value: n >= ENOUGH ? Math.round(100 * (0.6 * know + 0.15 * cover + 0.25 * (mock ?? 0))) : null };
 }

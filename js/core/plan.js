@@ -105,10 +105,12 @@ export const PAPERS = [
 export function coverage(state, paper, all) { const off = new Set(all ? [] : state.notTaught || []), t = [...new Set(paper.sections.flatMap(x => x.topics))]; return { on: t.filter(k => TOPICS[k] && !off.has(k)).length, total: t.length }; }
 /** A long question, like the ones that carry most of the marks in the real papers. */
 export const LONG = 8;
-/** Choose questions adding to exactly `target` marks, with as many different types as possible. The first `long` of them are long questions on different topics, if there are enough. At most two are essays. */
-export function exactMarks(pool, target, rand = Math.random, long = 0) {
+/** The level of the A* questions. */
+export const TOP = 4;
+/** Choose questions adding to exactly `target` marks, with as many different types as possible. `top` puts the A* questions first. The first `long` of them are long questions on different topics, if there are enough. At most two are essays. */
+export function exactMarks(pool, target, rand = Math.random, long = 0, top = false) {
   for (let go = 0; go < 60; go++) {
-    const order = pool.map(c => ({ c, r: rand() - (c.level >= 3 ? 0.25 : 0) + (c.theory ? 0.1 : 0) })).sort((a, b) => a.r - b.r).map(x => x.c), out = [], types = {}, vars = new Set(), first = new Set(), essays = { n: 0 }, essay = c => c.theory && !c.section && c.marks >= LONG; let left = target;
+    const order = pool.map(c => ({ c, r: rand() - (c.level >= 3 ? 0.25 : 0) - (top && c.level >= TOP ? 2 : 0) + (c.theory ? 0.1 : 0) })).sort((a, b) => a.r - b.r).map(x => x.c), out = [], types = {}, vars = new Set(), first = new Set(), essays = { n: 0 }, essay = c => c.theory && !c.section && c.marks >= LONG; let left = target;
     for (const c of order) { if (out.length >= long) break; if (c.marks < LONG || c.marks > left * .6 || types[c.typeId] || first.has(c.topic) || (essay(c) && essays.n > 1)) continue; if (essay(c)) essays.n++; out.push(c); first.add(c.topic); vars.add(`${c.typeId}|${c.variantId}`); types[c.typeId] = 1; left -= c.marks; }
     for (let cap = 1; cap <= 4 && left; cap++) for (const c of order) {
       const vk = `${c.typeId}|${c.variantId}`;
@@ -122,21 +124,25 @@ export function exactMarks(pool, target, rand = Math.random, long = 0) {
   }
   return null;
 }
-/** Build a mock. Sections with no questions yet are left out and the time is cut to match. */
-export function mock(state, paperId, rand = Math.random, all = false) {
+/** Build a mock. Sections with no questions yet are left out and the time is cut to match.
+ *  With `top` every question is an A* question. A section that does not have enough of them is filled up with Exam-style ones, and `filled` names it. */
+export function mock(state, paperId, rand = Math.random, all = false, top = false) {
   const paper = PAPERS.find(p => p.id === paperId), pool = available(all ? { ...state, notTaught: [] } : state), full = paper.sections.reduce((s, x) => s + x.marks, 0);
   const sections = [], programs = [...new Set(pool.map(c => c.program).filter(Boolean))].map(p => [rand(), p]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
   // Sections C and D ask about the same program, so use one that has enough questions for both.
-  const forSection = (s, prog) => pool.filter(c => s.topics.includes(c.topic) && c.section === s.use && (!c.program || c.program === prog)), uses = paper.sections.filter(s => 'CD'.includes(s.use || '-'));
+  const forSection = (s, prog) => pool.filter(c => s.topics.includes(c.topic) && c.section === s.use && (!c.program || c.program === prog) && (!top || c.level >= TOP - 1)), uses = paper.sections.filter(s => 'CD'.includes(s.use || '-'));
   const program = programs.find(p => uses.every(s => exactMarks(forSection(s, p), s.marks, rand))) ?? programs[0];
   for (const s of paper.sections) {
     // The choice is random and can end in a dead end, so try again a few times.
-    let picked; for (let go = 0; go < 12 && !picked; go++) picked = exactMarks(forSection(s, program), s.marks, rand, s.long);
+    const from = forSection(s, program), best = from.filter(c => c.level >= TOP); let picked;
+    if (top && best.reduce((n, c) => n + c.marks, 0) >= s.marks) for (let go = 0; go < 4 && !picked; go++) picked = exactMarks(best, s.marks, rand, s.long);
+    for (let go = 0; go < 12 && !picked; go++) picked = exactMarks(from, s.marks, rand, s.long, top);
     if (!picked) continue;
     const qs = realise(picked).sort((a, b) => a.level - b.level || a.marks - b.marks);
     if (qs.reduce((n, q) => n + q.marks, 0) === s.marks) sections.push({ name: s.name, marks: s.marks, questions: qs });
   }
   if (!sections.length) return null;
   const marks = sections.reduce((n, s) => n + s.marks, 0);
-  return { paper, sections, marks, minutes: Math.round(paper.minutes * marks / full), complete: marks === full, questions: sections.flatMap(s => s.questions) };
+  const questions = sections.flatMap(s => s.questions), low = s => s.questions.some(q => q.level < TOP);
+  return { paper, sections, marks, minutes: Math.round(paper.minutes * marks / full), complete: marks === full, questions, ...(top ? { top: questions.filter(q => q.level >= TOP).reduce((n, q) => n + q.marks, 0), filled: sections.filter(low).map(s => s.name) } : {}) };
 }
