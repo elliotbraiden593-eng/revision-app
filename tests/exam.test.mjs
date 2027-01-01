@@ -1,6 +1,7 @@
 // The private exam file: what is accepted, and that a file cannot bring in anything except text.
 import test from 'node:test'; import assert from 'node:assert/strict'; import { execFileSync } from 'node:child_process';
 import { readExam, rich, cleanLog, cleanAnswer, askScore, nextOf } from '../js/core/exam.js'; import { sample, PROGRAM } from './exam-sample.mjs';
+import { check } from '../js/core/code.js';
 const read = x => readExam(JSON.stringify(x));
 
 test('exam file: a good file is read', () => { const x = read(sample()); assert.equal(x.asks.length, 2); assert.equal(x.tasks.length, 2); assert.equal(x.program, PROGRAM); assert.equal(x.tasks[0].start, PROGRAM); assert.deepEqual(x.asks.map(a => [a.marks, a.scheme.length, a.topic]), [[2, 2, 'cs:4.1.2.3'], [2, 3, 'cs:4.4.1.4']]); assert.match(x.guide[0].text, /<b>one<\/b>.*<ul><li>it is protected<\/li><li>it starts at 0<\/li><\/ul><pre tabindex="0">Books = 0<\/pre>/s); });
@@ -16,5 +17,8 @@ test('exam file: damaged parts are left out, and nothing unknown comes in', () =
 test('exam file: answers are cleaned, marks have a limit, and the next one goes round', () => {
   assert.equal(cleanAnswer(null), null); const a = cleanAnswer({ text: 'x', ticks: [true, 1, 'true'], got: 99, done: 5, evil: 1 }); assert.deepEqual(a, { text: 'x', ticks: [true, false, false], done: 5, got: 30 }); assert.deepEqual(cleanLog({ asks: { ok1: { text: 'a' }, 'no no': {} }, tasks: { t1: { at: 3, text: 'class' } } }), { asks: { ok1: { text: 'a', ticks: [] } }, tasks: { t1: { at: 3, text: 'class' } } }); assert.deepEqual(cleanLog(undefined), { asks: {}, tasks: {} });
   assert.equal(askScore({ marks: 2 }, [true, true, true]), 2); const l = ['a', 'b', 'c'].map(id => ({ id })), done = d => x => d.includes(x.id); assert.equal(nextOf(l, done(['c']), 'b').id, 'a'); assert.equal(nextOf(l, done(['a'])).id, 'b'); assert.equal(nextOf(l, done(['a', 'c']), 'b'), null);
+});
+test('exam file: a program that does not end gets a helpful message, only here', async () => {
+  const t = read(sample()).tasks[0], go = async what => (what === 'compile' ? { ok: true, diags: [] } : { out: ['Menu\nMenu\n'], error: { type: 'output', text: '', line: 3 }, files: {} }), a = await check(t, t.start, go), b = await check({ ...t, exam: false }, t.start, go); assert.match(a.tests[0].why, /did not end after everything/); assert.equal(a.tests[0].got, 'Menu\nMenu\n'); assert.match(b.tests[0].why, /printed too much/); assert.ok(!b.tests[0].got);
 });
 test('exam file: no real one is in this repository', () => { const list = execFileSync('git', ['ls-files'], { encoding: 'utf8' }).split('\n'); assert.ok(!list.some(f => /skeleton[^/]*20\d\d/i.test(f))); const found = list.filter(f => /\.(js|mjs|cjs|json|md|txt|html|cs)$/.test(f) && !/exam\.test\.mjs$/.test(f)); let hits = ''; try { hits = execFileSync('git', ['grep', '-lE', 'written by the AQA Programmer Team', '--', ...found], { encoding: 'utf8' }); } catch { /* nothing found */ } assert.equal(hits, ''); });

@@ -3,7 +3,7 @@ import { EXERCISES as A, EXAMPLES as A1 } from '../code/basics.js';
 import { EXERCISES as B, EXAMPLES as B1 } from '../code/arrays.js';
 import { EXERCISES as D, EXAMPLES as D1 } from '../code/objects.js';
 import { EXERCISES as E, EXAMPLES as E1 } from '../code/structures.js';
-import { harness, judge, broken, compileError, missingText } from './csharp.js';
+import { harness, judge, printed, broken, compileError, missingText } from './csharp.js';
 
 export const EXAMPLES = { ...A1, ...B1, ...D1, ...E1 };
 export const KINDS = { write: 'Write a program', complete: 'Fill in the gaps', fix: 'Fix the bugs', predict: 'Predict the output', trace: 'Trace table' };
@@ -17,12 +17,14 @@ export const isProgram = ex => !['predict', 'trace'].includes(ex.kind);
 export const typeId = ex => `code:${ex.id}`;
 
 // Checking ----------
+/** A big program with a menu goes on asking when a test has typed everything. Says so, and shows the start of the output, because the usual texts about endless loops would not help. */
+const unfinished = r => (!r.error ? {} : { got: printed(r).replace(/\r/g, '').split('\n').slice(0, 60).join('\n').slice(0, 2500), ...(['time', 'output'].includes(r.error.type) ? { why: 'The program did not end after everything in this test was typed. Maybe a rule works differently from the task, or there is a loop that never ends. Press Run and type the same things to see what happens.' } : {}) });
 /** Runs every test. go(what, message) starts the C# runner. Gives { rules, errors, warnings, missing, tests: [{ ok, why, hide, tip, name, in, got }] }. */
 export async function check(ex, code, go) {
   const rules = broken(ex, code), c = await go('compile', { code, tests: harness(ex.tests) }), warnings = c.diags.filter(d => !d.error && d.file === 'code').map(compileError);
   if (!c.ok) { const all = c.diags.filter(d => d.error), own = all.filter(d => d.file === 'code'); return own.length ? { rules, warnings, errors: own.map(compileError), tests: [] } : { rules, warnings, errors: [], missing: missingText(all), tests: [] }; }
   const tests = [];
-  for (const [i, t] of ex.tests.entries()) { const r = await go('run', { test: t.run ? i : -1, input: t.in || [], more: false, files: t.files || ex.files || {}, ms: 4000 }); tests.push({ ...judge(t, r), hide: !!t.hide, tip: t.tip || '', name: t.name || '', in: t.in }); }
+  for (const [i, t] of ex.tests.entries()) { const r = await go('run', { test: t.run ? i : -1, input: t.in || [], more: false, files: t.files || ex.files || {}, ms: 4000 }); tests.push({ ...judge(t, r), ...(ex.exam && !t.run ? unfinished(r) : {}), hide: !!t.hide, tip: t.tip || '', name: t.name || '', in: t.in }); }
   return { rules, errors: [], warnings, tests };
 }
 /** True if every test passed and no rule is broken. */
