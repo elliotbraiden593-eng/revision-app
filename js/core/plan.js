@@ -124,6 +124,29 @@ export function exactMarks(pool, target, rand = Math.random, long = 0, top = fal
   }
   return null;
 }
+/** How the marks of a normal mock are split over the four levels. An A* needs about 80 to 85% of the marks in the real exams, so about a fifth of a paper is for the best answers only. This is an estimate: the exam boards do not publish a split. */
+export const MIX = { 1: 0.1, 2: 0.3, 3: 0.4, 4: 0.2 };
+/** The marks to aim at for each level. Where a level has too few questions, the other levels share the rest. */
+export function levelMarks(pool, target) {
+  const has = {}, seen = new Set(), want = {}; for (const c of pool) { const k = `${c.typeId}|${c.variantId}`; if (!seen.has(k)) { seen.add(k); has[c.level] = (has[c.level] || 0) + c.marks; } }
+  let left = target, open = Object.keys(MIX).filter(l => has[l]);
+  while (open.length && left > 1e-9) { const all = open.reduce((n, l) => n + MIX[l], 0), share = left; left = 0; for (const l of open) { const w = (want[l] || 0) + share * MIX[l] / all; want[l] = Math.min(w, has[l]); left += w - want[l]; } open = open.filter(l => want[l] < has[l]); }
+  return want;
+}
+/** Questions for a normal mock: exactly `target` marks, close to the split of levels in MIX, with `long` long questions on different topics, and as few repeats of a type as possible. */
+export function mixedMarks(pool, target, rand = Math.random, long = 0) {
+  const want = levelMarks(pool, target), levels = Object.keys(want), essay = c => c.theory && !c.section && c.marks >= LONG; let best = null, off = Infinity;
+  for (let go = 0; go < 60 && off > target * 0.1; go++) {
+    const order = pool.map(c => ({ c, r: rand() + (c.theory ? 0.1 : 0) })).sort((a, b) => a.r - b.r).map(x => x.c), room = { ...want }, out = [], types = {}, vars = new Set(), first = new Set(); let left = target, essays = 0;
+    const fits = (c, cap) => c.marks <= left && left - c.marks !== 1 && !vars.has(`${c.typeId}|${c.variantId}`) && (types[c.typeId] || 0) < cap && !(essay(c) && essays > 1);
+    const take = c => { out.push(c); vars.add(`${c.typeId}|${c.variantId}`); types[c.typeId] = (types[c.typeId] || 0) + 1; room[c.level] -= c.marks; left -= c.marks; if (essay(c)) essays++; };
+    // Long questions first, from the level that has the most marks left, because most of them are hard.
+    while (out.length < long) { const ok = order.filter(c => c.marks >= LONG && c.marks <= left * 0.6 && !first.has(c.topic) && fits(c, 1)); if (!ok.length) break; const c = ok.find(c => c.marks <= room[c.level]) || ok.reduce((a, b) => (room[b.level] - b.marks > room[a.level] - a.marks ? b : a)); take(c); first.add(c.topic); }
+    for (let cap = 1; left && cap <= 4;) { let c; for (const l of levels.sort((a, b) => room[b] - room[a])) if ((c = order.find(c => c.level === +l && c.marks <= room[l] + 2 && fits(c, cap)))) break; c ||= order.find(c => fits(c, cap)); if (c) take(c); else cap++; }
+    if (left) continue; const d = levels.reduce((n, l) => n + Math.abs(room[l]), 0); if (d < off) { off = d; best = out; }
+  }
+  return best;
+}
 /** Build a mock. Sections with no questions yet are left out and the time is cut to match.
  *  With `top` every question is an A* question. A section that does not have enough of them is filled up with Exam-style ones, and `filled` names it. */
 export function mock(state, paperId, rand = Math.random, all = false, top = false) {
@@ -136,6 +159,7 @@ export function mock(state, paperId, rand = Math.random, all = false, top = fals
     // The choice is random and can end in a dead end, so try again a few times.
     const from = forSection(s, program), best = from.filter(c => c.level >= TOP); let picked;
     if (top && best.reduce((n, c) => n + c.marks, 0) >= s.marks) for (let go = 0; go < 4 && !picked; go++) picked = exactMarks(best, s.marks, rand, s.long);
+    if (!top) picked = mixedMarks(from, s.marks, rand, s.long);
     for (let go = 0; go < 12 && !picked; go++) picked = exactMarks(from, s.marks, rand, s.long, top);
     if (!picked) continue;
     const qs = realise(picked).sort((a, b) => a.level - b.level || a.marks - b.marks);

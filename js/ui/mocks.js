@@ -3,7 +3,7 @@ import { examCard } from './exam.js';
 import { h, btn, plural, dialog, toast } from './dom.js';
 import { state, keepMock, getMock, getMockPen, deleteMock, getInk } from './store.js';
 import { SUBJECTS, TOPICS } from '../core/registry.js';
-import { PAPERS, mock, coverage } from '../core/plan.js';
+import { PAPERS, TOP, mock, coverage } from '../core/plan.js';
 import { questionOf, freeze } from '../core/mistakes.js';
 import { mockScores } from '../core/stats.js';
 import { mockChart } from './dash.js';
@@ -38,7 +38,7 @@ export function mocks(main) {
     const choice = (name, v, title, text, on, change, off) => h('label', { class: 'choice mode' }, h('input', { type: 'radio', name, value: v, checked: on, disabled: !!off, onchange: change }), h('span', {}, h('b', {}, title), h('span', { class: 'muted' }, text)));
     const facts = h('div', { role: 'status' }), note = h('div', { role: 'status' }), use = x => { m = x; facts.replaceChildren(h('p', {}, `${m.marks} marks in ${m.minutes} minutes. The clock starts straight away and hints are off.`), m.complete ? '' : h('p', {}, `This is a shorter paper with only ${and(m.sections.map(s => s.name))}, because too few topics are switched on for the rest.`)); note.replaceChildren(m.filled?.length ? h('p', { class: 'note' }, `${m.top} of the ${m.marks} marks are A* questions. There are not enough for ${and(m.filled)}, so the rest are exam-style questions, one level below.`) : ''); }; use(normal);
     dialog(p.name, h('div', { class: 'mockstart' }, facts,
-      h('fieldset', { class: 'choices' }, h('legend', {}, 'Which questions do you want?'), choice('questions', 'normal', 'Normal mock', 'A mix of exam-style and A* questions.', true, () => use(normal)), choice('questions', 'top', 'A* mock', top ? 'The hardest questions in the app. Harder than a real paper, so the score is kept apart.' : 'There are not enough A* questions in the topics you have switched on.', false, () => use(top), !top)), note,
+      h('fieldset', { class: 'choices' }, h('legend', {}, 'Which questions do you want?'), choice('questions', 'normal', 'Normal mock', `From easy to hard, like a real paper. ${normal.questions.filter(q => q.level >= TOP).reduce((n, q) => n + q.marks, 0)} of the ${normal.marks} marks are A* questions.`, true, () => use(normal)), choice('questions', 'top', 'A* mock', top ? 'The hardest questions in the app. Harder than a real paper, so the score is kept apart.' : 'There are not enough A* questions in the topics you have switched on.', false, () => use(top), !top)), note,
       h('fieldset', { class: 'choices' }, h('legend', {}, 'How do you want to do it?'), choice('mode', 'exam', 'Exam mode', 'No solutions until you finish, like the real exam.', true, () => (mode = 'exam')), choice('mode', 'practice', 'Practice mode', 'Every question has a “Show solution” button. The clock stops while a solution is open.', false, () => (mode = 'practice')))),
       [['Not now'], ['Start the clock', () => start(p.name, m.questions, { session: { mode: 'exam', exam: true, ...(mode === 'practice' ? { practice: true } : {}), ...(m === top ? { top: true } : {}), ...planOf(p.id), minutes: m.minutes, endsAt: Date.now() + m.minutes * 60000 } }), 'primary']]);
   };

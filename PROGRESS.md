@@ -13,7 +13,7 @@
 
 Rules for all stages: no question may be lost or changed (`node tests/bank.mjs`), everything that works offline must keep working offline, an account is never needed, progress is never reset, and no made-up statistics.
 
-**Work on it now:** the owner asked on 1 January 2027 for a choice between a normal mock and a mock with only A* questions. It is on the branch `platform-upgrade`. It goes live when the owner says so. A* questions are still missing for the sections B and C of Computer Science Paper 1 (none), and there are few for D.
+**Work on it now:** the owner asked on 1 January 2027 for a choice between a normal mock and a mock with only A* questions. This is live. After that the owner wanted normal mocks that are closer to a real paper: `MIX` in `js/core/plan.js` has the split of the levels. Scores of normal mocks from before 2 January 2027 are from harder papers. A* questions are still missing for the sections B and C of Computer Science Paper 1 (none), and there are few for D.
 
 **Before that:** the owner asked for practice on the real Skeleton Program for 2027. AQA gives it only to candidates and teachers, so it is **not** here: the app can load a private file (`docs/EXAM-FILE.md`), and the owner has that file. The page is live since 1 January 2027. Not yet tried by the owner on the real tablet.
 
