@@ -63,8 +63,14 @@ The C# compiler (8 MB) is not in that store. It has its own (`csharp-<hash>`), w
 
 ## C# practice (upgrade stage 4)
 See `docs/CSHARP.md`.
+- **Every topic before its exam:** a topic that is switched on and was never tried gets a first session (`first: true`) at least two weeks before its next exam, or within 12 weeks if there is no exam date. First sessions take at least half of the topic time, and up to 85% if time is tight. If the topic has a "Learn it" page, the session is of the kind `learn` and opens that page. Switched-off topics are never planned or switched on: the planner page only says how many there are. `outlook()` gives the numbers for that card.
+- **Weekly paper:** `prefs.paper` is the weekday (0 is Monday, -1 is never). `nextPast()` picks a real paper with at least 70% of its marks on topics that are switched on. The papers take turns, and the two newest years are kept for the last seven weeks. The session has the kind `past` and `from`, the id in `pastpapers.js`. It can take longer than the time of that day.
+- **Exam dates:** `SUMMER` has the summer 2027 dates from Pearson and AQA. They are only used when the owner presses the button.
 
 ## Real past papers
+
+- **Grade boundaries:** `js/core/boundaries.js` has the official boundaries of each paper, from the PDFs of Pearson and AQA. The specimen papers have none, and Pearson gave no A* for single papers in 2019 and 2020. A grade is shown only when all the marks are typed in.
+- **Timer:** `js/core/paperclock.js` and the page `#/paperclock`. `state.paperClock` is only on this device, not in the backup or the account. The end is worked out from the start, so the clock goes on when the app is closed. A break of more than a minute means that the paper does not count as done in exam time.
 `js/core/papers.js` (rules) and `js/ui/papers.js` (pages `#/papers` and `#/paper?id=`). One paper has a row for each question: number, topic, marks available, marks won and the reason for lost marks. Only finished rows count. `evidence()` in `js/core/plan.js` adds them to the answers from the app, so they count for the strength of a topic, mastery, the plan (reason "x of y marks lost in real papers") and, for a whole paper in exam time, readiness. The app does not contain any real exam questions, only links to the exam boards.
 
 **The list of all public papers** is `js/core/pastpapers.js`: 66 papers with 2,036 question parts, and 146 links to the PDFs of Pearson and AQA. It has the number, marks and main topic of each part and no text from the papers, because the exam boards own that. "Enter my marks" starts a normal paper with those rows (`pastRows`) and with `from`, the id in the list. Such a paper shows short rows where only the marks are typed in. "Change" opens all fields of a row.

@@ -1,5 +1,5 @@
 // Real past papers: typing in the marks of a paper that was done on paper or in Goodnotes, and what they show.
-import { h, btn, plural, dialog, toast } from './dom.js';
+import { h, btn, mins, plural, dialog, toast } from './dom.js';
 import { state, save } from './store.js';
 import { SUBJECTS, TOPICS } from '../core/registry.js';
 import { PAPERS } from '../core/plan.js';
@@ -9,10 +9,13 @@ import { topicOptions } from './cards.js';
 import { learnLink } from './learn.js';
 import * as P from '../core/papers.js';
 import { PAST, pastPaper, pastRows } from '../core/pastpapers.js';
+import { GRADES, boundariesOf, gradeFor } from '../core/boundaries.js';
+import * as C from '../core/paperclock.js';
+import { pastBegun, pastDone } from '../core/planner.js';
 const said = d => new Date(timeOf(d)).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }), pct = (a, b) => (b ? `${Math.round(a / b * 100)}%` : '–');
 const field = (id, label, el, cls = '') => h('div', { class: `field ${cls}` }, h('label', { for: id }, label), el);
 /** Saves, and lets the planner use the new marks the next time it is opened. */
-const keep = p => { p.at = Date.now(); state.planner.made = ''; return save(); };
+const keep = p => { p.at = Date.now(); pastDone(state.planner, p, P.fullMarks(p)); state.planner.made = ''; return save(); };
 const where = [['Maths and Further Maths: papers at Pearson', 'https://qualifications.pearson.com/en/support/support-topics/exams/past-papers.html'], ['Computer Science: papers at AQA', 'https://www.aqa.org.uk/find-past-papers-and-mark-schemes']];
 
 /** Marks lost in each topic, with the next step for it. */
@@ -26,7 +29,9 @@ function reasonList(list) {
   return [h('ul', { class: 'plain' }, rows.map(x => h('li', {}, h('b', { class: 'num' }, plural(x.marks, 'mark')), `: ${x.name}`))), r.advice ? h('p', { class: 'advice' }, h('b', {}, `${r.advice.name}: ${r.advice.share}% of the marks with a reason. `), r.advice.tip) : null];
 }
 const scoreText = t => (t.max ? `${t.got}/${t.max}` : 'No marks yet');
-const paperLinks = list => h('ul', { class: 'plain mistakes' }, list.map(p => { const t = P.totals(p); return h('li', {}, h('a', { href: `#/paper?id=${p.id}` }, h('span', { class: 'what' }, h('b', {}, `${P.paperOf(p).name}${p.name ? `, ${p.name}` : ''}`), h('span', { class: 'muted' }, `${said(p.date)}${p.timed ? ', in exam time' : ''}${t.max && !t.whole && t.left > 0 ? `, ${plural(t.left, 'mark')} not entered yet` : ''}`)), h('span', { class: 'end' }, h('b', { class: 'num' }, scoreText(t)), t.max ? h('span', { class: 'muted' }, pct(t.got, t.max)) : null))); }));
+/** The grade of a paper from the list, when all its marks are typed in. */
+const gradeOf = p => { const t = P.totals(p); return p.from && t.whole ? gradeFor(p.from, t.got) : null; }, gradeName = g => (g.top ? 'A or A*' : g.grade);
+const paperLinks = list => h('ul', { class: 'plain mistakes' }, list.map(p => { const t = P.totals(p); return h('li', {}, h('a', { href: `#/paper?id=${p.id}` }, h('span', { class: 'what' }, h('b', {}, `${P.paperOf(p).name}${p.name ? `, ${p.name}` : ''}`), h('span', { class: 'muted' }, `${said(p.date)}${p.timed ? ', in exam time' : ''}${t.max && !t.whole && t.left > 0 ? `, ${plural(t.left, 'mark')} not entered yet` : ''}`)), h('span', { class: 'end' }, h('b', { class: 'num' }, scoreText(t)), t.max ? h('span', { class: 'muted' }, `${pct(t.got, t.max)}${gradeOf(p) ? `, grade ${gradeName(gradeOf(p))}` : ''}`) : null))); }));
 /** Progress page: the scores of real papers. */
 export function paperSection(subject) {
   const list = P.listed(state.papers).filter(p => !subject || P.paperOf(p).subject === subject); if (!list.length) return '';
@@ -43,15 +48,48 @@ function pastList(main) {
   const again = () => { const y = scrollY; papersPage(main); scrollTo(0, y); };
   const one = x => {
     const mine = P.listed(state.papers).filter(p => p.from === x.id), full = `${x.name}, ${P.paperOf(x).name}`;
-    return h('li', {}, h('div', { class: 'pastpaper' }, h('b', {}, x.name), h('div', { class: 'row' }, x.links.map(([t, u]) => out(t, u, `${t}: ${full}`)), btn('Enter my marks', () => { draft = { from: x.id, paper: x.paper, name: x.name, date: now(), timed: true }; again(); main.querySelector('#p-date').focus(); }, 'small primary', { 'aria-label': `Enter my marks: ${full}` }))),
-      mine.map(p => { const t = P.totals(p); return h('p', { class: 'donepaper' }, h('a', { href: `#/paper?id=${p.id}` }, `${said(p.date)}: ${t.whole ? `${t.got}/${t.max}, ${pct(t.got, t.max)}` : t.max ? `${t.got}/${t.max} so far` : 'no marks yet'}`)); }), draft?.from === x.id ? adding(main) : null);
+    return h('li', {}, h('div', { class: 'pastpaper' }, h('b', {}, x.name), h('div', { class: 'row' }, x.links.map(([t, u]) => out(t, u, `${t}: ${full}`)), btn('Do it with a timer', () => askStart(x), 'small', { 'aria-label': `Do it with a timer: ${full}` }), btn('Enter my marks', () => { draft = { from: x.id, paper: x.paper, name: x.name, date: now(), timed: true }; again(); main.querySelector('#p-date').focus(); }, 'small primary', { 'aria-label': `Enter my marks: ${full}` }))),
+      mine.map(p => { const t = P.totals(p); return h('p', { class: 'donepaper' }, h('a', { href: `#/paper?id=${p.id}` }, `${said(p.date)}: ${t.whole ? `${t.got}/${t.max}, ${pct(t.got, t.max)}${gradeOf(p) ? `, grade ${gradeName(gradeOf(p))}` : ''}` : t.max ? `${t.got}/${t.max} so far` : 'no marks yet'}`)); }), draft?.from === x.id ? adding(main) : null);
   };
   return h('section', {}, h('h2', {}, 'All papers you can get'), h('p', {}, `These are the ${PAST.length} papers of your courses that Pearson and AQA have made public. The links open the real PDFs on their websites, so you need internet for those. The questions, marks and topics are already filled in here: you only enter your marks.`),
     PAPERS.map(p => { const l = PAST.filter(x => x.paper === p.id), done = l.filter(x => state.papers.some(y => y.from === x.id && P.totals(y).max >= .8 * P.fullMarks(y))).length; return h('details', { class: 'unit', open: open.has(p.id), ontoggle: e => open[e.target.open ? 'add' : 'delete'](p.id) }, h('summary', {}, h('b', {}, p.name), h('span', { class: 'muted' }, `${plural(l.length, 'paper')}${done ? `, ${done} done` : ''}`)), NOTES[p.id] ? h('p', { class: 'muted' }, NOTES[p.id].map(n => (n.cloneNode ? n.cloneNode(true) : n))) : null, h('ul', { class: 'plain pastlist' }, l.map(one))); }));
 }
-export function papersPage(main) {
+/** Asks before the clock starts. One paper can run at a time. */
+function askStart(x) {
+  const run = C.clockOf(state), name = `${P.paperOf(x).name}, ${x.name}`; if (run) return run.from === x.id ? void (location.hash = '#/paperclock') : void dialog('Another paper is running', h('p', {}, 'Finish that one first, or stop it.'), [['Cancel'], ['Open it', () => (location.hash = '#/paperclock'), 'primary']]);
+  dialog(name, h('div', {}, h('p', {}, `You get ${mins(C.lengthOf(x.paper))}, like in the exam. Get your paper, pen${x.paper.startsWith('7517') ? '' : ', calculator'} and the question paper ready first.`), h('p', { class: 'row' }, x.links.filter((_, i) => i % 2 === 0).map(([t, u]) => out(t, u))), h('p', { class: 'muted' }, 'The clock goes on when you open the PDF or close this app. Afterwards you mark it and type in your marks.')), [['Not now'], ['Start the clock', async () => {
+    let p = state.papers.find(y => y.from === x.id && !y.qs.some(P.rowDone)); if (p) Object.assign(p, { date: now(), timed: true }); else state.papers.push(p = P.newPaper({ from: x.id, paper: x.paper, name: x.name, date: now(), timed: true, qs: pastRows(x) }));
+    state.paperClock = C.newClock(p); pastBegun(state.planner, x.id); await keep(p); location.hash = '#/paperclock';
+  }, 'primary']]);
+}
+const clockText = ms => { const s = Math.max(0, Math.ceil(ms / 1000)), two = n => String(n).padStart(2, '0'); return `${Math.floor(s / 3600)}:${two(Math.floor(s / 60) % 60)}:${two(s % 60)}`; }, hour = t => new Date(t).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+/** A card for the Today page and the list of papers, while a paper is running. */
+export function clockCard() { const c = C.clockOf(state); if (!c) return ''; const l = C.left(c), p = pastPaper(c.from); return h('section', { class: 'card resume' }, h('h2', {}, 'Your paper is running'), h('p', {}, `${P.paperOf(p).name}, ${p.name}. ${l <= 0 ? 'The time is up.' : `${mins(Math.ceil(l / 60000))} left${c.pausedAt ? ', paused' : ''}.`}`), h('a', { class: 'btn primary', href: '#/paperclock' }, 'Open the clock')); }
+let ticking = null;
+export const leaveClock = () => { clearInterval(ticking); ticking = null; };
+/** The clock of a real paper: the time left, and where someone with a steady pace would be. */
+export function clockPage(main) {
+  leaveClock(); let c = C.clockOf(state); const back = h('p', {}, h('a', { href: '#/papers' }, 'Real past papers')); if (!c) return void main.replaceChildren(back, h('h1', { tabIndex: -1 }, 'No paper is running'), h('p', {}, 'Choose a paper in the list and press “Do it with a timer”.'));
+  const x = pastPaper(c.from), mine = () => state.papers.find(y => y.id === c.id), time = h('p', { class: 'paperclock', role: 'timer' }), ends = h('p', { class: 'muted' }), bar = h('progress', { max: 1000, 'aria-label': 'Time used' }), where = h('p', {}), over = h('p', { class: 'note', role: 'status', hidden: true }), hold = btn('', async () => { c = C.clockOf(state) || c; c.pausedAt ? C.resume(c) : C.pause(c); await save(); draw(); });
+  const finish = async () => { c = C.clockOf(state) || c; const p = mine(); if (!p) return void (location.hash = '#/papers'); const broke = c.paused + (c.pausedAt ? Date.now() - c.pausedAt : 0) > 60000; if (broke) p.timed = false; state.paperClock = null; await keep(p); location.hash = `#/paper?id=${p.id}`; if (broke) toast('You paused this paper, so it does not count as done in exam time.'); };
+  const end = btn('I have finished', () => (C.left(c) <= 0 ? finish() : dialog('Finish this paper?', h('p', {}, 'The clock stops. Then you mark your answers with the mark scheme.'), [['Carry on'], ['Finish', finish, 'primary']])), 'primary');
+  const stop = btn('Stop and do not keep it', () => dialog('Stop this paper?', h('p', {}, 'The clock is deleted, and the paper is not kept in your list.'), [['Carry on'], ['Stop it', async () => { const p = mine(); state.paperClock = null; if (p && !p.qs.some(P.rowDone)) state.papers = state.papers.filter(y => y !== p); state.planner.made = ''; await save(); location.hash = '#/papers'; }, 'danger']]), 'link');
+  const draw = () => {
+    c = C.clockOf(state) || c; const l = C.left(c), g = C.pace(c), up = l <= 0; time.textContent = `${clockText(l)} left`; time.classList.toggle('warn', l < 600000); bar.value = Math.min(1000, C.spent(c) / c.minutes / 60); hold.textContent = c.pausedAt ? 'Carry on' : 'Pause'; hold.hidden = up; where.hidden = up; ends.textContent = c.pausedAt ? 'Paused. A paper with a break of more than a minute does not count as done in exam time.' : `Started at ${hour(c.start)}. ${up ? 'Ended' : 'Ends'} at ${hour(c.start + c.paused + c.minutes * 60000)}.`;
+    where.replaceChildren('At a steady pace you are now at ', h('b', {}, `question ${g.n}`), `, with ${g.marks} of the ${g.full} marks done.`); if (up && over.hidden) { over.hidden = false; over.textContent = 'The time is up. Put your pen down, then mark your paper.'; end.textContent = 'Mark my paper'; }
+  };
+  main.replaceChildren(back, h('h1', { tabIndex: -1 }, `${P.paperOf(x).name}, ${x.name}`), h('section', { class: 'card' }, time, bar, ends, where, over), h('div', { class: 'row' }, x.links.filter((_, i) => i % 2 === 0).map(([t, u]) => out(t, u)), hold, end), h('p', { class: 'muted' }, 'If you are stuck, leave the question and go on. Try to keep a few minutes at the end to check your answers.'), stop); draw(); ticking = setInterval(draw, 1000);
+}
+/** The grade for a whole paper, and what it is worth. */
+function gradeBlock(p) {
+  const b = p.from && boundariesOf(p.from); if (!b) return null; const g = gradeOf(p), line = h('p', { class: 'muted' }, `Lowest marks: ${GRADES.map((k, i) => (b[i] === null ? '' : `${k} ${b[i]}`)).filter(Boolean).join(', ')}.${b[0] === null ? ' There was no A* for single papers in that year.' : ''}`);
+  if (!g) return [h('h3', {}, 'Grade'), h('p', {}, 'You see a grade when all the marks are typed in.'), line]; const now = PAST.find(x => x.paper === p.paper), a = boundariesOf(now.id);
+  return [h('h3', {}, 'Grade'), h('p', {}, h('b', {}, gradeName(g)), g.next ? `. ${plural(g.need, 'more mark')} for ${/^[AE]/.test(g.next) ? 'an' : 'a'} ${g.next}.` : '.'), line, a[1] - b[1] >= 5 ? h('p', {}, `The marks for this paper were lower than they are now. In ${now.name}, an A was ${a[1]}.`) : null, h('p', { class: 'muted' }, `This is a guide. The real grade is for all papers of the subject together${p.paper.startsWith('7517') ? ', with your project' : ''}.`)];
+}
+export function papersPage(main, query) {
+  const want = query?.get('do') && pastPaper(query.get('do')); if (want) { const mine = state.papers.find(p => p.from === want.id && p.qs.some(P.rowDone)); history.replaceState(null, '', '#/papers'); if (mine) return void (location.hash = `#/paper?id=${mine.id}`); open.add(want.paper); setTimeout(() => askStart(want)); }
   const list = P.listed(state.papers), subjects = [...new Set(list.map(p => P.paperOf(p).subject))], mine = list.filter(p => !S || P.paperOf(p).subject === S), lost = topicList(mine), why = reasonList(mine);
-  main.replaceChildren(h('p', {}, h('a', { href: '#/mocks' }, 'Mock papers')), h('h1', { tabIndex: -1 }, 'Real past papers'), h('p', { class: 'lead' }, 'Do a real exam paper and mark it. Then enter your marks for each question here, and your plan will work on the topics where you lost marks.'),
+  main.replaceChildren(h('p', {}, h('a', { href: '#/mocks' }, 'Mock papers')), h('h1', { tabIndex: -1 }, 'Real past papers'), h('p', { class: 'lead' }, 'Do a real exam paper and mark it. Then enter your marks for each question here, and your plan will work on the topics where you lost marks.'), clockCard(),
     list.length ? h('section', {}, h('h2', {}, 'Your papers'), subjects.length > 1 ? h('div', { class: 'seg', role: 'group', 'aria-label': 'Subject' }, [['', 'All'], ...subjects.map(k => [k, SUBJECTS[k].name])].map(([k, l]) => btn(l, () => { S = k; papersPage(main); }, 'small', { 'aria-pressed': String(S === k) }))) : null, paperLinks(mine)) : '',
     pastList(main), lost ? h('section', { class: 'card' }, h('h2', {}, 'Where your marks went'), lost) : '', why ? h('section', { class: 'card' }, h('h2', {}, 'Why you lost them'), why) : '',
     h('section', {}, h('h2', {}, 'Another paper'), draft && !draft.from ? adding(main) : [h('p', {}, 'Did you do a mock from your school or a paper that is not in the list? Add its questions yourself.'), h('div', { class: 'row' }, btn('Add a paper', () => { draft = { paper: list[0]?.paper || PAPERS[0].id, name: '', date: now(), timed: true }; papersPage(main); main.querySelector('#p-paper').focus(); }))]),
@@ -74,7 +112,7 @@ export function paperPage(main, query) {
   const show = () => {
     const t = P.totals(p), lost = topicList([p]), why = reasonList([p]);
     sum.replaceChildren(h('section', { class: 'card' }, h('h2', {}, 'Result so far'), h('p', { class: 'big' }, t.max ? `${t.got} out of ${t.max} marks` : 'No marks yet'),
-      h('p', { 'aria-live': 'polite' }, t.max > t.full ? `You have entered ${t.max} marks, but this paper only has ${t.full}. Check the marks of each question.` : t.whole ? `${pct(t.got, t.max)}. All ${t.full} marks of the paper are entered.` : `You have entered ${t.max} of the ${t.full} marks of this paper.${t.max ? ` That is ${pct(t.got, t.max)} so far.` : ''}`), t.open ? h('p', { class: 'muted' }, p.from ? `${plural(t.open, 'question')} still without your marks.` : `${plural(t.open, 'question')} ${t.open === 1 ? 'does' : 'do'} not count yet. A question needs a topic and correct marks.`) : null),
+      h('p', { 'aria-live': 'polite' }, t.max > t.full ? `You have entered ${t.max} marks, but this paper only has ${t.full}. Check the marks of each question.` : t.whole ? `${pct(t.got, t.max)}. All ${t.full} marks of the paper are entered.` : `You have entered ${t.max} of the ${t.full} marks of this paper.${t.max ? ` That is ${pct(t.got, t.max)} so far.` : ''}`), gradeBlock(p), t.open ? h('p', { class: 'muted' }, p.from ? `${plural(t.open, 'question')} still without your marks.` : `${plural(t.open, 'question')} ${t.open === 1 ? 'does' : 'do'} not count yet. A question needs a topic and correct marks.`) : null),
       ...(lost ? [h('section', { class: 'card' }, h('h2', {}, 'Where your marks went'), lost)] : []), ...(why ? [h('section', { class: 'card' }, h('h2', {}, 'Why you lost them'), why)] : []));
   };
   /** The reason for lost marks. It shows only when marks are lost. */

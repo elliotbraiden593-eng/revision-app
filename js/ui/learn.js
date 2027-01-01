@@ -7,6 +7,7 @@ import { randomSeed } from '../core/rng.js';
 import { CARDS, cardPool } from '../core/cards.js';
 import { tags, paperPart, solutionBlock } from './question.js';
 import { start } from './session.js';
+import { plannedLearn } from '../core/planner.js';
 const url = k => `#/lesson?topic=${encodeURIComponent(k)}`, off = k => state.notTaught.includes(k), full = k => `${TOPICS[k].ref} ${TOPICS[k].name}`;
 /** A small link to the page of a topic, or null if it has none. */
 export const learnLink = topic => (canLearn(topic) ? h('a', { class: 'btn small', href: url(topic), 'aria-label': `Learn it: ${TOPICS[topic].name}` }, 'Learn it') : null);
@@ -29,7 +30,7 @@ export async function lessonPage(main, query) {
   const back = h('p', {}, h('a', { href: '#/learn' }, 'Learn a new topic')); if (!l) return void main.replaceChildren(back, h('h1', { tabIndex: -1 }, 'Page not found'), h('p', {}, canLearn(k) ? 'This page could not be loaded. Go back and try again.' : 'There is no page for this topic.'));
   const t = TOPICS[k], i = LEARN.indexOf(k), next = [LEARN[i - 1], LEARN[i + 1]].map(x => (x && TOPICS[x].subject === t.subject ? x : null)), pool = cardPool({ ...state, notTaught: [] }, { topic: k }).filter(c => CARDS.includes(c));
   let eg = example(l); const box = h('div', {}, shown(l, eg)), done = doneOn(state, k);
-  const go = btn('Start the three questions', async () => { go.disabled = true; await start(`Learn: ${t.name}`, easy(l, eg, randomSeed()), { session: { learn: k } }); }, 'primary');
+  const go = btn('Start the three questions', async () => { go.disabled = true; const plan = plannedLearn(state.planner, k); await start(`Learn: ${t.name}`, easy(l, eg, randomSeed()), { session: { learn: k, ...(plan ? { plan: plan.id } : {}) } }); }, 'primary');
   const turn = h('div', { class: 'row' }), put = async on => { state.notTaught = state.notTaught.filter(x => x !== k); if (!on) state.notTaught.push(k); state.planner.made = ''; await save(); draw(); toast(on ? 'This topic is now in your practice, your plan and your mocks.' : 'This topic is switched off again.'); };
   const said = h('p', { 'aria-live': 'polite' }), draw = () => { said.textContent = off(k) ? 'This topic is switched off, so it does not come up in practice, your plan or mocks. Turn it on when you feel ready.' : 'This topic is turned on. It comes up in practice, your plan and mocks.'; turn.replaceChildren(...(off(k) ? [btn('Turn this topic on', () => put(true))] : [h('a', { class: 'btn', href: `#/practice?topic=${encodeURIComponent(k)}` }, 'Practise this topic'), btn('Turn it off again', () => put(false), 'link')])); }; draw();
   main.replaceChildren(back, h('h1', { tabIndex: -1 }, t.name), h('p', { class: 'muted' }, `${SUBJECTS[t.subject].name}, ${t.unit}, ${t.ref}`),

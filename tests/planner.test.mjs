@@ -5,9 +5,11 @@ import * as P from '../js/core/planner.js';
 import { TOPICS, CATALOGUE } from '../js/core/registry.js';
 import { minutes, PAPERS } from '../js/core/plan.js';
 import { addDays } from '../js/core/schedule.js';
+import { PAST, pastPaper, pastRows } from '../js/core/pastpapers.js';
+import { newPaper } from '../js/core/papers.js';
 
 const NOW = new Date(2027, 0, 6, 16).getTime(), TODAY = '2027-01-06', D = 864e5; // a Wednesday
-const fresh = (prefs = {}) => ({ attempts: [], reviews: {}, notTaught: [], mistakes: [], reports: [], approved: {}, cards: { seen: {}, own: [], round: null }, planner: { ...P.freshPlanner(), prefs: { ...P.defaultPrefs(), ...prefs } } });
+const fresh = (prefs = {}) => ({ attempts: [], reviews: {}, notTaught: [], mistakes: [], reports: [], approved: {}, cards: { seen: {}, own: [], round: null }, planner: { ...P.freshPlanner(), prefs: { ...P.defaultPrefs(), paper: -1, ...prefs } } });
 const one = topic => CATALOGUE.find(c => c.topic === topic && !c.theory);
 const did = (s, topic, share, ago, x = {}) => { const c = one(topic); s.attempts.push({ at: NOW - ago * D, topic, typeId: c.typeId, variantId: c.variantId, contextId: c.contextId, level: c.level, marks: 10, score: Math.round(10 * share), hints: 0, sec: 60, mode: 'practice', ...x }); };
 const due = (s, c, date) => (s.reviews[`${c.typeId}|${c.variantId}`] = { typeId: c.typeId, variantId: c.variantId, contextId: c.contextId, seed: 1, stage: 0, due: P.timeOf(date) });
@@ -21,8 +23,8 @@ test('planner: dates', () => {
 test('planner: the time and the free days are respected', () => {
   const s = fresh({ days: [45, 0, 60, 45, 30, 120, 5], length: 25 }); assert.equal(P.refresh(s, NOW), true);
   for (let d = TODAY; d <= '2027-01-17'; d = P.plus(d, 1)) { const want = s.planner.prefs.days[P.weekday(d)], got = sum(P.tasksOn(s.planner, d)); if (want < 10) assert.equal(got, 0, d); else assert.equal(got, want, d); }
-  assert.ok(s.planner.tasks.every(t => t.date >= TODAY && t.date <= '2027-01-17' && t.minutes >= 10 && t.minutes < 35)); const topics = s.planner.tasks.map(t => t.topic).filter(Boolean); assert.equal(new Set(topics).size, topics.length, 'no topic twice');
-  for (const k of ['maths', 'further', 'cs']) assert.ok(s.planner.tasks.filter(t => t.subject === k).length >= 3, k);
+  assert.ok(s.planner.tasks.every(t => t.date >= TODAY && t.date <= '2027-01-17' && t.minutes >= 10 && t.minutes < 35)); const last = {}; for (const t of s.planner.tasks.filter(t => t.topic)) { if (last[t.topic]) assert.ok(P.daysTo(last[t.topic], t.date) >= 7, 'no topic twice in a week'); last[t.topic] = t.date; }
+  for (const k of ['maths', 'further', 'cs']) assert.ok(s.planner.tasks.filter(t => t.subject === k).length >= 5, k);
 });
 test('planner: only chosen subjects and topics that are switched on', () => {
   const s = fresh({ subjects: ['cs'] }); s.notTaught = Object.keys(TOPICS).filter(k => !k.startsWith('cs:4.6')); P.refresh(s, NOW); assert.ok(live(s).length > 5); assert.ok(live(s).every(t => t.topic.startsWith('cs:4.6')));
@@ -51,7 +53,7 @@ test('planner: due mistakes and flashcards are planned on the day they are due',
   const items = P.mistakeItems(s, s.planner.prefs, 60, NOW); assert.deepEqual(items.map(i => i.typeId).sort(), [a.typeId, b.typeId].sort()); assert.ok(items.every(i => i.review && i.seed === 1)); assert.equal(P.mistakeItems(s, s.planner.prefs, 1, NOW).length, 1, 'always at least one');
   s.planner.prefs.subjects = ['cs']; assert.equal(P.mistakeItems(s, s.planner.prefs, 60, NOW).length, 0);
 });
-test('planner: a lot of due mistakes leave time for topics', () => { const s = fresh(); CATALOGUE.filter(c => !c.theory).slice(0, 60).forEach(c => due(s, c, '2027-01-02')); P.refresh(s, NOW); for (const d of [TODAY, '2027-01-07', '2027-01-08']) assert.ok(P.tasksOn(s.planner, d).some(t => t.kind === 'topic') && P.tasksOn(s.planner, d).some(t => t.kind === 'mistakes'), d); });
+test('planner: a lot of due mistakes leave time for topics', () => { const s = fresh(); CATALOGUE.filter(c => !c.theory).slice(0, 60).forEach(c => due(s, c, '2027-01-02')); P.refresh(s, NOW); for (const d of [TODAY, '2027-01-07', '2027-01-08']) assert.ok(P.tasksOn(s.planner, d).some(t => t.topic) && P.tasksOn(s.planner, d).some(t => t.kind === 'mistakes'), d); });
 test('planner: updating once a day keeps everything its owner did', () => {
   const s = fresh(); P.refresh(s, NOW); assert.equal(P.refresh(s, NOW + 36e5), false, 'once a day'); const T = P.tasksOn(s.planner, TODAY), L = P.tasksOn(s.planner, '2027-01-08'), own = P.addTask(s.planner, { date: '2027-01-08', kind: 'own', title: 'Read notes', minutes: 20 }, NOW);
   P.setStatus(s.planner, T[0].id, 'done', NOW); P.report(s.planner, T[1].id, { n: 1, marks: 5, score: 3, sec: 80.4 }, false, NOW); P.moveTask(s.planner, L[0].id, '2027-01-12', NOW); P.setStatus(s.planner, L[1].id, 'deleted', NOW); const kept = [T[0], T[1], L[0], L[1], own].map(t => structuredClone(t));
@@ -61,7 +63,7 @@ test('planner: updating once a day keeps everything its owner did', () => {
 });
 test('planner: a new plan uses the latest results', () => { const s = fresh({ subjects: ['maths'] }); P.refresh(s, NOW); for (let i = 0; i < 6; i++) did(s, 'pure:2.4', 0, 0); P.refresh(s, addDays(NOW, 1) + 6e7); assert.equal(P.tasksOn(s.planner, '2027-01-07')[0].topic, 'pure:2.4'); assert.match(P.tasksOn(s.planner, '2027-01-07')[0].why, /^0% of marks so far/); });
 test('planner: missed sessions, the week and recommended topics', () => {
-  const s = fresh(); P.refresh(s, NOW); const T = P.tasksOn(s.planner, TODAY); P.setStatus(s.planner, T[0].id, 'done', NOW); const later = '2027-01-08'; assert.deepEqual(P.missed(s.planner, later).map(t => t.date), [TODAY, '2027-01-07', '2027-01-07']);
+  const s = fresh(); P.refresh(s, NOW); const T = P.tasksOn(s.planner, TODAY); P.setStatus(s.planner, T[0].id, 'done', NOW); const later = '2027-01-08'; assert.deepEqual(P.missed(s.planner, later).map(t => t.date), [...P.tasksOn(s.planner, TODAY).slice(1), ...P.tasksOn(s.planner, '2027-01-07')].map(t => t.date));
   P.setStatus(s.planner, T[1].id, 'skipped', NOW); const w = P.weekStats(s.planner, '2027-01-04'); assert.equal(w.done, 1); assert.equal(w.skipped, 1); assert.equal(w.left, w.all - 2); assert.equal(w.doneMinutes, T[0].minutes);
   const r = P.recommended(s, NOW), planned = new Set(live(s).filter(t => t.status !== 'skipped').map(t => t.topic)); assert.ok(r.length === 5 && r.every(x => !planned.has(x.topic)));
 });
@@ -86,5 +88,28 @@ test('planner: a backup is checked', () => {
   const s = fresh({ targets: { maths: 'A*' }, exams: [{ id: 'e1', paper: '9MA0/01', subject: 'maths', name: '', date: '2027-06-01' }, { id: 'e2', paper: '', subject: 'cs', name: 'Test', date: '2027-02-01' }], at: 5 }); P.refresh(s, NOW); P.report(s.planner, s.planner.tasks[0].id, { n: 2, marks: 9, score: 7, sec: 300 }, true, NOW); P.moveTask(s.planner, s.planner.tasks[1].id, '2027-01-09', NOW);
   assert.deepEqual(P.cleanPlanner(JSON.parse(JSON.stringify(s.planner))), s.planner);
   const odd = P.cleanPlanner({ prefs: { subjects: ['x', 'cs', 'constructor'], days: [1e9, -5, 'a'], length: 7, targets: { maths: 'Z', __proto__: 'A' }, exams: [{ paper: 'no', date: '2027-01-01' }, { subject: 'cs', date: 'x' }] }, tasks: [null, 5, { id: '<b>' }, { ...s.planner.tasks.find(t => t.kind === 'topic'), topic: 'none' }, { ...s.planner.tasks[0], status: 'toString' }], off: { x: 5 }, made: 7 });
-  assert.deepEqual(odd, { prefs: { subjects: ['cs'], days: [600, 0, 0, 0, 0, 0, 0], length: 25, targets: {}, exams: [], at: 0 }, tasks: [], off: {}, made: '' }); assert.deepEqual(P.cleanPlanner(null), P.freshPlanner());
+  assert.deepEqual(odd, { prefs: { subjects: ['cs'], days: [600, 0, 0, 0, 0, 0, 0], length: 25, paper: 0, targets: {}, exams: [], at: 0 }, tasks: [], off: {}, made: '' }); assert.deepEqual(P.cleanPlanner(null), P.freshPlanner());
+});
+
+// Every topic before its exam, and the weekly paper ----------
+const EXAMS = Object.entries(P.SUMMER).map(([paper, date], i) => ({ id: `e${i}`, paper, subject: PAPERS.find(p => p.id === paper).subject, name: '', date }));
+test('planner: the summer dates are for every paper', () => assert.deepEqual(Object.keys(P.SUMMER).sort(), PAPERS.map(p => p.id).sort()));
+test('planner: every topic that is switched on has a first session before its exam, and the others never come up', () => {
+  const s = fresh({ exams: EXAMS }), seen = {}; s.notTaught = Object.keys(TOPICS).filter(k => TOPICS[k].off); const on = Object.keys(TOPICS).filter(k => !TOPICS[k].off);
+  for (let d = TODAY; d < '2027-06-16'; d = P.plus(d, 1)) { P.refresh(s, P.timeOf(d) + 6e7, true); for (const t of P.tasksOn(s.planner, d).filter(t => t.topic)) { assert.ok(!s.notTaught.includes(t.topic), t.topic); if (!seen[t.topic]) { seen[t.topic] = d; assert.ok(t.first, t.topic); } const c = one(t.topic) || CATALOGUE.find(c => c.topic === t.topic); s.attempts.push({ at: P.timeOf(d) + 6e7, topic: t.topic, typeId: c.typeId, variantId: c.variantId, contextId: c.contextId, level: 2, marks: 5, score: 3, hints: 0, sec: 60, mode: 'practice' }); P.setStatus(s.planner, t.id, 'done', P.timeOf(d) + 6e7); } }
+  for (const k of on) { const e = P.nextExam(s.planner.prefs, k, TODAY); assert.ok(seen[k] && seen[k] < e.date, `${k}: ${seen[k]}, exam ${e.date}`); } assert.ok(s.planner.tasks.filter(t => t.topic && !t.first).length > 30, 'weak topics still come back');
+});
+test('planner: a topic that went well a month ago does not come before one that was never tried', () => { const s = fresh(); for (let i = 0; i < 3; i++) did(s, 'pure:8.5', .8, 31); const l = P.needs(s, s.planner.prefs, NOW), at = k => l.findIndex(x => x.topic === k); assert.ok(at('pure:6.3') < at('pure:8.5')); });
+test('planner: a new topic with a page is a learn session, and the page finds it', () => {
+  const s = fresh({ subjects: ['further'] }); s.notTaught = Object.keys(TOPICS).filter(k => k !== 'further:9.1'); P.refresh(s, NOW); const t = P.tasksOn(s.planner, TODAY)[0]; assert.deepEqual([t.kind, t.topic, t.first], ['learn', 'further:9.1', true]); assert.equal(P.plannedLearn(s.planner, 'further:9.1', NOW), t); assert.equal(P.plannedLearn(s.planner, 'further:9.2', NOW), null);
+  assert.equal(P.outlook(s, NOW).off, Object.values(TOPICS).filter(t => t.subject === 'further').length - 1); s.notTaught = []; P.refresh(s, NOW, true); assert.ok(new Set(live(s).map(t => t.topic)).size > 5, 'topics that are turned on join the plan'); assert.equal(P.outlook(s, NOW).off, 0);
+});
+test('planner: too little time is said, and more time helps', () => { const few = fresh({ exams: EXAMS, days: [15, 0, 0, 0, 0, 0, 0] }), many = fresh({ exams: EXAMS, days: [120, 120, 120, 120, 120, 120, 120] }); assert.ok(P.outlook(few, NOW).late > 200); assert.equal(P.outlook(many, NOW).late, 0); assert.equal(P.outlook(many, NOW).fresh, Object.keys(TOPICS).length); });
+test('planner: one real paper a week, on its day, mostly on topics that are switched on', () => {
+  const s = fresh({ paper: 5, exams: EXAMS }), past = () => live(s).filter(t => t.kind === 'past'); s.notTaught = Object.keys(TOPICS).filter(k => TOPICS[k].off); P.refresh(s, NOW); assert.deepEqual(past().map(t => t.date), ['2027-01-09', '2027-01-16']); assert.equal(new Set(past().map(t => t.from)).size, 2); assert.equal(new Set(past().map(t => t.subject)).size, 2, 'not the same subject twice in a row');
+  for (const t of past()) { const x = PAST.find(x => x.id === t.from), full = x.qs.reduce((n, q) => n + q.marks, 0); assert.ok(P.marksOn(s, x) >= .7 * full); assert.equal(t.minutes, PAPERS.find(p => p.id === t.paper).minutes); assert.ok(!/2024|2025/.test(x.name), 'the newest ones are kept for later'); assert.equal(P.tasksOn(s.planner, t.date).filter(t => t.topic).length, 0); }
+  const [a] = past(), paper = { ...newPaper({ paper: a.paper, from: a.from, date: TODAY }, NOW), qs: pastRows(pastPaper(a.from)) }; s.papers = [paper]; P.pastBegun(s.planner, a.from, NOW); P.refresh(s, NOW, true); assert.ok(P.findTask(s.planner, a.id), 'a paper that was started stays'); assert.equal(P.pastDone(s.planner, paper, 100, NOW), null); paper.qs.forEach(q => (q.got = 0)); P.pastDone(s.planner, paper, paper.qs.reduce((n, q) => n + q.marks, 0), NOW); assert.equal(P.findTask(s.planner, a.id).status, 'done'); P.refresh(s, NOW, true); assert.equal(past().length, 2); assert.equal(past().filter(t => t.from === a.from).length, 1, 'never the same paper again');
+  const b = past().find(t => t.status === 'todo'); P.setStatus(s.planner, b.id, 'deleted', NOW); P.refresh(s, NOW, true); assert.equal(past().length, 1, 'a deleted paper does not come back in the same week'); assert.deepEqual(P.cleanPlanner(JSON.parse(JSON.stringify(s.planner))).tasks.map(t => [t.id, t.from, t.first]), s.planner.tasks.map(t => [t.id, t.from, t.first])); assert.equal(P.cleanPlanner({ tasks: [{ ...b, from: 'x' }] }).tasks.length, 0);
+  const none = fresh({ paper: -1 }); P.refresh(none, NOW); assert.ok(live(none).every(t => t.kind !== 'past')); const old = fresh(); delete old.planner.prefs.paper; P.refresh(old, NOW); assert.equal(old.planner.prefs.paper, 6, 'an older plan gets the day with the most time');
+  const june = P.nextPast({ notTaught: [], papers: [], planner: P.freshPlanner() }, { ...P.defaultPrefs(), exams: EXAMS }, '2027-05-22'); assert.match(june.x.name, /2024|2025/); const off = fresh({ paper: 5 }); off.notTaught = Object.keys(TOPICS); assert.equal(P.nextPast(off, off.planner.prefs, TODAY), null);
 });

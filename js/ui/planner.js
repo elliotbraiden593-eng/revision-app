@@ -7,6 +7,7 @@ import { newRound } from '../core/cards.js';
 import * as P from '../core/planner.js';
 import { start } from './session.js';
 import { nextUp } from '../core/code.js';
+import { canLearn } from '../core/learn.js';
 
 const main = () => document.getElementById('main');
 const today = () => P.dateOf(Date.now());
@@ -26,6 +27,8 @@ export async function freshPlan() { if (P.refresh(state)) await save(); }
 async function begin(t) {
   if (openFor(t)) return void (location.hash = '#/session');
   if (t.kind === 'mock') return void (location.hash = '#/mocks');
+  if (t.kind === 'learn') return void (location.hash = `#/lesson?topic=${encodeURIComponent(t.topic)}`);
+  if (t.kind === 'past') return void (location.hash = `#/papers?do=${t.from}`);
   if (t.kind === 'cards') {
     if (!state.cards.round?.queue.length) { state.cards.round = newRound(state, {}, 10); await save(); }
     return void (location.hash = '#/cards');
@@ -71,13 +74,13 @@ function edit(t, x = {}) {
   const v = { kind: 'topic', subject: state.planner.prefs.subjects[0], topic: '', paper: '', title: '', date: today(), minutes: state.planner.prefs.length, ...x, ...(t || {}) }, box = h('div', { class: 'planform' });
   if (t && !v.subject) v.subject = state.planner.prefs.subjects[0];
   const draw = focus => {
-    const on = k => TOPICS[k] && (!state.notTaught.includes(k) || k === v.topic), groups = UNITS.filter(u => u.s === v.subject).map(u => [u.unit, u.t.map(([r]) => `${u.p}:${r}`).filter(on)]).filter(g => g[1].length), all = groups.flatMap(g => g[1]);
-    if (v.kind === 'topic' && !all.includes(v.topic)) v.topic = all[0] || '';
+    const on = k => TOPICS[k] && (!state.notTaught.includes(k) || k === v.topic), groups = UNITS.filter(u => u.s === v.subject).map(u => [u.unit, u.t.map(([r]) => `${u.p}:${r}`).filter(k => on(k) && (v.kind !== 'learn' || canLearn(k)))]).filter(g => g[1].length), all = groups.flatMap(g => g[1]);
+    if (['topic', 'learn'].includes(v.kind) && !all.includes(v.topic)) v.topic = all[0] || '';
     const papers = PAPERS.filter(p => p.subject === v.subject); if (v.kind === 'mock' && !papers.some(p => p.id === v.paper)) { v.paper = papers[0].id; v.minutes = papers[0].minutes; }
     const times = [...new Set([5, 10, ...P.TIMES.filter(Boolean), v.minutes])].sort((a, b) => a - b);
-    box.replaceChildren(field('pl-kind', 'What', select('pl-kind', Object.entries(P.KINDS), v.kind, k => { v.kind = k; if (k !== 'mock') v.minutes = k === 'cards' ? 10 : state.planner.prefs.length; draw('pl-kind'); })),
-      ...(['topic', 'mock', 'own'].includes(v.kind) ? [field('pl-subject', 'Subject', select('pl-subject', Object.entries(SUBJECTS).map(([k, s]) => [k, s.name]), v.subject, s => { v.subject = s; draw('pl-subject'); }))] : []),
-      ...(v.kind === 'topic' ? [field('pl-topic', 'Topic', h('select', { id: 'pl-topic', onchange: e => (v.topic = e.target.value) }, groups.map(([unit, ks]) => h('optgroup', { label: unit }, ks.map(k => h('option', { value: k, selected: k === v.topic }, `${TOPICS[k].ref} ${TOPICS[k].name}`))))))] : []),
+    box.replaceChildren(field('pl-kind', 'What', select('pl-kind', Object.entries(P.KINDS).filter(([k]) => k === v.kind || !['learn', 'past'].includes(k)), v.kind, k => { v.kind = k; if (k !== 'mock') v.minutes = k === 'cards' ? 10 : state.planner.prefs.length; draw('pl-kind'); })),
+      ...(['topic', 'learn', 'mock', 'own'].includes(v.kind) ? [field('pl-subject', 'Subject', select('pl-subject', Object.entries(SUBJECTS).map(([k, s]) => [k, s.name]), v.subject, s => { v.subject = s; draw('pl-subject'); }))] : []),
+      ...(['topic', 'learn'].includes(v.kind) ? [field('pl-topic', 'Topic', h('select', { id: 'pl-topic', onchange: e => (v.topic = e.target.value) }, groups.map(([unit, ks]) => h('optgroup', { label: unit }, ks.map(k => h('option', { value: k, selected: k === v.topic }, `${TOPICS[k].ref} ${TOPICS[k].name}`))))))] : []),
       ...(v.kind === 'mock' ? [field('pl-paper', 'Paper', select('pl-paper', papers.map(p => [p.id, p.name]), v.paper, p => { v.paper = p; v.minutes = PAPERS.find(x => x.id === p).minutes; draw('pl-paper'); }))] : []),
       ...(v.kind === 'own' ? [field('pl-title', 'What will you do?', h('input', { type: 'text', id: 'pl-title', maxlength: '120', value: v.title, autocomplete: 'off', placeholder: 'For example: read my notes on circles', oninput: e => (v.title = e.target.value) }))] : []),
       field('pl-date', 'Date', h('input', { type: 'date', id: 'pl-date', value: v.date, min: today(), onchange: e => (v.date = e.target.value) })), field('pl-min', 'Time', select('pl-min', times.map(m => [m, mins(m)]), v.minutes, m => (v.minutes = +m))));
@@ -85,15 +88,22 @@ function edit(t, x = {}) {
   };
   draw();
   dialog(t ? 'Edit session' : 'Add a session', box, [['Cancel'], [t ? 'Save' : 'Add', async () => {
-    const title = v.kind === 'own' ? v.title.trim() : v.kind === 'topic' ? TOPICS[v.topic]?.name : v.kind === 'mock' ? PAPERS.find(p => p.id === v.paper).name : P.KINDS[v.kind];
+    const title = v.kind === 'own' ? v.title.trim() : ['topic', 'learn'].includes(v.kind) ? TOPICS[v.topic]?.name : v.kind === 'past' ? v.title : v.kind === 'mock' ? PAPERS.find(p => p.id === v.paper).name : P.KINDS[v.kind];
     if (!title) { toast(v.kind === 'own' ? 'Write what you will do.' : 'No topics are switched on for this subject.'); return false; }
     if (!P.isDate(v.date) || (v.date < today() && v.date !== t?.date)) { toast('Choose today or a later date.'); return false; }
-    const y = { kind: v.kind, title, date: v.date, minutes: v.minutes, subject: v.kind === 'code' ? 'cs' : ['topic', 'mock', 'own'].includes(v.kind) ? v.subject : '', topic: v.kind === 'topic' ? v.topic : '', paper: v.kind === 'mock' ? v.paper : '' };
+    const y = { kind: v.kind, title, date: v.date, minutes: v.minutes, subject: v.kind === 'code' ? 'cs' : ['topic', 'learn', 'mock', 'past', 'own'].includes(v.kind) ? v.subject : '', topic: ['topic', 'learn'].includes(v.kind) ? v.topic : '', paper: ['mock', 'past'].includes(v.kind) ? v.paper : '' };
     if (t) P.editTask(state.planner, t.id, y); else P.addTask(state.planner, y); await keep(); toast(t ? 'Session saved.' : `Added for ${said(v.date)}.`);
   }, 'primary']]);
 }
 
 // The page ----------
+/** Whether every topic gets its first session before its exam, and how many topics are still switched off. */
+function goal() {
+  const o = P.outlook(state), dated = state.planner.prefs.exams.some(e => e.date >= today()), done = o.on - o.fresh, off = o.off ? h('p', { class: 'muted' }, `${plural(o.off, 'topic')} of your course ${o.off === 1 ? 'is' : 'are'} switched off and stay${o.off === 1 ? 's' : ''} out of this plan. Turn ${o.off === 1 ? 'it' : 'them'} on in `, h('a', { href: '#/topics' }, 'Topics'), ' when you have learned them.') : null;
+  if (!o.on) return off ? h('section', { class: 'card' }, off) : '';
+  return h('section', { class: 'card goal' }, h('h2', {}, 'Topics before your exams'), h('p', {}, h('b', {}, `${done} of ${plural(o.on, 'topic')} tried`), o.fresh ? `, ${o.fresh} still to do for the first time.` : '. You have tried every topic that is switched on.'), h('progress', { max: o.on, value: done, 'aria-label': 'Topics tried' }),
+    !o.fresh ? null : !dated ? h('p', {}, 'Add your exam dates, so that the plan knows when each topic has to be done. ', h('a', { href: '#/planner?setup=1' }, 'Add exam dates')) : o.late ? h('p', {}, `There is not enough time for about ${o.late} of them before their exams. More time on some days helps. `, h('a', { href: '#/planner?setup=1' }, 'Change my time')) : h('p', {}, 'There is enough time for all of them before their exams, if you keep to the plan.'), off);
+}
 let shown = ''; // the Monday of the week on the screen
 export function plannerPage(el, query) {
   if (!state.planner.prefs || query.get('setup')) return setup(el);
@@ -103,6 +113,7 @@ export function plannerPage(el, query) {
   el.replaceChildren(h('h1', { tabIndex: -1 }, 'Revision planner'),
     h('section', { class: 'card' }, h('div', { class: 'row between' }, h('h2', {}, 'Today'), h('span', { class: 'muted' }, said(day))),
       todays.length ? list(todays) : h('p', {}, plan.prefs.days[P.weekday(day)] ? 'Nothing is planned for today.' : 'Today is a free day in your plan.'), todays.length && !left.length ? h('p', {}, h('b', {}, 'Everything for today is finished.')) : null, btn('Add a session', () => edit(null), 'small')),
+    goal(),
     late.length ? h('section', { class: 'note' }, h('p', {}, `${plural(late.length, 'earlier session')} not done: ${late.slice(0, 3).map(t => t.title).join('; ')}${late.length > 3 ? '; and more' : ''}.`), h('div', { class: 'row' }, btn('Move to today', async () => { late.forEach(t => P.moveTask(plan, t.id, day)); await keep(); }, 'small'), btn('Skip', async () => { late.forEach(t => P.setStatus(plan, t.id, 'skipped')); await keep(); }, 'small', { 'aria-label': 'Skip the earlier sessions' }))) : '',
     h('section', { class: 'week' }, h('div', { class: 'row between' }, h('h2', {}, title), h('div', { class: 'seg' }, btn('Earlier', () => go(P.plus(W, -7)), 'small', { disabled: W <= first, 'aria-label': 'Earlier week' }), W === now ? null : btn('This week', () => go(''), 'small'), btn('Later', () => go(P.plus(W, 7)), 'small', { disabled: W >= last, 'aria-label': 'Later week' }))),
       S.all ? [h('p', {}, h('b', {}, `${S.done} of ${plural(S.all, 'session')} done`), `, ${S.left} left${S.skipped ? `, ${S.skipped} skipped` : ''}. ${mins(S.doneMinutes)} of ${mins(S.minutes)}.`), h('progress', { max: S.minutes || 1, value: S.doneMinutes, 'aria-label': 'Planned time done this week' })] : h('p', {}, 'Nothing is planned for this week.'),
@@ -110,14 +121,14 @@ export function plannerPage(el, query) {
     next.length ? h('section', {}, h('h2', {}, 'Coming up'), h('ul', { class: 'plain' }, next.map(t => h('li', {}, h('b', {}, t.date === P.plus(day, 1) ? 'Tomorrow' : said(t.date, { weekday: 'long' })), `: ${t.title}`, h('span', { class: 'muted' }, ` (${[subjectOf(t), mins(t.minutes)].filter(Boolean).join(', ')})`))))) : '',
     done.length ? h('section', {}, h('h2', {}, W === now ? 'Done this week' : 'Done in this week'), h('ul', { class: 'plain' }, done.map(t => h('li', {}, h('b', {}, t.title), h('span', { class: 'muted' }, ` ${info(t)}`))))) : '',
     h('section', {}, h('h2', {}, 'Recommended topics'), tips.length ? [h('p', { class: 'muted' }, 'These need work and are not in your plan yet. They come from your own results.'), h('ul', { class: 'plain sessions' }, tips.map(x => h('li', {}, h('div', { class: 'what' }, h('b', {}, TOPICS[x.topic].name), h('span', { class: 'muted' }, `${SUBJECTS[x.subject].name}. ${x.why.join('. ')}`)), h('div', { class: 'row' }, btn('Add', () => edit(null, { subject: x.subject, topic: x.topic }), 'small', { 'aria-label': `Add to plan: ${TOPICS[x.topic].name}` })))))] : h('p', {}, 'Every topic that is switched on is already in your plan.')),
-    h('section', {}, h('h2', {}, 'How this plan works'), h('p', {}, 'Once a day, the app looks at your results and updates the sessions it chose for today and the days after. Sessions that you added, moved, edited or finished stay as they are. Only topics that you have switched on are used.'),
+    h('section', {}, h('h2', {}, 'How this plan works'), h('p', {}, 'Once a day, the app looks at your results and updates the sessions it chose for today and the days after. Sessions that you added, moved, edited or finished stay as they are. Only topics that you have switched on are used. A topic that you have not tried yet gets a first session before its exam, and weak topics come back. Once a week there is a real past paper, if you want one.'),
       h('div', { class: 'row' }, h('a', { class: 'btn', href: '#/planner?setup=1' }, 'Change my choices'), btn('Update the plan now', () => dialog('Update the plan now?', h('p', {}, 'The app chooses its own sessions again, from today on. Your own changes and finished sessions stay.'), [['Cancel'], ['Update', async () => { P.refresh(state, Date.now(), true); await keep(); toast('Plan updated.'); }, 'primary']])))));
 }
 
 // Choices ----------
 let addDraft = 0;
 function setup(el) {
-  const old = state.planner.prefs, v = structuredClone(old || P.defaultPrefs()), exams = h('div', { class: 'exams' });
+  const old = state.planner.prefs, v = old ? { ...structuredClone(old), paper: old.paper ?? P.longestDay(old.days) } : P.defaultPrefs(), exams = h('div', { class: 'exams' });
   const box = (k, s) => h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: v.subjects.includes(k), onchange: e => (v.subjects = Object.keys(SUBJECTS).filter(x => (x === k ? e.target.checked : v.subjects.includes(x)))) }), s.name);
   const opts = [...Object.entries(SUBJECTS).flatMap(([k, s]) => [...PAPERS.filter(p => p.subject === k).map(p => [p.id, p.name]), [`test:${k}`, `Another ${s.name} test`]])];
   const drawExams = focus => {
@@ -127,6 +138,7 @@ function setup(el) {
     if (focus) exams.querySelector(`#${focus}`)?.focus();
   };
   const addExam = btn('Add an exam', () => { const p = PAPERS.find(p => v.subjects.includes(p.subject) && !v.exams.some(e => e.paper === p.id)) || PAPERS[0]; v.exams.push({ id: `e${Date.now().toString(36)}${addDraft++}`, paper: p.id, subject: p.subject, name: '', date: '' }); drawExams(`ex-p${v.exams.length - 1}`); }, 'small'); drawExams();
+  const dates = btn('Use the summer 2027 dates', () => { let n = 0; for (const p of PAPERS) { const date = P.SUMMER[p.id]; if (v.subjects.includes(p.subject) && date > today() && !v.exams.some(e => e.paper === p.id && e.date)) { v.exams = v.exams.filter(e => e.paper !== p.id); v.exams.push({ id: `e${Date.now().toString(36)}${addDraft++}`, paper: p.id, subject: p.subject, name: '', date }); n++; } } v.exams.sort((a, b) => ((a.date || '9') < (b.date || '9') ? -1 : 1)); drawExams(); toast(n ? `${plural(n, 'date')} added. Check them against your own timetable.` : 'These dates are already there.'); }, 'small');
   const store = async () => {
     if (!v.subjects.length) return toast('Choose at least one subject.'); if (!v.days.some(Boolean)) return toast('Choose some time on at least one day.');
     if (v.exams.some(e => !P.isDate(e.date))) return toast('Every exam needs a date. Add one, or remove the exam.');
@@ -136,8 +148,9 @@ function setup(el) {
     h('section', {}, h('h2', {}, 'Subjects'), h('div', { class: 'row checks' }, Object.entries(SUBJECTS).map(([k, s]) => box(k, s))), h('p', { class: 'muted' }, 'Only topics that are switched on in ', h('a', { href: '#/topics' }, 'Topics'), ' are planned.')),
     h('section', {}, h('h2', {}, 'Time on each day'), h('div', { class: 'filters tight' }, P.DAYS.map((d, i) => field(`day${i}`, d, select(`day${i}`, [...new Set([...P.TIMES, v.days[i]])].sort((a, b) => a - b).map(m => [m, m ? mins(m) : 'Free day']), v.days[i], x => (v.days[i] = +x)))))),
     h('section', {}, h('h2', {}, 'Length of a session'), field('pl-len', 'One topic at a time', select('pl-len', P.LENGTHS.map(m => [m, mins(m)]), v.length, x => (v.length = +x)))),
+    h('section', {}, h('h2', {}, 'A real past paper each week'), field('pl-paper-day', 'Day', select('pl-paper-day', [[-1, 'No weekly paper'], ...P.DAYS.map((d, i) => [i, d])], v.paper, x => (v.paper = +x))), h('p', { class: 'muted' }, 'A paper takes 1½ to 2½ hours in one go. On this day it can take longer than the time you chose above. The app picks papers that are mostly on topics you have switched on.')),
     h('section', {}, h('h2', {}, 'Target grades'), h('div', { class: 'filters tight' }, Object.entries(SUBJECTS).map(([k, s]) => field(`tg-${k}`, s.name, select(`tg-${k}`, [['', 'No target'], ...P.GRADES.map(g => [g, g])], v.targets[k] || '', x => { if (x) v.targets[k] = x; else delete v.targets[k]; }))))),
-    h('section', {}, h('h2', {}, 'Exam dates'), h('p', { class: 'muted' }, 'Optional. Topics for the next exam come up more often as it gets closer. Copy the dates from your own exam timetable.'), exams, addExam),
+    h('section', {}, h('h2', {}, 'Exam dates'), h('p', { class: 'muted' }, 'The plan gives every topic a first session before its exam, and topics for the next exam come up more often as it gets closer. The summer 2027 dates are from Pearson and AQA. Check them against your own exam timetable.'), exams, h('div', { class: 'row' }, dates, addExam)),
     h('div', { class: 'row' }, btn(old ? 'Save' : 'Make my plan', store, 'primary'), old ? h('a', { class: 'btn', href: '#/planner' }, 'Cancel') : null));
 }
 

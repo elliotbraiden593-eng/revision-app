@@ -11,7 +11,7 @@ import { dashboard } from './dash.js';
 import { RANGES } from '../core/stats.js';
 import { signedIn, status } from './cloud.js';
 import { mockSection } from './mocks.js';
-import { paperSection } from './papers.js';
+import { paperSection, clockCard } from './papers.js';
 import { learnCard, learnLink } from './learn.js';
 import { methodSection } from './methods.js';
 import { codeCard, codeSection } from './code.js';
@@ -35,6 +35,7 @@ export function today(main) {
   const old = state.attempts.length >= 20 && Date.now() - (state.lastBackup || state.attempts[0].at) > 14 * 864e5;
   main.replaceChildren(...head('Today'),
     session && (!session.done || session.back) ? h('section', { class: 'card resume' }, h('h2', {}, 'Carry on where you left off'), h('p', {}, session.back ? `${session.title}. Then back to ${session.back.title}.` : `${session.title}, question ${session.i + 1} of ${session.items.length}`), h('a', { class: 'btn primary', href: '#/session' }, 'Continue')) : '',
+    clockCard(),
     h('section', { class: 'now' }, btn([h('b', {}, 'What should I do now?'), h('span', {}, 'Start a 20-minute session')], go, 'hero'), why),
     planCard(),
     h('a', { class: 'card booklink', href: '#/cards' }, h('b', {}, 'Flashcards'), h('span', { class: 'muted' }, cardLine())),

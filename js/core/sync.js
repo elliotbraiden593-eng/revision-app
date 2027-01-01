@@ -119,7 +119,7 @@ export function ownTime(kind, id, v) {
   if (!isObj(v)) return kind === 'approved' && n(v) ? v : 0;
   if (kind === 'review') return addDays(v.due, -(GAPS[v.stage] || 0)); if (kind === 'mistake') return Math.max(v.at, v.fixed || 0); if (kind === 'plan') return id === 'prefs' ? v.at || 0 : id === 'made' ? 0 : Math.max(0, ...v.tasks.map(t => t.at)); return n(v.at) ? v.at : 0;
 }
-const loose = t => t.auto && t.status === 'todo' && !t.did, sameWork = (a, b) => a.kind === b.kind && a.topic === b.topic && a.paper === b.paper;
+const loose = t => t.auto && t.status === 'todo' && !t.did, sameWork = (a, b) => a.kind === b.kind && a.topic === b.topic && a.paper === b.paper && a.from === b.from;
 /** Decides between two versions. here and there: { v: value or null for deleted, t: time of the change or 0 }. The newer one counts. Something is only deleted if the deletion is clearly newer. `copy`: it is not known when this came to the device, for example from a backup. Then it stays, because its owner may have wanted it back. */
 export function decide(kind, id, here, there) {
   if (here.v === null || there.v === null) { if (here.v === there.v) return there.v; const [gone, kept] = here.v === null ? [here, there] : [there, here]; return gone.t && kept.t && gone.t >= kept.t && !(kept.copy && kind !== 'review') ? null : kept.v; }
