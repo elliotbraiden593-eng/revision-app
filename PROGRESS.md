@@ -13,7 +13,7 @@
 
 Rules for all stages: no question may be lost or changed (`node tests/bank.mjs`), everything that works offline must keep working offline, an account is never needed, progress is never reset, and no made-up statistics.
 
-**Work on it now:** the owner asked for practice on the real Skeleton Program for 2027. AQA gives it only to candidates and teachers, so it is **not** here: the app can load a private file (`docs/EXAM-FILE.md`), and the owner has that file. It is on the branch `platform-upgrade`. It goes live when the owner says so.
+**Work on it now:** the owner asked for practice on the real Skeleton Program for 2027. AQA gives it only to candidates and teachers, so it is **not** here: the app can load a private file (`docs/EXAM-FILE.md`), and the owner has that file. The page is live since 1 January 2027. Not yet tried by the owner on the real tablet.
 
 **Before that:** the owner asked on 31 December 2026 for every past paper. The app now lists all 66 public papers of the courses with links, questions, marks and topics (`js/core/pastpapers.js`, see `docs/ARCHITECTURE.md`). Live since 31 December 2026. Not yet tried by the owner on the real tablet.
 
